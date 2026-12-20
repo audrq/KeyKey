@@ -23,14 +23,14 @@ KeyKey GPL-3.0 ile yayımlanır. Bu yüzden içine giren her şeyin lisansı GPL
 |---|---|---|---|
 | `sodium` | 4.1.2+1 | BSD-3-Clause; içindeki libsodium 1.0.22 ISC | Bütün kriptografi: Argon2id, XChaCha20-Poly1305, rastgele sayı, korumalı bellek |
 | `sqlite3` | 3.9.2 | MIT; SQLite kamu malı | Veritabanı motoru |
-| `drift` | 2.35.4 | MIT | Veritabanı şeması, sorgular ve göçler |
+| `drift` | 2.36.0 | MIT | Veritabanı şeması, sorgular ve göçler |
 | `crypto` | 3.0.8 | BSD-3-Clause | 2FA kodları için HMAC-SHA1/256/512; içe aktarmada anahtar türetme; sızıntı kontrolünde parolanın SHA-1 özeti; KeePass dosyalarında SHA-256, SHA-512 ve HMAC |
 | `pointycastle` | 4.0.0 | MIT | KeePass dosyalarının şifre çözmesi: AES-256-CBC, Twofish, ChaCha20, Salsa20 (1.9.0). Saf Dart, yerel kod ve bağımlılık getirmiyor, ağa çıkmıyor. Yalnızca kullanıcının verdiği dosyayı açmak için; kasanın şifrelemesinde kullanılmaz. Ağır anahtar türetme bunda değil, telefonun yerel kodunda (aşağıda, Argon2) |
 | `flutter_riverpod` | 3.5.0 | MIT | Uygulama durumunun yönetimi |
-| `go_router` | 18.1.5 | BSD-3-Clause | Ekranlar arası geçiş |
+| `go_router` | 18.2.1 | BSD-3-Clause | Ekranlar arası geçiş |
 | `intl` | 0.20.3 | BSD-3-Clause | Tarih ve sayı biçimleri, çeviriler (`flutter_localizations` ile) |
 | `camera` | 0.12.2 | BSD-3-Clause | 2FA QR kodunu kamerayla okuma |
-| `flutter_zxing` | 4.0.0 | MIT; içindeki zxing-cpp Apache-2.0, zint BSD-3-Clause, stb_image MIT | QR kodunu çözme |
+| `flutter_zxing` | 4.2.0 | MIT; içindeki zxing-cpp Apache-2.0, zint BSD-3-Clause, stb_image MIT | QR kodunu çözme |
 | `image_picker` | 1.2.4 | BSD-3-Clause, Apache-2.0 | QR kodunu galerideki görselden okuma |
 | `file_selector` | 1.1.0 | BSD-3-Clause | Yedek ve içe aktarma dosyası seçme, dışa aktarmayı kaydetme; Windows'ta otomatik yedek klasörü seçme |
 | `ffi` | 2.2.0 | BSD-3-Clause | Kilit saati (`CLOCK_BOOTTIME`, Windows'ta `GetTickCount64`) ve Windows'ta `keykey.exe`'deki içe aktarma kriptosunu çağırma |
@@ -75,7 +75,7 @@ Okurken bilinmesi gerekenler:
 | `crypto` | 3.0.8 | doğrudan | BSD-3-Clause |
 | `csslib` | 1.0.2 | dolaylı | BSD-3-Clause |
 | `cupertino_ui` | 1.1.7 | dolaylı | BSD-3-Clause |
-| `drift` | 2.35.4 | doğrudan | MIT |
+| `drift` | 2.36.0 | doğrudan | MIT |
 | `fake_async` | 1.3.3 | dolaylı | Apache-2.0 |
 | `ffi` | 2.2.0 | doğrudan | BSD-3-Clause |
 | `file` | 7.0.1 | dolaylı | BSD-3-Clause |
@@ -94,10 +94,10 @@ Okurken bilinmesi gerekenler:
 | `flutter_riverpod` | 3.5.0 | doğrudan | MIT |
 | `flutter_test` | 0.0.0 | dolaylı | BSD-3-Clause (Flutter SDK) |
 | `flutter_web_plugins` | 0.0.0 | dolaylı | BSD-3-Clause (Flutter SDK) |
-| `flutter_zxing` | 4.0.0 | doğrudan | MIT |
+| `flutter_zxing` | 4.2.0 | doğrudan | MIT |
 | `freezed_annotation` | 3.1.0 | dolaylı | MIT |
 | `glob` | 2.2.0 | dolaylı | BSD-3-Clause |
-| `go_router` | 18.1.5 | doğrudan | BSD-3-Clause |
+| `go_router` | 18.2.1 | doğrudan | BSD-3-Clause |
 | `hooks` | 2.2.0 | dolaylı | BSD-3-Clause |
 | `html` | 0.15.7 | dolaylı | MIT |
 | `http` | 1.6.0 | dolaylı | BSD-3-Clause |
