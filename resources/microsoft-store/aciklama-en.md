@@ -75,11 +75,10 @@ Password manager and 2FA with no account. Optional end-to-end encrypted sync wit
 
 ## What's new in this version (up to 1500 characters)
 
-Partner Center → Store listings → English → "What's new in this version". Updated with every submission; for 1.24.0 (last submitted to the Store: 1.23.2):
+Partner Center → Store listings → English → "What's new in this version". Updated with every submission; for 1.24.1 (last submitted to the Store: 1.24.0):
 
 ```text
-• Less CPU use: mouse movement no longer re-arms the auto-lock timer needlessly, so your computer works less.
-• Fewer redraws: with 2FA codes or Home open, the screen no longer redraws constantly while idle; codes refresh four times a second. Codes keep running when you switch to another window.
+• Links work again: the website, privacy notice and terms links in Settings now go to the project's new address (audrq.github.io/KeyKey).
 ```
 
 ## Copyright
