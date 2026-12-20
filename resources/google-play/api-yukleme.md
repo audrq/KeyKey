@@ -38,9 +38,25 @@ Blok ne yapar:
 
 - **`gcloud services enable ...`**: Play Developer API'yi (`androidpublisher`) açar. `sts` (Security Token Service) GitHub'ın OIDC belirtecini Google belirtecine çevirir; `iamcredentials` (IAM Credentials API) bu belirteçle servis hesabının kimliğine bürünmeyi sağlar. İkisi kapalıysa giriş adımı hata verir.
 - **`workload-identity-pools create github`**: dış kimlikleri (burada yalnızca GitHub) toplayan havuzu açar.
-- **`providers create-oidc keykey-github`**: havuza GitHub'ın OIDC yayıncısını (`https://token.actions.githubusercontent.com`) tanıtır. `attribute-mapping` belirtecin içindeki depo ve ortam bilgisini Google tarafında okunur kılar. `attribute-condition` yalnızca `audrq/KeyKey` deposundan ve `yayin` ortamında çalışan işleri kabul eder; başka depo ya da ortam, hatta aynı depodan `yayin` dışındaki bir iş, belirteç alamaz. `repository_owner_id` (`184309740`, `aaudraa` hesabının değişmeyen kimliği) koşulu, hesap adı bir gün başkasına geçerse aynı adla açılan bir deponun belirteç almasını engeller. `yayin` ortamı da yalnızca `v*` etiketlerine açıktır.
+- **`providers create-oidc keykey-github`**: havuza GitHub'ın OIDC yayıncısını (`https://token.actions.githubusercontent.com`) tanıtır. `attribute-mapping` belirtecin içindeki depo ve ortam bilgisini Google tarafında okunur kılar. `attribute-condition` yalnızca `audrq/KeyKey` deposundan ve `yayin` ortamında çalışan işleri kabul eder; başka depo ya da ortam, hatta aynı depodan `yayin` dışındaki bir iş, belirteç alamaz. `repository_owner_id` (`184309740`, hesabın değişmeyen kimliği; ad `aaudraa` iken de aynıydı) koşulu, hesap adı bir gün başkasına geçerse aynı adla açılan bir deponun belirteç almasını engeller. `yayin` ortamı da yalnızca `v*` etiketlerine açıktır.
 - **`add-iam-policy-binding ... roles/iam.workloadIdentityUser`**: havuzdaki bu depoyu servis hesabına bağlar; yani depo, servis hesabı adına belirteç isteyebilir. Servis hesabının kendisine Cloud rolü verilmez; Play'de yapabildikleri 2. bölümdeki izinlerle sınırlıdır.
 - **`echo` satırları**: proje numarasını hesaplayıp iki `gh variable set` komutunu yazdırır; elle numara aramazsın.
+
+**Kullanıcı adı değişince (2026-12-20, `aaudraa` → `audrq`):** depo adı belirteçte değiştiği için koşul ve bağ eski adla kalır, `play` işi `unauthorized_client ... rejected by the attribute condition` hatası verir (1.24.1'de oldu). Cloud Shell'de koşulu ve bağı yeni ada çevir, eski bağı kaldır:
+
+```sh
+PROJECT_ID=keykey-516218
+SA=keykey-play-yukleme@keykey-516218.iam.gserviceaccount.com
+gcloud config set project "$PROJECT_ID"
+PROJECT_NUMBER="$(gcloud projects describe "$PROJECT_ID" --format='value(projectNumber)')"
+POOL="principalSet://iam.googleapis.com/projects/${PROJECT_NUMBER}/locations/global/workloadIdentityPools/github/attribute.repository"
+gcloud iam workload-identity-pools providers update-oidc keykey-github --location=global --workload-identity-pool=github \
+  --attribute-condition="assertion.repository_owner_id == '184309740' && assertion.repository == 'audrq/KeyKey' && assertion.environment == 'yayin'"
+gcloud iam service-accounts add-iam-policy-binding "$SA" --role=roles/iam.workloadIdentityUser --member="${POOL}/audrq/KeyKey"
+gcloud iam service-accounts remove-iam-policy-binding "$SA" --role=roles/iam.workloadIdentityUser --member="${POOL}/aaudraa/KeyKey"
+```
+
+Sonra yayın çalışmasının düşen işini yeniden çalıştır: `gh run rerun <id> --failed`.
 
 Notlar:
 

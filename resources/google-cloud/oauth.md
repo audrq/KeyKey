@@ -35,7 +35,7 @@ Sonra:
 
 | Ad | SHA-1 | Ne zaman |
 |---|---|---|
-| `KeyKey geliştirme` | `FE:34:1A:FC:76:48:29:F6:C3:9A:DE:1C:29:84:9B:A6:AC:07:56:F4` | Şimdi. Bu bilgisayarın hata ayıklama anahtarı; emülatörde denemek için. |
+| `KeyKey geliştirme` | `F9:BB:90:73:4E:61:D0:A8:CB:EE:8E:F1:22:43:26:F4:B1:72:9A:0C` | Bu bilgisayarın hata ayıklama anahtarı; emülatörde denemek için. 2026-12-20 formatından sonra yenilendi (eskisi `FE:34:1A:…:56:F4`). |
 | `KeyKey yükleme anahtarı` | `96:93:87:35:4B:0E:B7:05:C2:4E:5A:AE:7E:B7:F1:F0:8E:80:FD:42` | Şimdi. Taslak yayındaki AAB'den kurulan denemeler için. |
 | `KeyKey Play` | `A2:1C:9F:C5:C4:32:CA:D8:50:79:9E:98:52:53:31:AE:2C:96:4C:CC` | Play'den kurulan sürüm bunu kullanır. Play'in imzaladığı evrensel APK'dan okundu (2026-12-01; SHA-256 `A4:65:DB:…:51:30`). Play Console'daki "Uygulama imzalama" sayfası sertifikaları başlıksız listeler; değer oradan değil APK'dan doğrulanır. |
 
