@@ -2,7 +2,7 @@
 
 KeyKey, Android için hesapsız, sunucusuz ve açık kaynak bir parola yöneticisi ve 2FA uygulaması. Google Play'de, Windows sürümü Microsoft Store'da dağıtılır. Bu belge neyi, hangi sırayla ve neden yaptığımızın tek kaynağıdır; her faz bittiğinde güncellenir.
 
-**Son güncelleme:** 2026-12-20 · **Son sürüm:** `1.24.1` (2026-12-20): GitHub'da ve Play'in kapalı test kanalında; Microsoft Store gönderimi proje sahibinde (aşağıda "Bakım — Kullanıcı adı ve yeni bilgisayar"). Faz 1-9 bitti, kodları `main`'de; Faz 10 henüz yok. Faz 1'in kapalı testi 2026-12-22 civarı biter, sonra üretim başvurusu. Windows'ta dağıtım Microsoft Store (2026-12-08'de yeniden açıldı) ve GitHub'daki kurulum dosyası. Açık işler: aşağıdaki "Bakım — Hareket, kilit ve denetim" bölümünün işaretsiz maddeleri.
+**Son güncelleme:** 2026-12-20 · **Son sürüm:** `1.24.1` (2026-12-20): GitHub'da ve Play'in kapalı test kanalında; Microsoft Store'a gönderildi (aşağıda "Bakım — Kullanıcı adı ve yeni bilgisayar"). Faz 1-9 bitti, kodları `main`'de; Faz 10 henüz yok. Faz 1'in kapalı testi 2026-12-22 civarı biter, sonra üretim başvurusu. Windows'ta dağıtım Microsoft Store (2026-12-08'de yeniden açıldı) ve GitHub'daki kurulum dosyası. Açık işler: aşağıdaki "Bakım — Hareket, kilit ve denetim" bölümünün işaretsiz maddeleri.
 
 ## Durum
 
@@ -391,7 +391,7 @@ Proje sahibi bilgisayarı formatladı, projeyi `D:\Projeler\KeyKey`'e taşıdı,
 - [x] Bütün adresler `audrq` oldu; kalıcı kimlikler (paket, eklenti, MSIX, veri klasörü) değişmedi. Sürüm `1.24.1+38`.
 - [x] 1.24.1 yayını: GitHub ve Play kapalı test (2026-12-20). Play yüklemesi ilk denemede WIF koşulundaki eski depo adı yüzünden düştü; proje sahibi koşulu güncelledi ([api-yukleme](google-play/api-yukleme.md)), yeniden denemede geçti.
 - [x] Proje sahibi: Play Console gizlilik ve web sitesi adresleri, Google Cloud izin ekranı ve yetkili alan adı, geliştirme istemcisinin yeni SHA-1'i (2026-12-20).
-- [ ] Proje sahibi: Microsoft Store'a 1.24.1 gönderimi; aynı gönderimde Properties'teki gizlilik, web sitesi ve destek adresleri.
+- [x] Proje sahibi: Microsoft Store'a 1.24.1 gönderimi, aynı gönderimde Properties'teki gizlilik, web sitesi ve destek adresleri (2026-12-20).
 
 ## Riskler
 
