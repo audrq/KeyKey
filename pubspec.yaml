@@ -24,7 +24,7 @@ dependencies:
   path_provider: ^2.1.6
   pointycastle: ^4.0.0
   sodium: ^4.1.2+1
-  sqlite3: ^3.9.2
+  sqlite3: ^3.9.3
   xml: ^7.1.0
 
 dev_dependencies:
