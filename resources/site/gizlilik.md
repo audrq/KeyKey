@@ -9,7 +9,7 @@ other: /privacy/
 
 **Son güncelleme:** 2026-12-08 · English: [Privacy policy](privacy.md)
 
-KeyKey hiçbir veri toplamaz. Hesap ve KeyKey'in bir sunucusu yoktur; kasan telefonunda ya da bilgisayarında, şifreli durur. KeyKey internete yalnızca şunlar için çıkar: parola raporundaki [sızıntı kontrolü](#sızıntı-kontrolü), açarsan [senkron](#senkron), açarsan otomatik doldurmada [uygulamanın sitesinin doğrulanması](#uygulamanın-sitesini-doğrulama) ve Windows'ta kurulum dosyasıyla kurduysan [güncelleme denetimi](#windowsta). Sızıntı kontrolünde ve site doğrulamasında parolaların ve kasan cihazdan çıkmaz; senkronda kasanın yalnızca ana parolanla şifrelenmiş bir kopyası senin seçtiğin yere (Google Drive ya da kendi sunucun) gider. Ağ kodu altı dosyadadır ve başka bir yerde ağ kodu olmadığını her derlemede bir test denetler; [kaynak koddan](https://github.com/aaudraa/KeyKey) herkes doğrulayabilir.
+KeyKey hiçbir veri toplamaz. Hesap ve KeyKey'in bir sunucusu yoktur; kasan telefonunda ya da bilgisayarında, şifreli durur. KeyKey internete yalnızca şunlar için çıkar: parola raporundaki [sızıntı kontrolü](#sızıntı-kontrolü), açarsan [senkron](#senkron), açarsan otomatik doldurmada [uygulamanın sitesinin doğrulanması](#uygulamanın-sitesini-doğrulama) ve Windows'ta kurulum dosyasıyla kurduysan [güncelleme denetimi](#windowsta). Sızıntı kontrolünde ve site doğrulamasında parolaların ve kasan cihazdan çıkmaz; senkronda kasanın yalnızca ana parolanla şifrelenmiş bir kopyası senin seçtiğin yere (Google Drive ya da kendi sunucun) gider. Ağ kodu altı dosyadadır ve başka bir yerde ağ kodu olmadığını her derlemede bir test denetler; [kaynak koddan](https://github.com/audrq/KeyKey) herkes doğrulayabilir.
 
 ## Toplanmayanlar
 
@@ -20,7 +20,7 @@ KeyKey hiçbir veri toplamaz. Hesap ve KeyKey'in bir sunucusu yoktur; kasan tele
 
 ## Cihazda tutulanlar
 
-- Girdiğin parolalar, passkey'ler, kartlar, güvenli notlar, 2FA hesapları ve ayarlar yalnızca senin cihazında, ana parolandan türetilen anahtarla şifrelenmiş bir veritabanında durur. Şifreleme ayrıntıları [güvenlik tasarımında](https://github.com/aaudraa/KeyKey/blob/main/resources/docs/guvenlik-tasarimi.md).
+- Girdiğin parolalar, passkey'ler, kartlar, güvenli notlar, 2FA hesapları ve ayarlar yalnızca senin cihazında, ana parolandan türetilen anahtarla şifrelenmiş bir veritabanında durur. Şifreleme ayrıntıları [güvenlik tasarımında](https://github.com/audrq/KeyKey/blob/main/resources/docs/guvenlik-tasarimi.md).
 - Android'in bulut yedeği kapalıdır; kasa Google hesabına yedeklenmez.
 - Senkronu açarsan klasör adresi, kullanıcı adı ve uygulama parolası (WebDAV) ya da seçtiğin Google hesabının e-postası (Google Drive) kasanın içinde, ayar kaydında şifreli durur. Kasanın yedeğine de girer (yedek şifreli). Android'de Google'ın verdiği erişim izni hiçbir yere yazılmaz; Windows'ta nasıl saklandığı [aşağıda](#windowsta).
 - İki istisna var, ikisi de uygulamanın kendi klasöründe ayrı, şifresiz küçük birer dosya ve başka hiçbir bilgi içermez:
@@ -124,4 +124,4 @@ Bu bildirim değişirse yeni hâli bu sayfada yayımlanır ve uygulamanın sür�
 
 ## İletişim
 
-Sorular için GitHub'da bir issue aç: https://github.com/aaudraa/KeyKey/issues. Bir güvenlik açığını herkese açık bir issue'da değil, [güvenlik politikasındaki](https://github.com/aaudraa/KeyKey/security/policy) yolla bildir.
+Sorular için GitHub'da bir issue aç: https://github.com/audrq/KeyKey/issues. Bir güvenlik açığını herkese açık bir issue'da değil, [güvenlik politikasındaki](https://github.com/audrq/KeyKey/security/policy) yolla bildir.

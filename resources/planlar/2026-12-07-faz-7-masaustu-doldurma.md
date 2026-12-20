@@ -19,7 +19,7 @@
 - Kısayol kilit açtıktan sonra kasa en çok 2 dakika açık kalır, uzamaz; Win+L, ekran kapanması, uyku her zaman hemen kilitler.
 - Son seçim deposu cihaza özel sır (`device_secrets`, ad `quick_fill_choices`), en çok 200 girdi; yedeğe ve senkrona girmez.
 - Kayıt biçimi, ayar kaydı sürümü (9), yedek ve senkron dosyası sürümleri değişmez.
-- Güncelleme yalnızca paketsiz kurulumda; varlık adı `KeyKey-<sürüm>-windows-x64-kurulum.exe`, adres öneki `https://github.com/aaudraa/KeyKey/releases/download/`, en çok 100 MB, `digest` `sha256:` ile tutmalı.
+- Güncelleme yalnızca paketsiz kurulumda; varlık adı `KeyKey-<sürüm>-windows-x64-kurulum.exe`, adres öneki `https://github.com/audrq/KeyKey/releases/download/`, en çok 100 MB, `digest` `sha256:` ile tutmalı.
 - Android'de davranış değişmez; `PlatformCapabilities.android` testleri değişmeden geçer.
 - Her görevin sonunda: `dart format --output=none --set-exit-if-changed lib test integration_test`, `flutter analyze`, ilgili `flutter test`; C++ değiştiyse `flutter build windows --debug`.
 

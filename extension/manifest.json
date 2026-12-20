@@ -4,7 +4,7 @@
   "description": "__MSG_extensionDescription__",
   "version": "1.24.0",
   "default_locale": "tr",
-  "homepage_url": "https://github.com/aaudraa/KeyKey",
+  "homepage_url": "https://github.com/audrq/KeyKey",
   "icons": {
     "48": "icons/keykey.svg",
     "96": "icons/keykey.svg"
@@ -12,7 +12,7 @@
   "browser_specific_settings": {
     "gecko": {
       "id": "keykey@aaudraa.github.io",
-      "update_url": "https://github.com/aaudraa/KeyKey/releases/latest/download/updates.json",
+      "update_url": "https://github.com/audrq/KeyKey/releases/latest/download/updates.json",
       "strict_min_version": "142.0",
       "data_collection_permissions": {
         "required": ["none"]

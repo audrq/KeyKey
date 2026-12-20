@@ -33,8 +33,8 @@ Ekran görüntüleri ve öne çıkan görsel [`magaza-gorselleri.py`](../scripts
 | Kategori | Araçlar |
 | Etiketler | Parola yöneticisi, Güvenlik |
 | E-posta | Proje sahibinin destek adresi. Mağazada herkese açık görünür; kişisel adres yerine bu iş için açılmış bir adres kullanılır. |
-| Web sitesi | `https://aaudraa.github.io/KeyKey/` |
-| Gizlilik politikası | `https://aaudraa.github.io/KeyKey/gizlilik/` (İngilizce sayfa: `/privacy/`) |
+| Web sitesi | `https://audrq.github.io/KeyKey/` |
+| Gizlilik politikası | `https://audrq.github.io/KeyKey/gizlilik/` (İngilizce sayfa: `/privacy/`) |
 | Telefon | Boş |
 
 ## Fiyat ve ülkeler

@@ -19,7 +19,7 @@
 - Ekranların üstünde yan yana çip sırası yok; `FilterChip`, `ChoiceChip`, `InputChip` `lib/` içinde kullanılmaz.
 - Ekranlar `Platform`'a bakmaz; yalnızca `platformCapabilitiesProvider` ve `kkIsWide`.
 - Bütün yeni metinler Türkçe ve İngilizce (`lib/l10n/app_tr.arb`, `app_en.arb`; `flutter gen-l10n`). Örnek adlar `furkan` ve `keykey`.
-- Commit, yorum ve belgeler Türkçe, kod adları İngilizce; commit biçimi `<tür>(<alan>): <açıklama>`, sonunda `Refs #14` ve `Co-Authored-By` satırı; e-posta `184309740+aaudraa@users.noreply.github.com`.
+- Commit, yorum ve belgeler Türkçe, kod adları İngilizce; commit biçimi `<tür>(<alan>): <açıklama>`, sonunda `Refs #14` ve `Co-Authored-By` satırı; e-posta `184309740+audrq@users.noreply.github.com`.
 - Her görevin sonunda: `dart format --output=none --set-exit-if-changed lib test integration_test`, `flutter analyze`, `flutter test` temiz; gitleaks `~/tools/gitleaks-8.30.1/gitleaks.exe git --pre-commit --staged`; sonra push. `flutter test` derleme sürerken çalıştırılmaz.
 - Her görevde değişen ekranlar Android emülatöründe (`-gpu host`) ve gerekiyorsa Windows'ta gözle denetlenir; ekran görüntüsü scratchpad'e alınır.
 - Telefona dokunan her adımdan önce proje sahibine "telefonu bağlar mısın" denir ve ekranda ne açacağı söylenir.

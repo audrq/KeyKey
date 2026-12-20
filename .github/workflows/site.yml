@@ -1,7 +1,7 @@
 name: Site
 
 # resources/site'taki gizlilik bildirimini ve kullanım koşullarını GitHub
-# Pages'te yayımlar: https://aaudraa.github.io/KeyKey/
+# Pages'te yayımlar: https://audrq.github.io/KeyKey/
 # Google Play gizlilik bildiriminin herkese açık bir adreste olmasını istiyor.
 # PR'da yalnızca derlenir (yayımlanmaz); derleme çıktısı indirilip bakılabilir.
 on:

@@ -51,7 +51,7 @@ final class UpdateVerificationException extends UpdateException {
 
 const int maxInstallerBytes = 100 * 1024 * 1024;
 
-const _repository = 'https://github.com/aaudraa/KeyKey';
+const _repository = 'https://github.com/audrq/KeyKey';
 final _tag = RegExp(r'^v(\d+)\.(\d+)\.(\d+)$');
 final _version = RegExp(r'^(\d+)\.(\d+)\.(\d+)(\+\d+)?$');
 final _digest = RegExp(r'^sha256:([0-9a-f]{64})$');
@@ -154,7 +154,7 @@ final class ReleaseClient implements UpdateSource {
   }) : latestUri =
            latestUri ??
            Uri.parse(
-             'https://api.github.com/repos/aaudraa/KeyKey/releases/latest',
+             'https://api.github.com/repos/audrq/KeyKey/releases/latest',
            );
 
   final String currentVersion;

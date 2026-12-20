@@ -23,7 +23,7 @@
 - `offerAction` yalnızca `link.api.isForeground(connection)` doğruysa işlenir (Faz 8'in `fill` denetimi).
 - Sorulmayacak siteler kayıtlı alan adı olarak, DPAPI ile (`DesktopApi.protectForUser`) ayrı bir dosyada.
 - Eklentiye yeni izin eklenmez (yalnızca `nativeMessaging`).
-- `update_url`: `https://github.com/aaudraa/KeyKey/releases/latest/download/updates.json`.
+- `update_url`: `https://github.com/audrq/KeyKey/releases/latest/download/updates.json`.
 - Metinler Türkçe ve İngilizce (`_locales`, `app_tr.arb`, `app_en.arb`).
 
 ## İnceleme odağı
@@ -145,7 +145,7 @@ test('isSubmitLike: button[type=submit], input[type=submit], formdaki tipsiz but
 ### Görev 7: Ayarlar ve eski eklenti uyarısı
 
 **Dosyalar:**
-- Değiştir: `lib/features/autofill/presentation/desktop_quick_fill_section.dart` ("Yeni şifreleri kaydetmeyi öner" anahtarı; "Sorulmayacak siteler" satırı → liste, tek tek silme; `extensionVersion` uygulamanın sürümünden eskiyse uyarı satırı ve indirme bağlantısı `https://github.com/aaudraa/KeyKey/releases/latest`), `lib/l10n/app_tr.arb`, `lib/l10n/app_en.arb`
+- Değiştir: `lib/features/autofill/presentation/desktop_quick_fill_section.dart` ("Yeni şifreleri kaydetmeyi öner" anahtarı; "Sorulmayacak siteler" satırı → liste, tek tek silme; `extensionVersion` uygulamanın sürümünden eskiyse uyarı satırı ve indirme bağlantısı `https://github.com/audrq/KeyKey/releases/latest`), `lib/l10n/app_tr.arb`, `lib/l10n/app_en.arb`
 - Test: `test/features/autofill/presentation/desktop_quick_fill_section_test.dart`
 
 - [ ] **Adım 1: Başarısız testler:** `anahtar ayarı değiştirir`, `liste siteleri gösterir ve siler`, `eklenti 1.22.0, uygulama 1.23.0: uyarı`, `aynı sürüm: uyarı yok`, `sürüm bilinmiyor: uyarı yok`.
@@ -155,7 +155,7 @@ test('isSubmitLike: button[type=submit], input[type=submit], formdaki tipsiz but
 
 **Dosyalar:**
 - Değiştir: `extension/manifest.json` (`update_url`), `.github/workflows/yayin.yml` (imzalı `.xpi` varsa `updates.json` üretir ve yayına koyar), `resources/scripts/eklenti/` içine `updates.mjs` (sürüm ve `.xpi` adından JSON üretir)
-- Test: `resources/scripts/eklenti/updates.test.mjs` (`node --test`): çıktı `{"addons":{"keykey@aaudraa.github.io":{"updates":[{"version":"1.23.0","update_link":"https://github.com/aaudraa/KeyKey/releases/download/v1.23.0/keykey-zen-1.23.0.xpi"}]}}}`
+- Test: `resources/scripts/eklenti/updates.test.mjs` (`node --test`): çıktı `{"addons":{"keykey@aaudraa.github.io":{"updates":[{"version":"1.23.0","update_link":"https://github.com/audrq/KeyKey/releases/download/v1.23.0/keykey-zen-1.23.0.xpi"}]}}}`
 
 - [ ] Adım 1-5: test → FAIL → yaz → PASS; `yayin-provasi` iş akışında `updates.json`'ın üretildiğini gör → commit `yapı(yayın): eklenti için updates.json`.
 

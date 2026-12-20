@@ -4,7 +4,7 @@ Play Console → Politika ve programlar → **Uygulama içeriği**. Bunların he
 
 | Form | Cevap | Not |
 |---|---|---|
-| Gizlilik politikası | `https://aaudraa.github.io/KeyKey/gizlilik/` | Sayfa herkese açık olmalı, PDF ya da düzenlenebilir belge olamaz. |
+| Gizlilik politikası | `https://audrq.github.io/KeyKey/gizlilik/` | Sayfa herkese açık olmalı, PDF ya da düzenlenebilir belge olamaz. |
 | Reklamlar | Uygulamamda reklam yok | |
 | Uygulama erişimi | Tüm işlevler özel erişim gerekmeden kullanılabilir | Hesap yok; inceleyici ilk açılışta kendi ana parolasını oluşturur. Aşağıdaki notu ekle. |
 | İçerik derecelendirmesi | IARC anketi, kategori "Yardımcı Program, Verimlilik, İletişim veya Diğer" | Şiddet, cinsellik, kumar, uyuşturucu yok. Kullanıcılar birbirleriyle içerik paylaşmıyor, konum paylaşılmıyor, dijital satın alma yok. Beklenen sonuç: herkes için (PEGI 3, USK 0). |
@@ -16,7 +16,7 @@ Play Console → Politika ve programlar → **Uygulama içeriği**. Bunların he
 | Sağlık | Sağlık özelliği yok | |
 | Reklam kimliği | Hayır, reklam kimliği kullanılmıyor | Manifest'te `AD_ID` izni yok. |
 | Tacirlik durumu (AB) | Tacir değil | Ücretsiz, reklamsız, kişisel hesapla yayımlanan açık kaynak proje. "Tacir" seçilirse adres ve telefon AB'de mağazada herkese açık görünür. |
-| Hizmet şartları | `https://aaudraa.github.io/KeyKey/kosullar/` | İngilizcesi `/terms/`. |
+| Hizmet şartları | `https://audrq.github.io/KeyKey/kosullar/` | İngilizcesi `/terms/`. |
 
 Mağaza girişinin "Yorum" adımında **yapay zekâyla üretilmiş öğe beyanı** sorulur: **Öğeleri etiketleme**. Ekran görüntüleri emülatörde çekilmiş gerçek ekranlar, simge ve öne çıkan görsel betikle çizildi. Mağaza açıklamasında yapay zekâdan söz edilmez (proje sahibinin kararı, 2026-12-01). Uygulamanın kendisinde üretken yapay zekâ özelliği yok.
 

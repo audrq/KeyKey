@@ -12,9 +12,9 @@ Store'a ilk gönderimde doldurulanlar. Play'deki karşılıkları [`google-play/
 | Pazarlar | Bütün pazarlar |
 | Görünürlük | Herkese açık, Store'da aranabilir |
 | Cihaz ailesi | Yalnızca Windows 10/11 Desktop; "gelecek cihaz ailelerine Microsoft karar versin" kapalı. Paketin `MinVersion`'ı 10.0.22000.0, yani Windows 11 |
-| Gizlilik politikası | `https://aaudraa.github.io/KeyKey/privacy/` (Türkçe: `/gizlilik/`) |
-| Web sitesi | `https://aaudraa.github.io/KeyKey/` |
-| Destek | `https://github.com/aaudraa/KeyKey/issues`. Telefon ve adres alanları boş: Store sayfasında herkese açık görünürler |
+| Gizlilik politikası | `https://audrq.github.io/KeyKey/privacy/` (Türkçe: `/gizlilik/`) |
+| Web sitesi | `https://audrq.github.io/KeyKey/` |
+| Destek | `https://github.com/audrq/KeyKey/issues`. Telefon ve adres alanları boş: Store sayfasında herkese açık görünürler |
 | Görüntüleme modu (karma gerçeklik) | Boş |
 
 ## Paket

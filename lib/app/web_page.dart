@@ -5,11 +5,11 @@ import 'package:keykey/core/platform/web_links.dart';
 import 'package:keykey/l10n/generated/app_localizations.dart';
 
 /// KeyKey'in kaynak kodu ve sorun listesi.
-const keyKeyRepository = 'https://github.com/aaudraa/KeyKey';
+const keyKeyRepository = 'https://github.com/audrq/KeyKey';
 
 /// KeyKey'in sitesi (GitHub Pages): gizlilik bildirimi ve kullanım koşulları.
 /// Kaynağı `resources/site`.
-const keyKeySite = 'https://aaudraa.github.io/KeyKey';
+const keyKeySite = 'https://audrq.github.io/KeyKey';
 
 /// Gizlilik bildirimi arayüz dilinde; Türkçe dışında İngilizcesi.
 Uri privacyPage(BuildContext context) {

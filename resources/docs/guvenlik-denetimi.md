@@ -27,7 +27,7 @@ Bu, projenin kendi denetimidir; bağımsız bir denetim değildir.
 | MASVS-CODE-3 | Bilinen açığı olmayan bileşenler | Karşılanıyor | Dependabot haftalık; Play Console AAB'deki bağımlılık listesinden açıklı sürümleri uyarır. [Bağımlılıklar](bagimliliklar.md) |
 | MASVS-CODE-4 | Güvenilmeyen girdinin doğrulanması | Karşılanıyor | Bütün dosya ve bağlantı okuyucuları sınırlı ve kendi hata türleriyle; rastgele bozulmuş girdiyle sınanıyor. |
 | MASVS-RESILIENCE-1..4 | Platform bütünlüğü, kurcalama, analiz | Kapsam dışı | Bilinçli: açık kaynak; güvenlik kodun gizliliğine değil kriptografiye dayanıyor. R8 açık, yerel kütüphanelerde hata ayıklama bilgisi yok. |
-| MASVS-PRIVACY-1..4 | Gizlilik | Karşılanıyor | Hesap, analitik, reklam ve hata raporu gönderimi yok; ağ yolları kullanıcı açınca çalışır. [Gizlilik bildirimi](https://aaudraa.github.io/KeyKey/gizlilik/) |
+| MASVS-PRIVACY-1..4 | Gizlilik | Karşılanıyor | Hesap, analitik, reklam ve hata raporu gönderimi yok; ağ yolları kullanıcı açınca çalışır. [Gizlilik bildirimi](https://audrq.github.io/KeyKey/gizlilik/) |
 
 ## Nasıl sınanıyor
 

@@ -20,7 +20,7 @@ KeyKey collects no data. There is no account and KeyKey has no server; your vaul
 
 ## What stays on your device
 
-- Your passwords, passkeys, cards, secure notes, 2FA accounts and settings live only on your device, in a database encrypted with a key derived from your master password. Encryption details are in the [security summary](https://github.com/aaudraa/KeyKey/blob/main/resources/docs/security-summary.md).
+- Your passwords, passkeys, cards, secure notes, 2FA accounts and settings live only on your device, in a database encrypted with a key derived from your master password. Encryption details are in the [security summary](https://github.com/audrq/KeyKey/blob/main/resources/docs/security-summary.md).
 - Android cloud backup is disabled; the vault is not backed up to your Google account.
 - If you turn on sync, the folder address, username and app password (WebDAV) or the email of the Google account you chose (Google Drive) are stored encrypted inside the vault, in the settings record. They are also part of the vault's backup (the backup is encrypted). On Android the access permission Google grants is never written anywhere; how it is kept on Windows is described [below](#on-windows).
 - There are two exceptions, each a small, separate, unencrypted file in the app's own folder that holds nothing else:
@@ -124,4 +124,4 @@ If this policy changes, the new version is published on this page and noted in t
 
 ## Contact
 
-For questions, open an issue on GitHub: https://github.com/aaudraa/KeyKey/issues. Please report a security vulnerability through the [security policy](https://github.com/aaudraa/KeyKey/security/policy), not in a public issue.
+For questions, open an issue on GitHub: https://github.com/audrq/KeyKey/issues. Please report a security vulnerability through the [security policy](https://github.com/audrq/KeyKey/security/policy), not in a public issue.

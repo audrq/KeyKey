@@ -4,7 +4,7 @@
 
 ## Güvenlik açığı bildirme
 
-**Güvenlik açıklarını herkese açık issue olarak paylaşma.** Bunun yerine GitHub'ın [özel güvenlik bildirimi](https://github.com/aaudraa/KeyKey/security/advisories/new) formunu kullan.
+**Güvenlik açıklarını herkese açık issue olarak paylaşma.** Bunun yerine GitHub'ın [özel güvenlik bildirimi](https://github.com/audrq/KeyKey/security/advisories/new) formunu kullan.
 
 Bildiriminde şunlar olursa açığı daha hızlı doğrulayabiliriz:
 
@@ -40,7 +40,7 @@ Tasarımın ayrıntıları [güvenlik tasarımı belgesinde](../resources/docs/g
 
 ## Reporting a vulnerability
 
-**Please don't report vulnerabilities as public issues.** Use GitHub's [private security advisory form](https://github.com/aaudraa/KeyKey/security/advisories/new) instead. Reports in English or Turkish are both fine.
+**Please don't report vulnerabilities as public issues.** Use GitHub's [private security advisory form](https://github.com/audrq/KeyKey/security/advisories/new) instead. Reports in English or Turkish are both fine.
 
 These details help us confirm the issue faster:
 

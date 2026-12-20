@@ -15,7 +15,7 @@ Servis hesabı zaten var: `keykey-play-yukleme`, e-postası `keykey-play-yukleme
 ```sh
 PROJECT_ID=keykey-516218
 SA=keykey-play-yukleme@keykey-516218.iam.gserviceaccount.com
-REPO=aaudraa/KeyKey
+REPO=audrq/KeyKey
 gcloud config set project "$PROJECT_ID"
 gcloud services enable androidpublisher.googleapis.com iamcredentials.googleapis.com sts.googleapis.com
 gcloud iam workload-identity-pools create github --location=global --display-name="GitHub Actions"
@@ -38,7 +38,7 @@ Blok ne yapar:
 
 - **`gcloud services enable ...`**: Play Developer API'yi (`androidpublisher`) açar. `sts` (Security Token Service) GitHub'ın OIDC belirtecini Google belirtecine çevirir; `iamcredentials` (IAM Credentials API) bu belirteçle servis hesabının kimliğine bürünmeyi sağlar. İkisi kapalıysa giriş adımı hata verir.
 - **`workload-identity-pools create github`**: dış kimlikleri (burada yalnızca GitHub) toplayan havuzu açar.
-- **`providers create-oidc keykey-github`**: havuza GitHub'ın OIDC yayıncısını (`https://token.actions.githubusercontent.com`) tanıtır. `attribute-mapping` belirtecin içindeki depo ve ortam bilgisini Google tarafında okunur kılar. `attribute-condition` yalnızca `aaudraa/KeyKey` deposundan ve `yayin` ortamında çalışan işleri kabul eder; başka depo ya da ortam, hatta aynı depodan `yayin` dışındaki bir iş, belirteç alamaz. `repository_owner_id` (`184309740`, `aaudraa` hesabının değişmeyen kimliği) koşulu, hesap adı bir gün başkasına geçerse aynı adla açılan bir deponun belirteç almasını engeller. `yayin` ortamı da yalnızca `v*` etiketlerine açıktır.
+- **`providers create-oidc keykey-github`**: havuza GitHub'ın OIDC yayıncısını (`https://token.actions.githubusercontent.com`) tanıtır. `attribute-mapping` belirtecin içindeki depo ve ortam bilgisini Google tarafında okunur kılar. `attribute-condition` yalnızca `audrq/KeyKey` deposundan ve `yayin` ortamında çalışan işleri kabul eder; başka depo ya da ortam, hatta aynı depodan `yayin` dışındaki bir iş, belirteç alamaz. `repository_owner_id` (`184309740`, `aaudraa` hesabının değişmeyen kimliği) koşulu, hesap adı bir gün başkasına geçerse aynı adla açılan bir deponun belirteç almasını engeller. `yayin` ortamı da yalnızca `v*` etiketlerine açıktır.
 - **`add-iam-policy-binding ... roles/iam.workloadIdentityUser`**: havuzdaki bu depoyu servis hesabına bağlar; yani depo, servis hesabı adına belirteç isteyebilir. Servis hesabının kendisine Cloud rolü verilmez; Play'de yapabildikleri 2. bölümdeki izinlerle sınırlıdır.
 - **`echo` satırları**: proje numarasını hesaplayıp iki `gh variable set` komutunu yazdırır; elle numara aramazsın.
 
@@ -76,8 +76,8 @@ Bunlar anahtar değil, kimlik sağlayıcısının adı ve servis hesabının e-p
 Cloud Shell bloğunun son iki satırı hazır komutları yazdırır; kendi bilgisayarında çalıştır:
 
 ```sh
-gh variable set KEYKEY_PLAY_WIF_PROVIDER --env yayin --repo aaudraa/KeyKey --body projects/<proje numarası>/locations/global/workloadIdentityPools/github/providers/keykey-github
-gh variable set KEYKEY_PLAY_SERVICE_ACCOUNT --env yayin --repo aaudraa/KeyKey --body keykey-play-yukleme@keykey-516218.iam.gserviceaccount.com
+gh variable set KEYKEY_PLAY_WIF_PROVIDER --env yayin --repo audrq/KeyKey --body projects/<proje numarası>/locations/global/workloadIdentityPools/github/providers/keykey-github
+gh variable set KEYKEY_PLAY_SERVICE_ACCOUNT --env yayin --repo audrq/KeyKey --body keykey-play-yukleme@keykey-516218.iam.gserviceaccount.com
 ```
 
 Ya da GitHub → repo **Settings → Environments → yayin → Environment variables → Add variable**.
