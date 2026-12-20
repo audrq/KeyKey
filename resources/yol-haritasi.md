@@ -2,7 +2,7 @@
 
 KeyKey, Android için hesapsız, sunucusuz ve açık kaynak bir parola yöneticisi ve 2FA uygulaması. Google Play'de, Windows sürümü Microsoft Store'da dağıtılır. Bu belge neyi, hangi sırayla ve neden yaptığımızın tek kaynağıdır; her faz bittiğinde güncellenir.
 
-**Son güncelleme:** 2026-12-20 · **Son sürüm:** `1.24.1` (2026-12-20): GitHub'da ve Play'in kapalı test kanalında; Microsoft Store'a gönderildi (aşağıda "Bakım — Kullanıcı adı ve yeni bilgisayar"). Faz 1-9 bitti, kodları `main`'de; Faz 10 henüz yok. Faz 1'in kapalı testi 2026-12-22 civarı biter, sonra üretim başvurusu. Windows'ta dağıtım Microsoft Store (2026-12-08'de yeniden açıldı) ve GitHub'daki kurulum dosyası. Açık işler: aşağıdaki "Bakım — Hareket, kilit ve denetim" bölümünün işaretsiz maddeleri.
+**Son güncelleme:** 2026-12-20 · **Son sürüm:** `1.24.1` (2026-12-20): GitHub'da ve Play'in kapalı test kanalında; Microsoft Store'a gönderildi (aşağıda "Bakım — Kullanıcı adı ve yeni bilgisayar"). Faz 1-9 bitti, kodları `main`'de; Faz 10 henüz yok. Faz 1'in kapalı testi 2026-12-22 civarı biter, sonra üretim başvurusu. Windows'ta dağıtım Microsoft Store (2026-12-08'de yeniden açıldı) ve GitHub'daki kurulum dosyası. Açık işler: aşağıdaki "Bakım — Hareket, kilit ve denetim" ve "Bakım — Kullanıcı adı ve yeni bilgisayar" bölümlerinin işaretsiz maddeleri.
 
 ## Durum
 
@@ -173,6 +173,15 @@ Parmak izi ── Android Keystore anahtarı ────┘                    
 7. **Faz kapanır.** Bu belge güncellenir, milestone kapanır, faz sonu temizliği yapılır (`CLAUDE.md`).
 
 Kökteki `CLAUDE.md`, Claude Code'un her oturumda okuduğu kısa kural listesidir. Durum bilgisi içermez; plan ve durumun tek kaynağı bu belgedir.
+
+### İnceleme ve alt ajanlar
+
+Hangi işin hangi modele ve araca gideceği proje sahibinin genel Claude Code kurallarında (`~/.claude/CLAUDE.md`) yazılıdır; bu proje onlara uyar. Bu belgede "taze bir alt ajanla son inceleme" denince:
+
+- Alt ajanın modeli her zaman açıkça verilir; boş bırakılırsa ana modeli devralır.
+- Güvenliğe dokunan kısımlar (kripto, kilit, anahtar saklama, senkron, yedek, otomatik doldurma, passkey, kimlik doğrulama) Opus ile, orta eforla incelenir.
+- Geri kalanı (arayüz, belge, altyapı) Sonnet ile incelenir. Bir dal ikisini de içeriyorsa güvenlik kısmı ayrı bir ajana verilir.
+- Bulguları ana sohbet kodda doğrular, düzeltmeleri o commit'ler.
 
 ### Commit mesajları
 
@@ -392,6 +401,9 @@ Proje sahibi bilgisayarı formatladı, projeyi `D:\Projeler\KeyKey`'e taşıdı,
 - [x] 1.24.1 yayını: GitHub ve Play kapalı test (2026-12-20). Play yüklemesi ilk denemede WIF koşulundaki eski depo adı yüzünden düştü; proje sahibi koşulu güncelledi ([api-yukleme](google-play/api-yukleme.md)), yeniden denemede geçti.
 - [x] Proje sahibi: Play Console gizlilik ve web sitesi adresleri, Google Cloud izin ekranı ve yetkili alan adı, geliştirme istemcisinin yeni SHA-1'i (2026-12-20).
 - [x] Proje sahibi: Microsoft Store'a 1.24.1 gönderimi, aynı gönderimde Properties'teki gizlilik, web sitesi ve destek adresleri (2026-12-20).
+- [ ] Format öncesi `~/tools/keykey-test` altındaki yerel deneme betikleri (`it.sh`, `kur-kasa.sh`, `ui.sh`) [geliştirme notlarındaki](docs/gelistirme-notlari.md) açıklamalardan yeniden yazılsın.
+- [ ] Proje sahibi: emülatörlere test Google hesabı.
+- [ ] `xml` 7.2.0, Flutter'ın Dart 3.14'lü sürümünü bekliyor.
 
 ## Riskler
 
@@ -403,5 +415,5 @@ Proje sahibi bilgisayarı formatladı, projeyi `D:\Projeler\KeyKey`'e taşıdı,
 | Zayıf ana parola | Yedek ya da senkron dosyası ele geçerse kırılabilir | Güç ölçer, kurulumda uyarı, Argon2id. |
 | Simgesi olmayan bir uygulamada ilk kaydın uygulamaya bağlanmaması | İlk doldurmada bir dokunuş fazla | Bilinen sınır olarak yazılı; uygulama ilk doldurmada bağlanır. |
 | libsodium'un Windows'ta Android için derlenmesi kırılgan | Derleme bozulur | Gereken araçlar belgeli; CI Linux'ta derler; proje yolu kısa. |
-| Yeni tasarımın aynı anda çok sayıda ekranı ve testi değiştirmesi | Bir özellik kaybolur ya da bozulur, faz uzar | Önce görsel dil ve ortak bileşenler, sonra ekranlar küçük adımlarla; her adımda bütün testler; taze bir alt ajanla son inceleme. |
+| Yeni tasarımın aynı anda çok sayıda ekranı ve testi değiştirmesi | Bir özellik kaybolur ya da bozulur, faz uzar | Önce görsel dil ve ortak bileşenler, sonra ekranlar küçük adımlarla; her adımda bütün testler; taze bir alt ajanla son inceleme (modeli "Çalışma düzeni" bölümünde). |
 | GitHub'daki Windows kurucusunun imzasız olması | SmartScreen uyarısı kullanıcıyı korkutur ya da sahte kurucu yayılır | Store sürümü önerilir; yayın notunda SHA-256 özeti ve "Yine de çalıştır" adımı. |
