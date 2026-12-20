@@ -102,7 +102,7 @@ Ayarlar → Otomatik doldurma (Windows): "Yeni şifreleri kaydetmeyi öner" (var
 
 Proje sahibi (2026-12-11): "eklenti kendini güncellemiyor." Neden: `manifest.json`'da `update_url` yok. Mozilla'nın sitesinde listelenmeyen, GitHub'dan kurulan bir eklenti bu alan olmadan hiç güncellenmez.
 
-- `browser_specific_settings.gecko.update_url`: `https://github.com/aaudraa/KeyKey/releases/latest/download/updates.json`.
+- `browser_specific_settings.gecko.update_url`: `https://github.com/audrq/KeyKey/releases/latest/download/updates.json`.
 - Yayın zinciri imzalı `.xpi`'nin yanına `updates.json`'ı da koyar: sürüm ve o sürümün `.xpi` bağlantısı (Firefox'un [güncelleme bildirimi](https://extensionworkshop.com/documentation/manage/updating-your-extension/) biçiminde). Eklenti o yayına girmediyse `updates.json` da girmez; Zen bir önceki yayındakini bulamaz ve günceller beklemez, sorun olmaz.
 - Zen günde bir denetler. 1.22.0 eklentisinde bu alan olmadığı için 1.23.0 bir kez elle kurulur; sonrası kendiliğinden.
 - KeyKey, `hello`'daki eklenti sürümü kendi sürümünden eskiyse Ayarlar → Otomatik doldurma (Windows) bölümünde "Eklenti eski, güncelle" der ve indirme bağlantısını verir.

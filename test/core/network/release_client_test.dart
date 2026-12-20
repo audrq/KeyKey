@@ -21,12 +21,12 @@ void main() {
       expect(info.version, '1.18.0');
       expect(
         info.page,
-        Uri.parse('https://github.com/aaudraa/KeyKey/releases/tag/v1.18.0'),
+        Uri.parse('https://github.com/audrq/KeyKey/releases/tag/v1.18.0'),
       );
       expect(
         info.installerUrl,
         Uri.parse(
-          'https://github.com/aaudraa/KeyKey/releases/download/v1.18.0/'
+          'https://github.com/audrq/KeyKey/releases/download/v1.18.0/'
           'KeyKey-1.18.0-windows-x64-kurulum.exe',
         ),
       );
@@ -97,7 +97,7 @@ void main() {
   test('indirme yalnızca GitHub alanlarında ve https ile', () {
     expect(
       isTrustedDownloadUrl(
-        Uri.parse('https://github.com/aaudraa/KeyKey/releases/download/x'),
+        Uri.parse('https://github.com/audrq/KeyKey/releases/download/x'),
       ),
       isTrue,
     );

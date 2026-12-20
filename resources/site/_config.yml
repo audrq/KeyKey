@@ -8,7 +8,7 @@ description_en: Your passwords and 2FA codes in one encrypted vault. No account,
 lang: tr
 # Site depo adının altında yayımlanır; bağlantılar bu öneki taşır.
 baseurl: /KeyKey
-url: https://aaudraa.github.io
+url: https://audrq.github.io
 plugins:
   - jekyll-relative-links
 relative_links:

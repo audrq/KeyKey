@@ -5,7 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        **Güvenlik açığı mı buldun?** Burada paylaşma, [özel olarak bildir](https://github.com/aaudraa/KeyKey/security/advisories/new).
+        **Güvenlik açığı mı buldun?** Burada paylaşma, [özel olarak bildir](https://github.com/audrq/KeyKey/security/advisories/new).
 
         Kayıtlarda ve ekran görüntülerinde gerçek parola, 2FA anahtarı veya kişisel bilgi olmadığından emin ol.
   - type: textarea

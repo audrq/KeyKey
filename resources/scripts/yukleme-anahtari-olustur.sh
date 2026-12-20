@@ -22,7 +22,7 @@ export MSYS2_ENV_CONV_EXCL='*' MSYS2_ARG_CONV_EXCL='*'
 
 KEYTOOL="${KEYTOOL:-/c/Program Files/Android/Android Studio/jbr/bin/keytool.exe}"
 SEVENZIP="${SEVENZIP:-/c/Program Files/7-Zip/7z.exe}"
-REPO="aaudraa/KeyKey"
+REPO="audrq/KeyKey"
 NAME="keykey-yukleme-anahtari"
 ALIAS="keykey-upload"
 

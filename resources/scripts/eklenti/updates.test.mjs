@@ -14,7 +14,7 @@ test('sürüm ve o sürümün imzalı eklentisi', () => {
           {
             version: '1.23.0',
             update_link:
-              'https://github.com/aaudraa/KeyKey/releases/download/v1.23.0/keykey-zen-1.23.0.xpi',
+              'https://github.com/audrq/KeyKey/releases/download/v1.23.0/keykey-zen-1.23.0.xpi',
           },
         ],
       },

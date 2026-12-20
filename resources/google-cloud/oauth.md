@@ -21,10 +21,10 @@ Sol menü **Google Auth Platform** (ya da **APIs & Services → OAuth consent sc
 Sonra:
 
 - **Branding:**
-  - App home page: `https://aaudraa.github.io/KeyKey/`
-  - Privacy policy: `https://aaudraa.github.io/KeyKey/gizlilik/`
-  - Terms of service: `https://aaudraa.github.io/KeyKey/kosullar/`
-  - Authorized domains: `aaudraa.github.io`
+  - App home page: `https://audrq.github.io/KeyKey/`
+  - Privacy policy: `https://audrq.github.io/KeyKey/gizlilik/`
+  - Terms of service: `https://audrq.github.io/KeyKey/kosullar/`
+  - Authorized domains: `audrq.github.io` (2026-12-20 kullanıcı adı değişikliğinden önce `aaudraa.github.io`)
   - **Logo yükleme.** Logo, Google'ın marka doğrulamasını başlatır ve haftalar sürebilir; logosuz uygulama doğrulamasız çalışır.
 - **Data access → Add or remove scopes:** yalnızca `https://www.googleapis.com/auth/drive.appdata` ("See, create, and delete its own configuration data in your Google Drive"). Listede yoksa en alttaki kutuya elle yaz. **Update → Save**. Bu izin "non-sensitive" bölümünde görünmeli; başka bölümde görünürse dur ve haber ver.
 - **Audience → Publishing status:** **Publish app** → onayla. Durum "In production" olmalı. ("Testing" durumunda yalnızca test kullanıcıları girebilir ve izin 7 günde düşer.)

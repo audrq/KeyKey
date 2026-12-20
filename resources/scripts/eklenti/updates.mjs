@@ -5,7 +5,7 @@
 import { fileURLToPath } from 'node:url';
 
 const ID = 'keykey@aaudraa.github.io';
-const REPOSITORY = 'https://github.com/aaudraa/KeyKey';
+const REPOSITORY = 'https://github.com/audrq/KeyKey';
 
 export function updatesJson(version) {
   if (!/^\d+\.\d+\.\d+$/.test(version)) throw new Error(`Sürüm değil: ${version}`);

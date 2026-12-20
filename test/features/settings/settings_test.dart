@@ -351,9 +351,9 @@ void main() {
     });
 
     for (final (title, url) in [
-      ('Kaynak kod', 'https://github.com/aaudraa/KeyKey'),
-      ('Sorun bildir', 'https://github.com/aaudraa/KeyKey/issues'),
-      ('Gizlilik bildirimi', 'https://aaudraa.github.io/KeyKey/gizlilik/'),
+      ('Kaynak kod', 'https://github.com/audrq/KeyKey'),
+      ('Sorun bildir', 'https://github.com/audrq/KeyKey/issues'),
+      ('Gizlilik bildirimi', 'https://audrq.github.io/KeyKey/gizlilik/'),
     ]) {
       testWidgets('"$title" tarayıcıda açılıyor', (tester) async {
         final links = RecordingWebLinks();
@@ -395,7 +395,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(links.opened, [
-        Uri.parse('https://aaudraa.github.io/KeyKey/privacy/'),
+        Uri.parse('https://audrq.github.io/KeyKey/privacy/'),
       ]);
     });
 

@@ -156,7 +156,7 @@ WebDAV'da her telefonun ayrı uygulama parolası vardı, biri tek başına iptal
 Proje sahibinin yapacağı adımlar ayrı bir belgede, ekran ekran: `resources/google-cloud/oauth.md`. Özet:
 
 1. Google Cloud'da "KeyKey" projesi; Google Drive API açılır. Faturalandırma gerekmez.
-2. Google Auth Platform → Marka bilgileri: uygulama adı, destek e-postası, ana sayfa `https://aaudraa.github.io/KeyKey/`, gizlilik ve koşullar bağlantıları. **Logo yüklenmez** (logo, marka doğrulaması gerektirir).
+2. Google Auth Platform → Marka bilgileri: uygulama adı, destek e-postası, ana sayfa `https://audrq.github.io/KeyKey/`, gizlilik ve koşullar bağlantıları. **Logo yüklenmez** (logo, marka doğrulaması gerektirir).
 3. Kitle: Harici, **üretimde** (hassas olmayan izinle doğrulama gerekmez; "test" durumunda izinler 7 günde düşer ve yalnızca test kullanıcıları girebilir).
 4. Veri erişimi: yalnızca `drive.appdata`.
 5. İstemciler, her biri "Android" türünde, paket `io.github.aaudraa.keykey`:

@@ -1,6 +1,6 @@
 # KeyKey Güvenlik Tasarımı
 
-Bu belge KeyKey'in verileri nasıl şifrelediğini bayt düzeyinde anlatır. Kod bu belgeye göre yazılır; ikisi çelişirse bu bir hatadır. Dışarıdan inceleyenler için de başlangıç noktasıdır, eleştirileri [özel güvenlik bildirimiyle](https://github.com/aaudraa/KeyKey/security/advisories/new) veya tasarım sorusuysa issue ile iletebilirsin.
+Bu belge KeyKey'in verileri nasıl şifrelediğini bayt düzeyinde anlatır. Kod bu belgeye göre yazılır; ikisi çelişirse bu bir hatadır. Dışarıdan inceleyenler için de başlangıç noktasıdır, eleştirileri [özel güvenlik bildirimiyle](https://github.com/audrq/KeyKey/security/advisories/new) veya tasarım sorusuysa issue ile iletebilirsin.
 
 **Durum:** Bağımsız bir denetimden geçmedi. Biçimler değişirse eski dosyalar okunmaya devam etmeli; bu, her biçim değişikliğinin şartıdır.
 
@@ -549,8 +549,8 @@ Kayıt ayrıntısındaki **Siteyi aç** ve Hakkında'daki bağlantılar adresi `
 
 Yalnızca GitHub'daki kurulum dosyasıyla kurulan sürümde; Store paketinde yok.
 
-- **Denetim:** açılıştan 1 dakika sonra ve 24 saatte bir `https://api.github.com/repos/aaudraa/KeyKey/releases/latest` istenir. Giden tek bilgi `User-Agent: KeyKey/<sürüm>` başlığıdır. Ayarlar → Hakkında'daki "Güncellemeleri denetle" kapatılırsa kendiliğinden istek atılmaz.
-- **Kabul:** etiket `v<sayı>.<sayı>.<sayı>` olmalı ve sürüm uygulamanınkinden büyük olmalı; taslak ve ön yayın alınmaz. Kurucunun adı, adresi (`https://github.com/aaudraa/KeyKey/releases/download/...`), boyutu (en çok 100 MB) ve GitHub'ın verdiği SHA-256 özeti (`digest`) bekleneni tutmazsa güncelleme gösterilmez.
+- **Denetim:** açılıştan 1 dakika sonra ve 24 saatte bir `https://api.github.com/repos/audrq/KeyKey/releases/latest` istenir. Giden tek bilgi `User-Agent: KeyKey/<sürüm>` başlığıdır. Ayarlar → Hakkında'daki "Güncellemeleri denetle" kapatılırsa kendiliğinden istek atılmaz.
+- **Kabul:** etiket `v<sayı>.<sayı>.<sayı>` olmalı ve sürüm uygulamanınkinden büyük olmalı; taslak ve ön yayın alınmaz. Kurucunun adı, adresi (`https://github.com/audrq/KeyKey/releases/download/...`), boyutu (en çok 100 MB) ve GitHub'ın verdiği SHA-256 özeti (`digest`) bekleneni tutmazsa güncelleme gösterilmez.
 - **İndirme:** yönlendirme yalnızca `github.com`, `objects.githubusercontent.com` ve `release-assets.githubusercontent.com` adreslerinde, https ile izlenir. Dosya `%TEMP%` altında yeni bir klasöre yazılır; boyut aşılırsa, SHA-256 tutmazsa ya da dosya `MZ` ile başlamıyorsa silinir.
 - **Kurulum:** kullanıcı onaylayınca kasa kilitlenir, tek örnek kilidi bırakılır ve kurucu `/SILENT /SUPPRESSMSGBOXES /NORESTART /relaunch` ile başlatılır; KeyKey kapanır, kurucu bitince yeniden açar. C++ yalnızca `%TEMP%\keykey-guncelleme...` klasöründeki kurucuyu başlatır.
 - **Bedeli:** özet dosyayla aynı yerden (GitHub) gelir; GitHub hesabını ele geçiren biri ikisini birlikte değiştirebilir ([bilinen sınır 17](#bilinen-sınırlar)).

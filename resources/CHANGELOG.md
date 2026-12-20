@@ -2,6 +2,13 @@
 
 KeyKey'deki kullanıcıya görünen değişiklikler. Sürüm numaraları [anlamsal sürümlemeye](https://semver.org/lang/tr/) uyar. Yayımlanmamış değişiklikler "Yayımlanmamış" başlığı altında birikir; yayında başlık sürümün adını alır ([yayın](docs/yayin.md)).
 
+## 1.24.1
+
+### Düzeltilenler
+
+- **Uygulama içi güncelleme yeniden çalışıyor (Windows, GitHub kurucusu):** Projenin GitHub adresi `github.com/audrq/KeyKey` oldu. 1.19.0-1.24.0 sürümleri yeni adresten gelen güncellemeyi tanımıyor; bu sürümü bir kez [yayınlar sayfasından](https://github.com/audrq/KeyKey/releases/latest) elle kurman gerekiyor, sonrakiler yine uygulamanın içinden geliyor.
+- **Site, gizlilik bildirimi ve kullanım koşulları bağlantıları açılıyor:** Ayarlar ve kurulumdaki bağlantılar artık `audrq.github.io/KeyKey` adresine gidiyor; eski adres açılmıyordu.
+
 ## 1.24.0
 
 ### Yeni
@@ -221,7 +228,7 @@ KeyKey'in Google Play'deki ilk sürümü.
 - **Otomatik doldurma:** uygulamalarda ve güvenilen tarayıcılarda giriş bilgileri ve kartlar; yeni girişleri kaydetme önerisi; klavyenin öneri şeridinde satır içi öneriler. Uygulamanın Android'in doğruladığı sitesi eşleşir; istersen uygulamanın sitesi internetten de doğrulanır.
 - **Passkey sağlayıcısı** (Android 14 ve üstü): sitelerde ve uygulamalarda passkey oluşturma ve onunla giriş.
 - **Yedek ve taşıma:** şifreli yedek dosyası, seçtiğin klasöre otomatik yedek, kendi WebDAV sunucun (Nextcloud, ownCloud) üzerinden uçtan uca şifreli senkron. Bitwarden, KeePass (`.kdbx`), KeePassXC, Firefox, Chrome, Aegis, 2FAS ve Google Authenticator'dan içe aktarma.
-- **Gizlilik:** hesap yok, KeyKey'in sunucusu yok, analitik ve reklam yok. İnternete yalnızca senin açtığın özellikler için çıkılır ([gizlilik bildirimi](https://aaudraa.github.io/KeyKey/gizlilik/)).
+- **Gizlilik:** hesap yok, KeyKey'in sunucusu yok, analitik ve reklam yok. İnternete yalnızca senin açtığın özellikler için çıkılır ([gizlilik bildirimi](https://audrq.github.io/KeyKey/gizlilik/)).
 - **Arayüz:** Türkçe ve İngilizce, açık ve koyu tema, TalkBack ve büyük yazı desteği.
 
 ### Bilmen gerekenler

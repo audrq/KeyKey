@@ -1,6 +1,6 @@
 # Veri güvenliği formu
 
-Play Console → Politika ve programlar → Uygulama içeriği → **Veri güvenliği**. Form, mağaza sayfasındaki "Veri güvenliği" bölümünü oluşturur ve [gizlilik bildirimiyle](https://aaudraa.github.io/KeyKey/gizlilik/) çelişemez. Uygulama yeni bir ağ özelliği kazanırsa bu belge ve form yeniden gözden geçirilir.
+Play Console → Politika ve programlar → Uygulama içeriği → **Veri güvenliği**. Form, mağaza sayfasındaki "Veri güvenliği" bölümünü oluşturur ve [gizlilik bildirimiyle](https://audrq.github.io/KeyKey/gizlilik/) çelişemez. Uygulama yeni bir ağ özelliği kazanırsa bu belge ve form yeniden gözden geçirilir.
 
 ## Cevaplar
 

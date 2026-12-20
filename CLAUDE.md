@@ -28,7 +28,7 @@ Bir faz, temizlik yapılıp kullanıcıya raporlanmadan bitmiş sayılmaz; sonra
 - `main`'e PR, fazın kodu bitip denenince açılır. Mağaza adımları (Play'in herkese açılması gibi) PR'ı bekletmez; faz issue'su o adımlar bitene kadar açık kalır, PR onu `Closes` ile kapatmaz.
 - Kullanıcı PR'ları önceden onayladı: CI ve kontroller yeşilse PR ayrıca sorulmadan birleştirilir. Kullanıcıya verilen raporda hangi PR'ların birleştiği yazılır.
 - GitHub'daki "Keep my email addresses private" ayarı proje boyunca açık; birleştirmeden önce yeniden sorma.
-- Yalnızca şu komutla birleştir, başarısız olursa düz birleştirmeye dönme: `gh pr merge --merge --author-email 184309740+aaudraa@users.noreply.github.com`
+- Yalnızca şu komutla birleştir, başarısız olursa düz birleştirmeye dönme: `gh pr merge --merge --author-email 184309740+audrq@users.noreply.github.com`
 
 ## Depo düzeni
 

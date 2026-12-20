@@ -6,13 +6,13 @@
 
 **Android ve Windows için hesapsız, sunucusuz, açık kaynak parola yöneticisi ve 2FA doğrulayıcı.**
 
-[![CI](https://github.com/aaudraa/KeyKey/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/aaudraa/KeyKey/actions/workflows/ci.yml)
-[![Son sürüm](https://img.shields.io/github/v/release/aaudraa/KeyKey?label=s%C3%BCr%C3%BCm)](https://github.com/aaudraa/KeyKey/releases/latest)
+[![CI](https://github.com/audrq/KeyKey/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/audrq/KeyKey/actions/workflows/ci.yml)
+[![Son sürüm](https://img.shields.io/github/v/release/audrq/KeyKey?label=s%C3%BCr%C3%BCm)](https://github.com/audrq/KeyKey/releases/latest)
 ![Android 11 ve üstü](https://img.shields.io/badge/Android-11%2B-3DDC84?logo=android&logoColor=white)
 [![Windows 11](https://img.shields.io/badge/Windows-11-0078D4?logo=windows11&logoColor=white)](https://apps.microsoft.com/detail/9N6RL9152D21)
 [![Lisans: GPL-3.0](https://img.shields.io/badge/lisans-GPL--3.0-blue)](LICENSE)
 
-[Kullanım kılavuzu](resources/docs/kullanim.md) · [Güvenlik tasarımı](resources/docs/guvenlik-tasarimi.md) · [Site](https://aaudraa.github.io/KeyKey/) · [Gizlilik](https://aaudraa.github.io/KeyKey/gizlilik/) · [Değişiklik günlüğü](resources/CHANGELOG.md) · [English](#in-english)
+[Kullanım kılavuzu](resources/docs/kullanim.md) · [Güvenlik tasarımı](resources/docs/guvenlik-tasarimi.md) · [Site](https://audrq.github.io/KeyKey/) · [Gizlilik](https://audrq.github.io/KeyKey/gizlilik/) · [Değişiklik günlüğü](resources/CHANGELOG.md) · [English](#in-english)
 
 <img src="resources/design/kilavuz/04-kasa-listesi.webp" width="190" alt="Kasa listesi">
 <img src="resources/design/kilavuz/09-2fa-kodlari.webp" width="190" alt="2FA kodları">
@@ -55,7 +55,7 @@
 
 **Windows 11:**
 
-- **GitHub kurucusu** (önerilen): [yayınlar](https://github.com/aaudraa/KeyKey/releases/latest) sayfasındaki `KeyKey-<sürüm>-windows-x64-kurulum.exe`. Yönetici izni istemez. İmzasız olduğu için Windows SmartScreen uyarır: **Ek bilgi** → **Yine de çalıştır**. Önce dosyayı yayın notundaki SHA-256 özetiyle karşılaştır: `Get-FileHash .\KeyKey-<sürüm>-windows-x64-kurulum.exe`. 1.19.0'dan itibaren yeni sürümleri uygulamanın içinden kurar.
+- **GitHub kurucusu** (önerilen): [yayınlar](https://github.com/audrq/KeyKey/releases/latest) sayfasındaki `KeyKey-<sürüm>-windows-x64-kurulum.exe`. Yönetici izni istemez. İmzasız olduğu için Windows SmartScreen uyarır: **Ek bilgi** → **Yine de çalıştır**. Önce dosyayı yayın notundaki SHA-256 özetiyle karşılaştır: `Get-FileHash .\KeyKey-<sürüm>-windows-x64-kurulum.exe`. 1.19.0'dan itibaren yeni sürümleri uygulamanın içinden kurar.
 - **[Microsoft Store](https://apps.microsoft.com/detail/9N6RL9152D21):** Microsoft imzalar ve günceller; SmartScreen uyarısı yok. Yeni sürümler Store'a Microsoft'un incelemesinden sonra, GitHub'dan birkaç gün geç gelir. Zen eklentisi, Windows açılınca başlatma ve uygulama içi güncelleme yalnızca GitHub kurucusunda.
 
 <img src="resources/microsoft-store/ekran-goruntuleri/01-kasa-tr.png" width="760" alt="Windows'ta KeyKey: solda menü, ortada kasa, sağda seçilen kaydın ayrıntısı">
@@ -67,7 +67,7 @@
 - **Kendi kriptografimizi yazmıyoruz.** Kasa denenmiş [libsodium](https://libsodium.org) kütüphanesiyle şifrelenir: ana paroladan anahtar türetmek için **Argon2id**, verileri şifrelemek için **XChaCha20-Poly1305**.
 - **Standart algoritmalar test vektörleriyle doğrulanır.** 2FA kodları (TOTP, HOTP) ve başka uygulamaların şifreli dışa aktarmalarını açmak için gereken birkaç algoritmayı biz uyguluyoruz; hepsi RFC test vektörleriyle sınanır.
 - **Arka kapı yok.** Ana parola hiçbir yerde saklanmaz. Onu ve kurtarma anahtarını birlikte kaybedersen verilerin geri getirilemez. Senkron sunucusu da yalnızca şifreli dosya görür.
-- **Veri toplanmaz.** KeyKey'de analitik, reklam ya da hata raporlama yok ([gizlilik bildirimi](https://aaudraa.github.io/KeyKey/gizlilik/)).
+- **Veri toplanmaz.** KeyKey'de analitik, reklam ya da hata raporlama yok ([gizlilik bildirimi](https://audrq.github.io/KeyKey/gizlilik/)).
 
 Neyin korunduğu ve neyin korunmadığı, [güvenlik tasarımı belgesinin](resources/docs/guvenlik-tasarimi.md) "Tehdit modeli" ve "Bilinen sınırlar" bölümlerinde. Projenin OWASP MASVS'e göre yaptığı kendi denetimi [denetim belgesinde](resources/docs/guvenlik-denetimi.md).
 
@@ -79,7 +79,7 @@ KeyKey'in kodunun büyük kısmı bir yapay zekâ kodlama asistanıyla yazıldı
 
 - **Testler:** 3000'i aşkın Dart testi ve Kotlin testleri her değişiklikte CI'da koşuyor; emülatör ve cihaz testleri her fazın sonunda Android 11 ve 17'de çalıştırılıyor.
 - **Denetimler:** CI her değişiklikte gizli bilgi taraması ve APK güvenlik denetimi yapıyor. Yayın zinciri her hafta ve yayın dosyalarına dokunan her değişiklikte, tek kullanımlık bir anahtarla baştan sona deneniyor.
-- **Kararlar:** Her kararın gerekçesi [yol haritasında](resources/yol-haritasi.md) yazılı. İnceleme ve geri bildirim için [issue'lar](https://github.com/aaudraa/KeyKey/issues) açık.
+- **Kararlar:** Her kararın gerekçesi [yol haritasında](resources/yol-haritasi.md) yazılı. İnceleme ve geri bildirim için [issue'lar](https://github.com/audrq/KeyKey/issues) açık.
 
 | Belge | İçerik |
 |---|---|
@@ -119,7 +119,7 @@ flutter test integration_test -d <emülatör>
 bash resources/scripts/all-device-tests.sh <emülatör>
 ```
 
-Repoyu `C:\KeyKey` gibi kısa bir yola klonla; uzun yollarda libsodium derlemesi hata verebiliyor. Ayrıntılar yol haritasının [Geliştirme ortamı](resources/yol-haritasi.md#geliştirme-ortamı) bölümünde.
+Repoyu `C:\KeyKey` ya da `D:\Projeler\KeyKey` gibi kısa bir yola klonla; uzun yollarda libsodium derlemesi hata verebiliyor. Ayrıntılar yol haritasının [Geliştirme ortamı](resources/yol-haritasi.md#geliştirme-ortamı) bölümünde.
 
 </details>
 
@@ -128,10 +128,10 @@ Repoyu `C:\KeyKey` gibi kısa bir yola klonla; uzun yollarda libsodium derlemesi
 KeyKey is an open-source password manager and 2FA authenticator for Android 11+ and Windows 11, with no account and no server. The vault stays encrypted on your device (libsodium: Argon2id and XChaCha20-Poly1305). Optional end-to-end encrypted sync goes through your own Google Drive or your own WebDAV server (Nextcloud, ownCloud…); you can remove a device or turn sync off everywhere, and optionally erase a lost device's data remotely. The app is available in English and Turkish; the project's documents are in Turkish.
 
 - **Features:** a home screen with vault health, recent items and 2FA codes; passwords, bank cards and secure notes in one Vault tab; TOTP/HOTP/Steam codes; autofill for apps and browsers; a passkey provider (Android 14+); encrypted and automatic backups; imports from Bitwarden, Chrome, Firefox, KeePassXC, KeePass (.kdbx) files, Google Authenticator, Aegis and 2FAS.
-- **Get it:** Android on Google Play (in closed testing for now). Windows on the [Microsoft Store](https://apps.microsoft.com/detail/9N6RL9152D21), or as an unsigned installer in [GitHub releases](https://github.com/aaudraa/KeyKey/releases/latest) (check its SHA-256 against the release notes; SmartScreen: "More info" → "Run anyway").
+- **Get it:** Android on Google Play (in closed testing for now). Windows on the [Microsoft Store](https://apps.microsoft.com/detail/9N6RL9152D21), or as an unsigned installer in [GitHub releases](https://github.com/audrq/KeyKey/releases/latest) (check its SHA-256 against the release notes; SmartScreen: "More info" → "Run anyway").
 - **About:** most of the code was written with an AI coding assistant; the owner set the direction and tested it on their own phone and computer. KeyKey has not had an independent security audit. Its most critical parts (crypto, lock, sync, backup, autofill) went through a multi-agent AI review, and the findings were fixed.
-- **English documents:** [security design summary](resources/docs/security-summary.md), [privacy policy](https://aaudraa.github.io/KeyKey/privacy/), [terms of use](https://aaudraa.github.io/KeyKey/terms/) and [security policy](.github/SECURITY.md#security-policy).
+- **English documents:** [security design summary](resources/docs/security-summary.md), [privacy policy](https://audrq.github.io/KeyKey/privacy/), [terms of use](https://audrq.github.io/KeyKey/terms/) and [security policy](.github/SECURITY.md#security-policy).
 
 ## Lisans
 
-© 2026 KeyKey geliştiricileri. KeyKey, [GNU GPL v3.0](LICENSE) lisansıyla dağıtılır: kaynak kodunu inceleyebilir, değiştirebilir ve aynı lisansla paylaşabilirsin. Google Drive senkronu için Google Play hizmetleri kütüphaneleriyle birlikte dağıtılabilmesine [ek izin](resources/LISANS-EK-IZNI.md) verilmiştir (GPL-3.0 madde 7). KeyKey **hiçbir garanti olmadan**, olduğu gibi sunulur (lisansın 15. ve 16. maddeleri). Uygulamayı ilk açtığında [kullanım koşulları](https://aaudraa.github.io/KeyKey/kosullar/) ([English](https://aaudraa.github.io/KeyKey/terms/)) gösterilir. Kullanılan kütüphanelerin lisansları uygulamada Ayarlar → Hakkında → Lisanslar'da ve [bağımlılıklar belgesinde](resources/docs/bagimliliklar.md).
+© 2026 KeyKey geliştiricileri. KeyKey, [GNU GPL v3.0](LICENSE) lisansıyla dağıtılır: kaynak kodunu inceleyebilir, değiştirebilir ve aynı lisansla paylaşabilirsin. Google Drive senkronu için Google Play hizmetleri kütüphaneleriyle birlikte dağıtılabilmesine [ek izin](resources/LISANS-EK-IZNI.md) verilmiştir (GPL-3.0 madde 7). KeyKey **hiçbir garanti olmadan**, olduğu gibi sunulur (lisansın 15. ve 16. maddeleri). Uygulamayı ilk açtığında [kullanım koşulları](https://audrq.github.io/KeyKey/kosullar/) ([English](https://audrq.github.io/KeyKey/terms/)) gösterilir. Kullanılan kütüphanelerin lisansları uygulamada Ayarlar → Hakkında → Lisanslar'da ve [bağımlılıklar belgesinde](resources/docs/bagimliliklar.md).

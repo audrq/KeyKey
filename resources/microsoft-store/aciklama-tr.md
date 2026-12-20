@@ -75,11 +75,10 @@ Hesapsız parola yöneticisi ve 2FA. Telefonundaki KeyKey'le isteğe bağlı, u�
 
 ## Bu sürümdeki yenilikler (en çok 1500 karakter)
 
-Partner Center → Mağaza listelemeleri → Türkçe → "Bu sürümdeki yenilikler". Her gönderimde güncellenir; 1.24.0 için (Store'a son gönderilen 1.23.2):
+Partner Center → Mağaza listelemeleri → Türkçe → "Bu sürümdeki yenilikler". Her gönderimde güncellenir; 1.24.1 için (Store'a son gönderilen 1.24.0):
 
 ```text
-• Daha az işlemci: Fare hareketi artık otomatik kilit sayacını gereksiz yere sürekli kurmuyor; bilgisayarın daha az çalışıyor.
-• Daha az yenileme: 2FA kodları ve Ana sayfa açıkken ekran boşta sürekli yeniden çizilmiyor; kodlar saniyede dört kez yenileniyor. Başka pencereye geçince kod akmaya devam ediyor.
+• Bağlantılar yeniden açılıyor: Ayarlar'daki site, gizlilik bildirimi ve kullanım koşulları bağlantıları projenin yeni adresine (audrq.github.io/KeyKey) gidiyor.
 ```
 
 ## Telif hakkı

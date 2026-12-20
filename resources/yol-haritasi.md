@@ -2,7 +2,7 @@
 
 KeyKey, Android için hesapsız, sunucusuz ve açık kaynak bir parola yöneticisi ve 2FA uygulaması. Google Play'de, Windows sürümü Microsoft Store'da dağıtılır. Bu belge neyi, hangi sırayla ve neden yaptığımızın tek kaynağıdır; her faz bittiğinde güncellenir.
 
-**Son güncelleme:** 2026-12-18 · **Son sürüm:** `1.24.0` (2026-12-13): GitHub'da, Play'in iç ve kapalı test kanallarında, Microsoft Store'a gönderildi. Faz 1-9 bitti, kodları `main`'de; Faz 10 henüz yok. Faz 1'in kapalı testi 2026-12-22 civarı biter, sonra üretim başvurusu. Windows'ta dağıtım Microsoft Store (2026-12-08'de yeniden açıldı) ve GitHub'daki kurulum dosyası. Açık işler: aşağıdaki "Bakım — Hareket, kilit ve denetim" bölümünün işaretsiz maddeleri.
+**Son güncelleme:** 2026-12-20 · **Son sürüm:** `1.24.0` (2026-12-13): GitHub'da, Play'in iç ve kapalı test kanallarında, Microsoft Store'a gönderildi. `1.24.1` hazırlanıyor (aşağıda "Bakım — Kullanıcı adı ve yeni bilgisayar"). Faz 1-9 bitti, kodları `main`'de; Faz 10 henüz yok. Faz 1'in kapalı testi 2026-12-22 civarı biter, sonra üretim başvurusu. Windows'ta dağıtım Microsoft Store (2026-12-08'de yeniden açıldı) ve GitHub'daki kurulum dosyası. Açık işler: aşağıdaki "Bakım — Hareket, kilit ve denetim" bölümünün işaretsiz maddeleri.
 
 ## Durum
 
@@ -18,7 +18,7 @@ KeyKey, Android için hesapsız, sunucusuz ve açık kaynak bir parola yönetici
 | 8 | Zen eklentisi | L | `faz/8-zen-eklentisi` | Bitti: `1.22.0` GitHub'da (2026-12-08), Mozilla imzalı eklentiyle; Store'a gönderildi |
 | 9 | Tarayıcıda şifre kaydetme | M | `faz/9-sifre-kaydetme` | Bitti: `1.23.0` GitHub'da (2026-12-12), Mozilla imzalı eklentiyle; proje sahibinin denemesi tamam |
 
-Büyüklük göreli iş miktarını gösterir, takvim sözü değildir. Dal adları faz başlayınca kesinleşir. İlerlemeyi [milestone'lardan](https://github.com/aaudraa/KeyKey/milestones) da izleyebilirsin.
+Büyüklük göreli iş miktarını gösterir, takvim sözü değildir. Dal adları faz başlayınca kesinleşir. İlerlemeyi [milestone'lardan](https://github.com/audrq/KeyKey/milestones) da izleyebilirsin.
 
 ## Bugüne kadar
 
@@ -87,7 +87,7 @@ Bütün bağımlılıklar ve lisansları: [bağımlılıklar](docs/bagimliliklar
 | bundletool, actionlint | AAB'den APK üretmek, iş akışlarını denetlemek. |
 | Windows SDK (MakeAppx, SignTool) ve Inno Setup 6 (`winget install JRSoftware.InnoSetup`) | Windows'un MSIX paketini ve kurucusunu üretmek ([`windows-paketle.ps1`](scripts/windows-paketle.ps1)). |
 
-Proje klasörünün yolu kısa olmalı (`C:\KeyKey`): yol uzun olduğunda libsodium'un derlemesi ikinci seferde `PathExistsException` veriyor.
+Proje klasörünün yolu kısa olmalı (2026-12-20'den beri `D:\Projeler\KeyKey`, önceden `C:\KeyKey`): yol uzun olduğunda libsodium'un derlemesi ikinci seferde `PathExistsException` veriyor.
 
 ## Mimari
 
@@ -382,6 +382,15 @@ Proje sahibi (2026-12-11): "tarayıcıdan bir şifre giriyorsam kaydetmiyor, sad
 - [ ] Başarım: içe aktarmada kayıtlar tek işlemde yazılsın; `Records(type)` indeksi (şema göçü, K1).
 - [ ] Güvenlik (düşük): parmak izini açarken kilitlenirse yuva yazılmasın; kurulum iptalinde bekleyen anahtar silinsin; `_sessionFromRawKey` ve KeePass `_decryptProtected` hata yolunda bellek temizliği; Android 11'de kısmi bindirme bayrağı; Windows'ta pano temizliğinin yeniden denenmesi; senkron istemcilerinde sıkıştırma bombası sınırı.
 - Bilerek kabul edilen: Windows boru köprüsü tarayıcıyı dosya adıyla tanır; aynı kullanıcının zararlı yazılımı tehdit modelinin dışında (güvenlik tasarımı, bilinen sınır 16).
+
+### Bakım — Kullanıcı adı ve yeni bilgisayar (2026-12-20)
+
+Proje sahibi bilgisayarı formatladı, projeyi `D:\Projeler\KeyKey`'e taşıdı, GitHub kullanıcı adını `aaudraa`'dan `audrq`'ya çevirdi. Eski site adresi (`aaudraa.github.io`) 404 veriyor; Windows'ta 1.19.0-1.24.0 uygulama içi güncellemesi yeni adresi tanımadığı için güncelleme görmüyor.
+
+- [x] Geliştirme ortamı yeniden kuruldu ([geliştirme notları](docs/gelistirme-notlari.md), 2026-12-20); `flutter analyze` ve `flutter test` temiz.
+- [x] Bütün adresler `audrq` oldu; kalıcı kimlikler (paket, eklenti, MSIX, veri klasörü) değişmedi. Sürüm `1.24.1+38`.
+- [ ] 1.24.1 yayını: GitHub, Play kapalı test, Store.
+- [ ] Proje sahibi: Play Console ve Partner Center'daki gizlilik bildirimi adresi, Google Cloud izin ekranındaki adresler ve yetkili alan adı (`audrq.github.io`), yeni debug anahtarının SHA-1'i geliştirme istemcisine.
 
 ## Riskler
 

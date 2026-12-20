@@ -249,4 +249,4 @@ KeyKey is distributed on Google Play with Play App Signing: the app signing key 
 
 ## Reporting a vulnerability
 
-Please don't open a public issue. Use GitHub's [private security advisory form](https://github.com/aaudraa/KeyKey/security/advisories/new); see [`SECURITY.md`](../../.github/SECURITY.md). Design criticism that isn't a vulnerability is welcome as a regular issue, in English or Turkish.
+Please don't open a public issue. Use GitHub's [private security advisory form](https://github.com/audrq/KeyKey/security/advisories/new); see [`SECURITY.md`](../../.github/SECURITY.md). Design criticism that isn't a vulnerability is welcome as a regular issue, in English or Turkish.

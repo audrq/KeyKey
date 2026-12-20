@@ -20,7 +20,7 @@ KeyKey yalnızca Google Play'de dağıtılır. Bu belge anahtarları, sürüm nu
 - Arşiv `D:\KeyKey-yukleme-anahtari\` klasörüne (USB bellek E: takılıysa oraya da) yazılır ve kopyaların özeti denetlenir. Proje sahibi arşivi Google Drive'a da yükler.
 - Anahtar, `yayin` ortamına dört gizli değer olarak girer: `KEYKEY_UPLOAD_KEYSTORE_BASE64`, `KEYKEY_UPLOAD_KEYSTORE_PASSWORD`, `KEYKEY_UPLOAD_KEY_PASSWORD`, `KEYKEY_UPLOAD_KEY_ALIAS`. Sertifikanın SHA-256 özeti de depo değişkeni olur: `KEYKEY_UPLOAD_CERT_SHA256`. Şifresiz dosyalar silinir.
 
-Betik Git Bash'te, ayrı bir pencerede çalıştırılır: `cd /c/KeyKey && bash resources/scripts/yukleme-anahtari-olustur.sh`. `--deneme` bayrağıyla geçici bir klasöre yazar ve GitHub'a hiçbir şey göndermez.
+Betik Git Bash'te, ayrı bir pencerede çalıştırılır: `cd /d/Projeler/KeyKey && bash resources/scripts/yukleme-anahtari-olustur.sh`. `--deneme` bayrağıyla geçici bir klasöre yazar ve GitHub'a hiçbir şey göndermez.
 
 **Yükleme anahtarı kaybolursa ya da sızarsa:** eski arşivi (`D:\KeyKey-yukleme-anahtari\keykey-yukleme-anahtari.7z`, E:'deki kopyası da) başka bir klasöre taşı; betik var olan bir arşivin üstüne yazmaz. Betiği yeniden çalıştır, yeni anahtarı üretip `yayin` ortamına yükler. Yeni arşivi açıp sertifikayı dışa aktar: `keytool -export -rfc -keystore keykey-yukleme-anahtari.jks -alias keykey-upload -file yukleme-sertifikasi.pem`. Play Console → Test ve yayın → Uygulama bütünlüğü → "Yükleme anahtarını sıfırla" ile `.pem` dosyasını gönder. Google onaylayınca (birkaç gün sürebilir) yeni anahtar geçerli olur. Uygulamanın imzası değişmez: kullanıcılar bir şey fark etmez.
 
