@@ -1,0 +1,1 @@
+• Nothing changes on your phone: this version adds Firefox support to KeyKey's browser extension on Windows.

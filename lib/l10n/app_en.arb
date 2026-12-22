@@ -3863,7 +3863,7 @@
   "trayLock": "Lock",
   "trayQuit": "Quit",
   "desktopQuickFill": "Fill with a shortcut",
-  "desktopQuickFillHelp": "Click a sign-in box and press the shortcut: KeyKey types the username and password of the item you pick into that window. In a browser it guesses the site from the window title; check the address bar. It can't type into windows running as administrator.",
+  "desktopQuickFillHelp": "Click a sign-in box and press the shortcut: KeyKey types the username and password of the item you pick into that window. Without the extension, it guesses the site from the browser's window title; check the address bar. It can't type into windows running as administrator.",
   "desktopHotkey": "Shortcut",
   "desktopHotkeyNotRegistered": "Not registered: another program may be using it",
   "desktopCloseToTray": "Keep running in the notification area when closed",

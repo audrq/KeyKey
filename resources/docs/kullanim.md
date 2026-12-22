@@ -298,7 +298,7 @@ KeyKey 1.15.0'dan itibaren Windows 11'de (x64) de çalışır. Kasa, parolalar, 
 
 Tarayıcıda ya da Steam, Discord gibi bir programda giriş kutusuna tıkla ve **Ctrl+Shift+L**'ye bas. KeyKey küçük bir pencerede açılır (kasa kilitliyse önce Windows Hello ya da ana parola ister):
 
-- Üstte hangi programa yazacağını görürsün: program dosyasının adı ve pencere başlığı. Tarayıcıda KeyKey siteyi pencere başlığından **tahmin eder**; adres çubuğuna bakmayı unutma.
+- Üstte hangi programa yazacağını görürsün: program dosyasının adı ve pencere başlığı. Eklenti kurulu değilse KeyKey tarayıcıda siteyi pencere başlığından **tahmin eder**; adres çubuğuna bakmayı unutma.
 - **Önerilen** listesinde o program ya da sitede son seçtiğin kayıt ve adı ya da adresi uyuşanlar, altında bütün kayıtlar. Yazarak ara, oklarla seç.
 - **Enter** kullanıcı adını yazar, Tab'a basar ve parolayı yazar. **Alt+U** yalnızca kullanıcı adını, **Alt+P** yalnızca parolayı, **Alt+K** kayda bağlı 2FA kodunu yazar (Steam Guard dahil). **Esc** hiçbir şey yazmadan kapatır.
 
@@ -312,7 +312,7 @@ Zen ya da Firefox kullanıyorsan eklentiyle kısayola bile gerek kalmaz:
 
 1. KeyKey'de Ayarlar → Otomatik doldurma → **Tarayıcı eklentisi**'ne dokun. KeyKey'in GitHub'daki son yayını açılır; oradaki `keykey-zen-….xpi` dosyasına Zen ya da Firefox'ta tıkla ve **Ekle**'ye bas. KeyKey açıkken eklenti kendiliğinden bağlanır; satır "Bağlı" yazar.
 2. Zen ya da Firefox'ta bir giriş kutusuna tıkla. O sitenin kayıtları kutunun hemen altında çıkar; birine tıkla, kullanıcı adı ve parola dolar. Oklarla seçip Enter'a da basabilirsin; Esc listeyi kapatır.
-3. Kasa kilitliyse liste "KeyKey kilitli · açmak için tıkla" der. Tıklayınca yalnızca Windows Hello çıkar; onaylayınca liste o sitenin kayıtlarıyla dolar, KeyKey'in penceresi açılmaz. Kasa ondan sonra 2 dakika açık kalır (ya da Otomatik kilit'te seçtiğin süre kadar), sonra kendiliğinden kilitlenir. Hello kurulu değilse KeyKey'in küçük penceresi ana parolayı sorar. Kilitliyken kayıtların adları da şifreli olduğu için liste onları kilit açılmadan gösteremez. Sitenin kaydı yoksa "KeyKey ile doldur", istediğin kayıt listede değilse "Başka bir kayıt seç" KeyKey'in penceresini o site için açar. Siteye ait olmayan bir kayıt seçersen KeyKey önce uyarır: sahte bir site olabilir, adres çubuğuna bak.
+3. Kasa kilitliyse liste "KeyKey kilitli · açmak için tıkla" der. Tıklayınca yalnızca Windows Hello çıkar; onaylayınca liste o sitenin kayıtlarıyla dolar, KeyKey'in penceresi açılmaz. Kasa ondan sonra 2 dakika açık kalır (ya da Otomatik kilit'te seçtiğin süre kadar), sonra kendiliğinden kilitlenir. Hello kurulu değilse KeyKey'in küçük penceresi ana parolayı sorar. Ayarlar'da "Kilitliyken siteleri göster" açıksa (varsayılan) liste kilitliyken de o sitenin kayıtlarının adını gösterir. Sitenin kaydı yoksa "KeyKey ile doldur", istediğin kayıt listede değilse "Başka bir kayıt seç" KeyKey'in penceresini o site için açar. Siteye ait olmayan bir kayıt seçersen KeyKey önce uyarır: sahte bir site olabilir, adres çubuğuna bak.
 
 Liste yalnızca adresi eşleşen kayıtları gösterir; sahte bir sitede kayıtlarının adı görünmez. Eklenti kuruluyken Ctrl+Shift+L de siteyi pencere başlığından tahmin etmez, eklentiden öğrenir. Eklenti yalnızca GitHub'daki kurucuyla kurulan KeyKey'le çalışır.
 

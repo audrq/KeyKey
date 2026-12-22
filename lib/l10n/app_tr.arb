@@ -1035,7 +1035,7 @@
   "trayLock": "Kilitle",
   "trayQuit": "Çık",
   "desktopQuickFill": "Kısayolla doldurma",
-  "desktopQuickFillHelp": "Bir giriş kutusuna tıkla ve kısayola bas: KeyKey seçtiğin kaydın kullanıcı adını ve parolasını o pencereye yazar. Tarayıcıda siteyi pencere başlığından tahmin eder; adres çubuğuna bak. Yönetici olarak çalışan pencerelere yazamaz.",
+  "desktopQuickFillHelp": "Bir giriş kutusuna tıkla ve kısayola bas: KeyKey seçtiğin kaydın kullanıcı adını ve parolasını o pencereye yazar. Eklenti kurulu değilse tarayıcıda siteyi pencere başlığından tahmin eder; adres çubuğuna bak. Yönetici olarak çalışan pencerelere yazamaz.",
   "desktopHotkey": "Kısayol",
   "desktopHotkeyNotRegistered": "Kayıtlı değil: başka bir program kullanıyor olabilir",
   "desktopCloseToTray": "Kapatınca bildirim alanında çalış",

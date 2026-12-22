@@ -2,11 +2,20 @@
 
 KeyKey'deki kullanıcıya görünen değişiklikler. Sürüm numaraları [anlamsal sürümlemeye](https://semver.org/lang/tr/) uyar. Yayımlanmamış değişiklikler "Yayımlanmamış" başlığı altında birikir; yayında başlık sürümün adını alır ([yayın](docs/yayin.md)).
 
-## Yayımlanmamış
+## 1.25.0
 
 ### Yeni
 
 - **Tarayıcı eklentisi Firefox'ta da çalışıyor (Windows):** Aynı eklenti (`keykey-zen-<sürüm>.xpi`) artık Zen'in yanında Firefox'ta da çalışıyor: giriş kutularında öneri listesi, tek tıkla doldurma, kilitliyken öneriler, Ctrl+Shift+L ve yeni şifre kaydetme şeridi. Ayarlar'da satırın adı **Tarayıcı eklentisi** oldu; kurulu Zen eklentileri kendini güncellemeye devam eder.
+- [Gizlilik bildirimi](https://audrq.github.io/KeyKey/gizlilik/) eklentiyi artık Zen ve Firefox için anlatıyor; toplanan ya da gönderilen bir şey değişmedi.
+
+### Düzeltilenler
+
+- **İki tarayıcı birden açıkken doğru sayfa (Windows):** Zen ve Firefox aynı anda bağlıysa Ctrl+Shift+L yalnızca öndeki tarayıcıdaki giriş kutusuna bakıyor.
+
+### Henüz denenmeyenler
+
+Eklenti gerçek Firefox 162'de ve Zen'de geçici bir profille denendi: bağlanma, öneri isteme, doldurma ve yeni şifreyi kaydetmeyi sorma çalışıyor. Firefox'ta Ctrl+Shift+L, kilitliyken öneriler ve gerçek siteler henüz elle denenmedi. Bir sorun görürsen [bildir](https://github.com/audrq/KeyKey/issues).
 
 ## 1.24.2
 

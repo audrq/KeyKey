@@ -25,7 +25,7 @@ cat <<NOT
 
 ## Windows
 
-- **İki yol:** [Microsoft Store](https://apps.microsoft.com/detail/9N6RL9152D21) Microsoft'un imzasıyla gelir ve kendini günceller; yeni sürüm Store'a Microsoft'un incelemesinden sonra, birkaç gün geç ulaşır. Bu sayfadaki kurucu Zen eklentisini, Windows açılınca başlatmayı ve uygulama içi güncellemeyi de içerir: 1.19.0 ve sonrası yeni sürümü kendisi bulur ve ana sayfadaki şeritten kurar (Ayarlar → Hakkında → Güncellemeleri denetle). Daha eski bir sürümden geçerken yeni kurucuyu bir kez indirip çalıştır: eski sürümün üstüne kurar, kasan ve ayarların yerinde kalır.
+- **İki yol:** [Microsoft Store](https://apps.microsoft.com/detail/9N6RL9152D21) Microsoft'un imzasıyla gelir ve kendini günceller; yeni sürüm Store'a Microsoft'un incelemesinden sonra, birkaç gün geç ulaşır. Bu sayfadaki kurucu tarayıcı eklentisi desteğini (Zen ve Firefox), Windows açılınca başlatmayı ve uygulama içi güncellemeyi de içerir: 1.19.0 ve sonrası yeni sürümü kendisi bulur ve ana sayfadaki şeritten kurar (Ayarlar → Hakkında → Güncellemeleri denetle). Daha eski bir sürümden geçerken yeni kurucuyu bir kez indirip çalıştır: eski sürümün üstüne kurar, kasan ve ayarların yerinde kalır.
 - **Kurucu (\`${setup}\`):** yönetici izni istemez, kullanıcının kendi klasörüne kurar. İmzasız olduğu için Windows SmartScreen uyarı verir: "Ek bilgi" → "Yine de çalıştır". Dosyanın bu sürümden geldiğini aşağıdaki SHA-256 özetiyle denetleyebilirsin (PowerShell: \`Get-FileHash <dosya>\`).
 - **MSIX:** Store'a yüklenen paket; imzasız olduğu için doğrudan kurulmaz.
 

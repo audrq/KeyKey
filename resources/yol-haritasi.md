@@ -415,12 +415,26 @@ Proje sahibi bilgisayarı formatladı, projeyi `D:\Projeler\KeyKey`'e taşıdı,
 - [x] Eski GitHub adı `aaudraa` organizasyon olarak geri alındı (proje sahibi): 1.19.0-1.24.0 güncellemeyi o adreste arıyor. Ad bırakılmaz, altında `KeyKey` adlı depo açılmaz.
 - [x] Sekiz bağımlılık güncellemesi tek seferde; Dependabot küçük güncellemeleri artık tek PR'da topluyor.
 - [x] İkinci tur: arayüz incelemesi (DeepSeek V4.1 Flash) ile veri kaybı ve yerel kod denetimi (Opus 5.6). Düzenlemenin senkronu ezmesi (dört kayıt türü), yükleme düşünce eski kalan liste, ekran kapanınca yarım kalan geri yükleme/katılma/içe aktarma, bozuk kayıt varken silinen eski yedekler kapandı.
+- [x] 1.24.2 yayını: Play kapalı test ve GitHub (2026-12-22). Mozilla onayı beklenirken bağlantı koptuğu için eklenti taslağa girmedi; zincir artık imzalı dosyayı Mozilla'dan ayrıca alıyor, `eklenti-ekle.yml` taslağa sonradan ekliyor (PR #85).
+- [x] Tanıtım sitesi yenilendi: kaydırınca açılan kasa kadranı ([plan](planlar/2026-12-22-site-kadran.md), PR #84).
+- [ ] Proje sahibi: telefonda 1.24.2 ile Chrome, uygulama ve kart doldurma denemesi; Microsoft Store'a 1.24.2 gönderimi.
 - [ ] İçe aktarma işlemi sürerken başka yoldan 2FA'ya dokunulursa işlem ile 2FA sırası birbirini bekleyebiliyor (yeniden başlatınca düzelir). 2FA sırası işlemin dışından başlatılmalı.
 - [ ] İçe aktarmada alınmayan alanlar (Bitwarden parola geçmişi, bağlı özel alanlar) önizlemede söylensin.
 - [ ] Ayarlar: yazım işlem içinde ve kasa kimliği denetlenerek yapılsın; açılışta ayar okunamazsa "yeniden dene" gösterilsin.
 - [ ] Yalıtılmış çerçeve denetimi gerçek Zen'de tek sayfalık bir denemeyle doğrulansın (birim testi var).
 - [ ] Senkron istemcilerinde sıkıştırılmış yanıt: boyut sınırı var ama parça açıldıktan sonra bakılıyor. Düzeltme (`Accept-Encoding: identity`) gerçek bir WebDAV sunucusuyla denenmeden alınmadı.
 - Bilerek kabul edilen: Android 11'de yalnızca dokunulan noktayı örten pencere engellenir (güvenlik tasarımı, tapjacking satırları); kısmi örtmeyi de engellemek yüzen pencereler açıkken KeyKey'i kullanılmaz yapardı.
+
+### Bakım — Firefox'ta eklenti (2026-12-22)
+
+Proje sahibi: "firefox extension da ekleyebilirdik". Zen eklentisi zaten Firefox tabanlı ve köprü `firefox.exe`'yi tanıyor; yalnızca deneme, metinler ve belgeler eksikti. Yalnızca GitHub'daki kurucu sürümünü etkiler (Store paketinde köprü yok, Android değişmedi): Store'a gönderim gerekmez. Sürüm `1.25.0`.
+
+- [x] Uçtan uca deneme geçici profilli gerçek Firefox 162'de ve Zen'de, kurulu KeyKey açıkken (`KEYKEY_TEST_INSTANCE=1` ayrı boru açar): bağlantı, öneri, köken reddi, doldurma, kaydetme sorusu.
+- [x] İki tarayıcı bağlıysa kısayol yalnızca öndekine sorar.
+- [x] Metinler ve belgeler Zen ile Firefox'u birlikte anlatır.
+- [ ] Yayın: `1.25.0` GitHub'da.
+- [ ] Firefox'ta elle: Ctrl+Shift+L, kilitliyken öneriler, gerçek siteler, imzalı eklentiyi kurma.
+- [ ] İsteğe bağlı: eklentiyi Mozilla'nın mağazasında listelemek.
 
 ## Riskler
 
