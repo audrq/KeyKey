@@ -20,6 +20,19 @@ Set<String> verifiedSites(
       ?suffixes.registrableDomain(withoutWildcard(domain.host)),
 };
 
+/// Android'in uygulama için doğruladığı ana bilgisayar adları (joker atılmış
+/// ve normalize edilmiş). Doğrulanmamış (`SELECTED` dahil), geçersiz, IP ya
+/// da genel sonek olanlar alınmaz.
+Set<String> verifiedHosts(
+  Iterable<AppDomain> domains,
+  PublicSuffixList suffixes,
+) => {
+  for (final domain in domains)
+    if (domain.verified)
+      if (DomainName.normalize(withoutWildcard(domain.host)) case final host?)
+        if (suffixes.registrableDomain(host) != null) host,
+};
+
 /// Paket adından türetilen site: parçalar ters sırayla birleştirilir ve
 /// kayıt edilebilir alan adı olan ilk (en kısa) önek alınır.
 /// `com.github.android` → `github.com`, `tr.com.garanti.cep` →

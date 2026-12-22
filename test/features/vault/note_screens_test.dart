@@ -1,13 +1,17 @@
 import 'dart:async';
 
+import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:keykey/app/router.dart';
+import 'package:keykey/core/storage/vault_database.dart';
+import 'package:keykey/core/storage/vault_store.dart';
 import 'package:keykey/features/lock/application/vault_controller.dart';
 import 'package:keykey/features/vault/application/records_controller.dart';
 import 'package:keykey/features/vault/data/note_content.dart';
+import 'package:keykey/features/vault/data/vault_record_repository.dart';
 import 'package:keykey/features/vault/presentation/login_ids.dart';
 import 'package:keykey/features/vault/presentation/note_detail_screen.dart';
 import 'package:keykey/features/vault/presentation/note_edit_screen.dart';
@@ -217,4 +221,57 @@ void main() {
 
     expect(notes.items.first.content.isTrashed, isTrue);
   });
+
+  testWidgets(
+    'gerçek veritabanında liste eskiyken form kaydı senkron değişikliğini '
+    'ezmiyor',
+    (tester) async {
+      final database = VaultDatabase(NativeDatabase.memory());
+      addTearDown(database.close);
+      final store = VaultStore(database);
+      final session = service.newSession();
+      final clock = DateTime.utc(2026, 11, 20, 12);
+      final repo = noteRepository(
+        store: store,
+        session: session,
+        sodium: sodium,
+        clock: () => clock,
+      );
+      final item = await repo.add(
+        NoteContent(name: 'Ev Wi-Fi', text: 'eski', folder: 'Ev'),
+      );
+      await pumpKeyKey(
+        tester,
+        status: VaultOpen(session),
+        service: service,
+        notes: repo,
+        clipboard: clipboard,
+      );
+      await go(tester, AppRoutes.noteItemEdit(loginIdHex(item.id)));
+
+      // Senkron doğrudan veritabanını günceller; denetleyici listesi eski.
+      final trashedAt = DateTime.utc(2026, 11, 20);
+      await repo.update(
+        item,
+        item.content.copyWith(
+          name: 'Yazlık Wi-Fi',
+          favorite: true,
+          folder: 'Tatil',
+          trashedAt: trashedAt,
+        ),
+      );
+
+      await tester.enterText(field('Metin'), 'yeni metin');
+      await tester.pump();
+      await tester.tap(find.text('Kaydet'));
+      await tester.pumpAndSettle();
+
+      final saved = (await repo.loadAll()).items.single.content;
+      expect(saved.text, 'yeni metin');
+      expect(saved.name, 'Yazlık Wi-Fi');
+      expect(saved.favorite, isTrue);
+      expect(saved.folder, 'Tatil');
+      expect(saved.trashedAt, trashedAt);
+    },
+  );
 }

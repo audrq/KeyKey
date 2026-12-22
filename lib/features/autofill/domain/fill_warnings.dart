@@ -89,6 +89,7 @@ LoginItem? directFillCandidate({
   // adını kaydettiyse alt alan adlarına güveniyor sayılır. Yalnızca kendi
   // konağına ait ve `__Host-` çerezleri buna girmez.
   final match = matches.matches.single;
+  if (match.kind == LoginMatchKind.verifiedRelated) return null;
   if (match.kind == LoginMatchKind.sameSite &&
       !_underRecordHost(match.item, target.webDomain)) {
     return null;

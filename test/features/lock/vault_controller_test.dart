@@ -5,6 +5,8 @@ import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:keykey/core/crypto/crypto_exceptions.dart';
+import 'package:keykey/core/crypto/record_cipher.dart';
+import 'package:keykey/core/crypto/vault_crypto.dart';
 import 'package:keykey/core/storage/vault_database.dart';
 import 'package:keykey/core/storage/vault_store.dart';
 import 'package:keykey/core/vault/biometric_bridge.dart';
@@ -12,6 +14,8 @@ import 'package:keykey/core/vault/vault_service.dart';
 import 'package:keykey/core/vault/vault_session.dart';
 import 'package:keykey/features/lock/application/vault_controller.dart';
 import 'package:sodium/sodium_sumo.dart';
+
+import '../../support/fake_vault_service.dart';
 
 void main() {
   const password = 'ilk-Ana-Parola-47';
@@ -47,7 +51,7 @@ void main() {
 
   /// Kurulu ve kilitli bir kasa hazırlar, kurtarma anahtarını döndürür.
   Future<String> setUpLockedVault() async {
-    final text = await controller().prepareVault(password);
+    final text = (await controller().prepareVault(password))!;
     await controller().confirmSetup(text);
     controller().lock();
     return text;
@@ -56,7 +60,7 @@ void main() {
   group('kasanın silinmesi (başka cihazdan)', () {
     // Tasarım: resources/docs/senkron-durdurma.md, "Kasanın silinmesi".
     test('oturum kapanıyor, kasa silinip kurulum ekranına dönülüyor', () async {
-      final text = await controller().prepareVault(password);
+      final text = (await controller().prepareVault(password))!;
       await controller().confirmSetup(text);
       final session = (status() as VaultOpen).session;
       var notified = 0;
@@ -69,7 +73,7 @@ void main() {
       expect(await service.readHeader(), isNull);
       expect(session.isDisposed, isTrue);
       // Yeniden kurulabiliyor.
-      final again = await controller().prepareVault(newPassword);
+      final again = (await controller().prepareVault(newPassword))!;
       await controller().confirmSetup(again);
       expect(status(), isA<VaultOpen>());
     });
@@ -77,7 +81,7 @@ void main() {
 
   group('oturumu değiştirme (senkron kasasına katılma)', () {
     test('eski oturum kapanıyor, kasa yeni oturumla açık', () async {
-      final text = await controller().prepareVault(password);
+      final text = (await controller().prepareVault(password))!;
       await controller().confirmSetup(text);
       final old = (status() as VaultOpen).session;
       var notified = 0;
@@ -111,7 +115,7 @@ void main() {
 
   group('kurulum', () {
     test('doğrulanınca kasa açılıyor', () async {
-      final text = await controller().prepareVault(password);
+      final text = (await controller().prepareVault(password))!;
       expect(status(), isA<VaultNotSetUp>());
       expect(await service.readHeader(), isNull);
 
@@ -124,7 +128,7 @@ void main() {
     test(
       'yanlış anahtarda oluşturulan kasa bekliyor, yeniden denenebiliyor',
       () async {
-        final text = await controller().prepareVault(password);
+        final text = (await controller().prepareVault(password))!;
 
         await expectLater(controller().confirmSetup('hatali'), throwsException);
         expect(status(), isA<VaultNotSetUp>());
@@ -143,11 +147,109 @@ void main() {
       expect(await service.readHeader(), isNull);
       expect(controller().confirmSetup('x'), throwsStateError);
     });
+
+    test(
+      'hazırlık sürerken vazgeçilirse oluşan kasa siliniyor ve beklemiyor',
+      () async {
+        final gated = _GatedPrepareService(sodium);
+        final gate = Completer<void>();
+        gated.queued.add((gate, FakeVaultService.recoveryKey));
+        final local = ProviderContainer(
+          overrides: [
+            vaultServiceProvider.overrideWithValue(gated),
+            initialVaultStatusProvider.overrideWithValue(const VaultNotSetUp()),
+          ],
+        );
+        addTearDown(local.dispose);
+        final ctrl = local.read(vaultControllerProvider.notifier);
+
+        final running = ctrl.prepareVault(password);
+        ctrl.cancelSetup();
+        gate.complete();
+
+        expect(await running, isNull);
+        expect(
+          gated.createdKeys[FakeVaultService.recoveryKey]!.disposed,
+          isTrue,
+        );
+        expect(
+          ctrl.confirmSetup(FakeVaultService.recoveryKey),
+          throwsStateError,
+        );
+      },
+    );
+
+    test(
+      'iki hazırlık üst üste çağrılırsa yalnızca sonuncusu geçerli oluyor',
+      () async {
+        final gated = _GatedPrepareService(sodium);
+        final firstGate = Completer<void>();
+        final secondGate = Completer<void>();
+        gated.queued
+          ..add((firstGate, FakeVaultService.recoveryKey))
+          ..add((secondGate, FakeVaultService.newRecoveryKey));
+        final local = ProviderContainer(
+          overrides: [
+            vaultServiceProvider.overrideWithValue(gated),
+            initialVaultStatusProvider.overrideWithValue(const VaultNotSetUp()),
+          ],
+        );
+        addTearDown(local.dispose);
+        final ctrl = local.read(vaultControllerProvider.notifier);
+
+        final first = ctrl.prepareVault(password);
+        final second = ctrl.prepareVault(newPassword);
+        // İkinci önce bitse bile birinci sonradan gelip onu ezmemeli.
+        secondGate.complete();
+        expect(await second, FakeVaultService.newRecoveryKey);
+        firstGate.complete();
+        expect(await first, isNull);
+
+        expect(gated.createdKeys, hasLength(2));
+        expect(
+          gated.createdKeys[FakeVaultService.recoveryKey]!.disposed,
+          isTrue,
+        );
+        expect(
+          gated.createdKeys[FakeVaultService.newRecoveryKey]!.disposed,
+          isFalse,
+        );
+
+        await ctrl.confirmSetup(FakeVaultService.newRecoveryKey);
+        expect(local.read(vaultControllerProvider), isA<VaultOpen>());
+      },
+    );
+
+    test(
+      'hazırlık sürerken denetleyici kapanırsa oluşan kasa siliniyor',
+      () async {
+        final gated = _GatedPrepareService(sodium);
+        final gate = Completer<void>();
+        gated.queued.add((gate, FakeVaultService.recoveryKey));
+        final local = ProviderContainer(
+          overrides: [
+            vaultServiceProvider.overrideWithValue(gated),
+            initialVaultStatusProvider.overrideWithValue(const VaultNotSetUp()),
+          ],
+        );
+        final ctrl = local.read(vaultControllerProvider.notifier);
+
+        final running = ctrl.prepareVault(password);
+        local.dispose();
+        gate.complete();
+
+        expect(await running, isNull);
+        expect(
+          gated.createdKeys[FakeVaultService.recoveryKey]!.disposed,
+          isTrue,
+        );
+      },
+    );
   });
 
   group('kilit', () {
     test('anahtarları siliyor ve üst bilgiyi koruyor', () async {
-      final text = await controller().prepareVault(password);
+      final text = (await controller().prepareVault(password))!;
       await controller().confirmSetup(text);
       final session = (status() as VaultOpen).session;
 
@@ -202,7 +304,7 @@ void main() {
     });
 
     test('parola değişince kilit yeni üst bilgiyi kullanıyor', () async {
-      final text = await controller().prepareVault(password);
+      final text = (await controller().prepareVault(password))!;
       await controller().confirmSetup(text);
 
       await controller().changePassword(
@@ -223,7 +325,7 @@ void main() {
     /// Hangi anda gelirse gelsin çökmemeli, yeni parola geçerli olmalı ve
     /// bellekteki üst bilgi diskteki ile aynı kalmalı.
     Future<void> changeThenLock(Duration delay) async {
-      final text = await controller().prepareVault(password);
+      final text = (await controller().prepareVault(password))!;
       await controller().confirmSetup(text);
 
       final pending = controller().changePassword(
@@ -257,7 +359,7 @@ void main() {
     test(
       'üst bilgi yazıldıktan hemen sonra kilit: yeni parola geçerli',
       () async {
-        final text = await controller().prepareVault(password);
+        final text = (await controller().prepareVault(password))!;
         await controller().confirmSetup(text);
         final before = (await service.readHeader())!.toJsonString();
 
@@ -279,7 +381,7 @@ void main() {
 
   group('yeni kurtarma anahtarı', () {
     Future<(String, PendingRecoveryKey)> openAndPrepare() async {
-      final text = await controller().prepareVault(password);
+      final text = (await controller().prepareVault(password))!;
       await controller().confirmSetup(text);
       final (attempt, pending) = await controller().prepareNewRecoveryKey(
         password,
@@ -306,7 +408,7 @@ void main() {
     });
 
     test('hazırlarken kilitlenirse yarıda kalıyor', () async {
-      final text = await controller().prepareVault(password);
+      final text = (await controller().prepareVault(password))!;
       await controller().confirmSetup(text);
       final before = (await service.readHeader())!.toJsonString();
 
@@ -371,7 +473,7 @@ void main() {
         ],
       );
       addTearDown(container.dispose);
-      recoveryText = await controller().prepareVault(password);
+      recoveryText = (await controller().prepareVault(password))!;
       await controller().confirmSetup(recoveryText);
       expect(
         await controller().enableBiometric(texts),
@@ -501,4 +603,57 @@ final class _GatedBridge implements BiometricBridge {
 
   @override
   Future<void> deleteKey() async {}
+}
+
+final class _TrackingSecureKey implements SecureKey {
+  new(this.inner);
+
+  final SecureKey inner;
+  bool disposed = false;
+
+  @override
+  void dispose() {
+    disposed = true;
+    inner.dispose();
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+/// Her [prepareVault] çağrısını sıradaki kapıda bekletir ve üretilen
+/// anahtarın silinip silinmediğini izler.
+final class _GatedPrepareService extends FakeVaultService {
+  new(super.sodium);
+
+  final List<(Completer<void>, String)> queued = [];
+  final Map<String, _TrackingSecureKey> createdKeys = {};
+
+  @override
+  Future<PendingVault> prepareVault(String password) async {
+    final (gate, text) = queued.removeAt(0);
+    await gate.future;
+    final key = _TrackingSecureKey(sodium.secureRandom(32));
+    createdKeys[text] = key;
+    return PendingVault(
+      CreatedVault(header: header, vaultKey: key, recoveryKeyText: text),
+    );
+  }
+
+  @override
+  Future<VaultSession> confirmRecoveryKey(
+    PendingVault pending,
+    String typedRecoveryKey,
+  ) async {
+    if (typedRecoveryKey != pending.recoveryKeyText) {
+      throw const WrongSecretException();
+    }
+    final raw = pending.created.vaultKey;
+    final real = raw is _TrackingSecureKey ? raw.inner : raw;
+    return VaultSession(
+      header: header,
+      vaultKey: raw,
+      records: RecordCipher(sodium, real, header.vaultId),
+    );
+  }
 }

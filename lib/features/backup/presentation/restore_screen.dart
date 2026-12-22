@@ -100,12 +100,15 @@ class _RestoreScreenState extends ConsumerState<RestoreScreen> {
   final _secret = TextEditingController();
   bool _useRecoveryKey = false;
   bool _busy = false;
+  bool _disposed = false;
+  bool _usingBackup = false;
   String? _error;
   OpenedBackup? _opened;
 
   @override
   void dispose() {
-    _opened?.dispose();
+    _disposed = true;
+    if (!_usingBackup) _opened?.dispose();
     _secret.dispose();
     super.dispose();
   }
@@ -157,52 +160,74 @@ class _RestoreScreenState extends ConsumerState<RestoreScreen> {
 
   /// Kasa kurulu değilken: yedekten kasa kurulur ve açılır.
   Future<void> _restoreNew(OpenedBackup backup) async {
+    if (_busy) return;
     final l10n = AppLocalizations.of(context);
     final snack = kkSnackFor(context);
-    final controller = ref.read(vaultControllerProvider.notifier);
+    final container = ProviderScope.containerOf(context, listen: false);
+    final controller = container.read(vaultControllerProvider.notifier);
+    final restore = container.read(restoreServiceProvider);
+    final vaultService = container.read(vaultServiceProvider);
     final sync = widget.sync;
     setState(() => _busy = true);
-    // Senkrondan kurulurken bu cihazı ya da bütün cihazları durduran eski
-    // notlar önce silinir; silinemezse kurulmaz. Tasarım:
-    // resources/docs/senkron-durdurma.md.
-    if (sync != null) {
-      try {
-        await ref.read(syncServiceProvider).clearStopNotes(sync);
-      } on SyncTransportException catch (error) {
-        _fail(
-          syncFailureText(l10n, error.kind, drive: sync is DriveSyncSettings),
-        );
-        if (mounted) setState(() => _busy = false);
-        return;
-      }
-    }
+    _usingBackup = true;
     try {
-      await ref
-          .read(restoreServiceProvider)
-          .replace(
-            backup,
-            sync: sync,
-            syncInfo: sync == null ? null : backup.sync,
-          );
-      final session = ref
-          .read(vaultServiceProvider)
-          .openRestoredSession(backup.header, backup.copyKey());
+      // Senkrondan kurulurken bu cihazı ya da bütün cihazları durduran eski
+      // notlar önce silinir; silinemezse kurulmaz. Tasarım:
+      // resources/docs/senkron-durdurma.md.
       if (sync != null) {
-        // İlk eşitlemeden önce: bundan eski notlar bu cihazı durdurmaz.
         try {
-          await ref
-              .read(syncMarksProvider)(session)
-              .writeEnabledAt(ref.read(syncClockProvider)());
-        } on Exception {
-          // Notlar yine geçerli sayılır (1.17 öncesi gibi).
+          await container.read(syncServiceProvider).clearStopNotes(sync);
+        } on SyncTransportException catch (error) {
+          _fail(
+            syncFailureText(l10n, error.kind, drive: sync is DriveSyncSettings),
+          );
+          if (mounted) setState(() => _busy = false);
+          return;
         }
       }
-      controller.openRestored(session);
-      if (mounted) context.go(AppRoutes.home);
-      snack(widget.sync == null ? l10n.restoreDone : l10n.restoreSyncDone);
-    } on Exception {
-      _fail(l10n.restoreFailed);
-      if (mounted) setState(() => _busy = false);
+      try {
+        await restore.replace(
+          backup,
+          sync: sync,
+          syncInfo: sync == null ? null : backup.sync,
+        );
+        final session = vaultService.openRestoredSession(
+          backup.header,
+          backup.copyKey(),
+        );
+        var adopted = false;
+        try {
+          if (sync != null) {
+            // İlk eşitlemeden önce: bundan eski notlar bu cihazı durdurmaz.
+            try {
+              await container
+                  .read(syncMarksProvider)(session)
+                  .writeEnabledAt(container.read(syncClockProvider)());
+            } on Exception {
+              // Notlar yine geçerli sayılır (1.17 öncesi gibi).
+            }
+          }
+          if (container.read(vaultControllerProvider) is VaultNotSetUp) {
+            controller.openRestored(session);
+            adopted = true;
+          } else {
+            // Disk yeni kasayla değişti; durum artık kurulum değilse oturum
+            // sahiplenilemez, kasa yeni üst bilgiyle kilitlenir.
+            controller.lockReplaced(backup.header);
+            return;
+          }
+        } finally {
+          if (!adopted) session.dispose();
+        }
+        if (mounted) context.go(AppRoutes.home);
+        snack(sync == null ? l10n.restoreDone : l10n.restoreSyncDone);
+      } on Exception {
+        _fail(l10n.restoreFailed);
+        if (mounted) setState(() => _busy = false);
+      }
+    } finally {
+      _usingBackup = false;
+      if (_disposed) backup.dispose();
     }
   }
 
@@ -213,22 +238,26 @@ class _RestoreScreenState extends ConsumerState<RestoreScreen> {
       : ref.read(syncClockProvider)();
 
   Future<void> _merge(OpenedBackup backup, VaultSession session) async {
+    if (_busy) return;
     final l10n = AppLocalizations.of(context);
     final snack = kkSnackFor(context);
+    final container = ProviderScope.containerOf(context, listen: false);
+    final restore = container.read(restoreServiceProvider);
     final stampAt = _stampAt();
     setState(() => _busy = true);
+    _usingBackup = true;
     try {
-      final counts = await ref
-          .read(restoreServiceProvider)
-          .merge(backup, session, stampAt: stampAt);
-      ref
+      final counts = await restore.merge(backup, session, stampAt: stampAt);
+      container
         ..invalidate(loginsControllerProvider)
         ..invalidate(otpsControllerProvider)
         ..invalidate(cardsControllerProvider)
         ..invalidate(notesControllerProvider);
       // Birleştirilen kayıtlar yedeğin zamanlarını taşır; değişiklik ölçütü
       // onları yeni saymayabilir. Otomatik yedek kapalıysa bir şey yapmaz.
-      unawaited(ref.read(autoBackupControllerProvider.notifier).backUpNow());
+      unawaited(
+        container.read(autoBackupControllerProvider.notifier).backUpNow(),
+      );
       if (mounted) context.pop();
       snack(l10n.restoreMerged(counts.added, counts.updated));
     } on VaultLockedException {
@@ -236,11 +265,14 @@ class _RestoreScreenState extends ConsumerState<RestoreScreen> {
     } on Exception {
       _fail(l10n.restoreFailed);
     } finally {
+      _usingBackup = false;
+      if (_disposed) backup.dispose();
       if (mounted) setState(() => _busy = false);
     }
   }
 
   Future<void> _replace(OpenedBackup backup) async {
+    if (_busy) return;
     final l10n = AppLocalizations.of(context);
     final confirmed = await showKkConfirm(
       context,
@@ -250,42 +282,50 @@ class _RestoreScreenState extends ConsumerState<RestoreScreen> {
       cancelLabel: l10n.restoreCancel,
       destructive: true,
     );
-    if (!confirmed || !mounted) return;
-    final controller = ref.read(vaultControllerProvider.notifier);
+    if (!confirmed || !mounted || _busy) return;
+    final container = ProviderScope.containerOf(context, listen: false);
+    final controller = container.read(vaultControllerProvider.notifier);
+    final restore = container.read(restoreServiceProvider);
+    final vaultService = container.read(vaultServiceProvider);
     // Klasörün izni bu cihazda alındı; parmak izi yuvası gibi cihaza bağlı.
-    final settings = ref.read(settingsControllerProvider);
+    final settings = container.read(settingsControllerProvider);
     final folder = settings?.autoBackupFolder;
     final stampAt = _stampAt();
     setState(() => _busy = true);
+    _usingBackup = true;
     try {
-      await ref
-          .read(restoreServiceProvider)
-          .replace(
-            backup,
-            autoBackupFolder: folder,
-            sync: settings?.sync,
-            stampAt: stampAt,
-          );
+      await restore.replace(
+        backup,
+        autoBackupFolder: folder,
+        sync: settings?.sync,
+        stampAt: stampAt,
+      );
       // Parmak izi değiştirme bitince kapanır: yeni kasanın anahtarı eski
       // yuvayla açılmaz. Değiştirme düşerse kasa da parmak izi de olduğu gibi
       // kalır. Kapatılamazsa değiştirme geri alınmaz; yuva işlemde silindi.
       try {
-        await ref.read(vaultServiceProvider).disableBiometric();
+        await vaultService.disableBiometric();
       } on Exception {
         // Yok sayılır.
       }
       // Kilit ekranına gidilir; kasa artık yedeğin ana parolasıyla açılır.
+      // Bu sırada kasa kilitlenmiş olsa da kilit ekranı yeni üst bilgiyi alır.
       controller.lockReplaced(backup.header);
       // Klasördeki en yeni otomatik yedekler değiştirilen kasanın; yedeğin
       // kayıtları eski zamanlar taşıdığı için değişiklik ölçütü yazmazdı.
       // Kasa açılınca bir kez yazılır (kilit, bekleyen isteği silmeden önce
       // geçti).
       unawaited(
-        ref.read(autoBackupControllerProvider.notifier).backUpNowOrOnOpen(),
+        container
+            .read(autoBackupControllerProvider.notifier)
+            .backUpNowOrOnOpen(),
       );
     } on Exception {
       _fail(l10n.restoreFailed);
       if (mounted) setState(() => _busy = false);
+    } finally {
+      _usingBackup = false;
+      if (_disposed) backup.dispose();
     }
   }
 
@@ -293,19 +333,22 @@ class _RestoreScreenState extends ConsumerState<RestoreScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final opened = _opened;
-    return KkScaffold(
-      appBar: kkAppBar(
-        context,
-        title: widget.sync == null ? l10n.restoreTitle : l10n.setupFromSync,
-      ),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: opened == null
-                ? _unlockStep(l10n)
-                : _summaryStep(l10n, opened),
+    return PopScope(
+      canPop: !_busy,
+      child: KkScaffold(
+        appBar: kkAppBar(
+          context,
+          title: widget.sync == null ? l10n.restoreTitle : l10n.setupFromSync,
+        ),
+        body: SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: opened == null
+                  ? _unlockStep(l10n)
+                  : _summaryStep(l10n, opened),
+            ),
           ),
         ),
       ),

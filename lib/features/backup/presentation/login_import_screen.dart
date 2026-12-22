@@ -129,93 +129,105 @@ class _LoginImportScreenState extends ConsumerState<LoginImportScreen> {
     if (_saving || _selected.isEmpty) return;
     final l10n = AppLocalizations.of(context);
     final snack = kkSnackFor(context);
+    // İşlem sürerken ekran kapanırsa `ref` kullanılamaz; kapsayıcı,
+    // denetleyiciler ve işlem işlevi işlemden önce alınır.
+    final container = ProviderScope.containerOf(context, listen: false);
+    final loginsController = container.read(loginsControllerProvider.notifier);
+    final otpsController = container.read(otpsControllerProvider.notifier);
+    final cardsController = container.read(cardsControllerProvider.notifier);
+    final notesController = container.read(notesControllerProvider.notifier);
+    final transaction = container.read(vaultTransactionProvider);
+    final chosen = _chosen(plan.candidates, 0);
+    final cards = _chosen(plan.cards, plan.candidates.length);
+    final notes = _chosen(
+      plan.notes,
+      plan.candidates.length + plan.cards.length,
+    );
     setState(() => _saving = true);
     try {
-      final chosen = _chosen(plan.candidates, 0);
-      final cards = _chosen(plan.cards, plan.candidates.length);
-      final notes = _chosen(
-        plan.notes,
-        plan.candidates.length + plan.cards.length,
-      );
-      final controller = ref.read(loginsControllerProvider.notifier);
       // Passkey'leri eklenecek kayıt; önizleme açıkken çöpe gittiyse ya da
       // silindiyse aday yeni kayıt olarak eklenir, eski kopya geri yazılmaz.
       LoginItem? targetOf(LoginImportCandidate candidate) {
         final target = candidate.addPasskeysTo;
         if (target == null) return null;
-        final current = controller.current(target);
+        final current = loginsController.current(target);
         return current == null || current.content.isTrashed ? null : current;
       }
 
       // Hepsi tek işlemde: yarıda kalırsa hiçbiri kalmaz. Yoksa yeniden
       // denemede yazılmış girişler yinelenen çıkar, 2FA'ları eklenmezdi.
-      final transaction = ref.read(vaultTransactionProvider);
-      final (added, updated) = await transaction(() async {
-        final targets = [for (final candidate in chosen) targetOf(candidate)];
-        final added = await controller.addAll([
-          for (final (index, candidate) in chosen.indexed)
-            if (targets[index] == null) candidate.content,
-        ]);
-        var updated = 0;
-        for (final (index, candidate) in chosen.indexed) {
-          final target = targets[index];
-          if (target == null) continue;
-          final next = withImportedPasskeys(
-            target.content,
-            candidate.newPasskeys,
-          );
-          if (identical(next, target.content)) continue;
-          await controller.changePasskeys(
-            target,
-            (content) => withImportedPasskeys(content, candidate.newPasskeys),
-          );
-          updated++;
-        }
-        // 2FA hesapları eklenen ya da passkey'i eklenen kayıtlara bağlanır.
-        final addedIds = added.map((item) => item.id).iterator;
-        final otps = importedOtps(chosen, [
-          for (final target in targets)
-            target?.id ?? (addedIds..moveNext()).current,
-        ]);
-        if (otps.isNotEmpty) {
-          await ref.read(otpsControllerProvider.notifier).addAll(otps);
-        }
-        if (cards.isNotEmpty) {
-          await ref.read(cardsControllerProvider.notifier).addAll([
-            for (final card in cards) card.content,
+      final (List<LoginItem>, int) result;
+      try {
+        result = await transaction(() async {
+          final targets = [for (final candidate in chosen) targetOf(candidate)];
+          final added = await loginsController.addAll([
+            for (final (index, candidate) in chosen.indexed)
+              if (targets[index] == null) candidate.content,
           ]);
-        }
-        if (notes.isNotEmpty) {
-          await ref.read(notesControllerProvider.notifier).addAll([
-            for (final note in notes) note.content,
+          var updated = 0;
+          for (final (index, candidate) in chosen.indexed) {
+            final target = targets[index];
+            if (target == null) continue;
+            final next = withImportedPasskeys(
+              target.content,
+              candidate.newPasskeys,
+            );
+            if (identical(next, target.content)) continue;
+            await loginsController.changePasskeys(
+              target,
+              (content) => withImportedPasskeys(content, candidate.newPasskeys),
+            );
+            updated++;
+          }
+          // 2FA hesapları eklenen ya da passkey'i eklenen kayıtlara bağlanır.
+          final addedIds = added.map((item) => item.id).iterator;
+          final otps = importedOtps(chosen, [
+            for (final target in targets)
+              target?.id ?? (addedIds..moveNext()).current,
           ]);
-        }
-        return (added, updated);
-      });
-      if (!mounted) return;
-      // Kayıt bitti; hatırlatma açıkken düğmede ilerleme halkası dönmesin.
-      setState(() => _saving = false);
+          if (otps.isNotEmpty) {
+            await otpsController.addAll(otps);
+          }
+          if (cards.isNotEmpty) {
+            await cardsController.addAll([
+              for (final card in cards) card.content,
+            ]);
+          }
+          if (notes.isNotEmpty) {
+            await notesController.addAll([
+              for (final note in notes) note.content,
+            ]);
+          }
+          return (added, updated);
+        });
+      } on VaultLockedException {
+        // Kasa kilitlendi, yönlendirme kilit ekranına gidiyor.
+        return;
+      } on Object {
+        // İşlem geri alındı; ekran kapandıysa da listeler diskteki hale döner.
+        container
+          ..invalidate(loginsControllerProvider)
+          ..invalidate(otpsControllerProvider)
+          ..invalidate(cardsControllerProvider)
+          ..invalidate(notesControllerProvider);
+        snack(l10n.loginSaveFailed);
+        return;
+      }
+      final (added, updated) = result;
       final count = added.length + cards.length + notes.length;
       snack(
         updated == 0
             ? l10n.loginImportDone(count)
             : l10n.loginImportDoneWithPasskeys(count, updated),
       );
+      if (!mounted) return;
+      // Kayıt bitti; hatırlatma açıkken düğmede ilerleme halkası dönmesin.
+      setState(() => _saving = false);
       // KeePass dosyası şifreli; yalnızca düz metin dışa aktarmalar için.
       if (plan.source != LoginExportSource.keepassKdbx) {
         await _remindToDelete(l10n);
       }
       if (mounted) context.pop();
-    } on VaultLockedException {
-      // Kasa kilitlendi, yönlendirme kilit ekranına gidiyor.
-    } on Exception {
-      // İşlem geri alındı; listeler diskteki hale döner.
-      ref
-        ..invalidate(loginsControllerProvider)
-        ..invalidate(otpsControllerProvider)
-        ..invalidate(cardsControllerProvider)
-        ..invalidate(notesControllerProvider);
-      snack(l10n.loginSaveFailed);
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -274,13 +286,16 @@ class _LoginImportScreenState extends ConsumerState<LoginImportScreen> {
       };
     }
     final ready = plan;
-    return KkScaffold(
-      appBar: kkAppBar(context, title: l10n.loginImportTitle),
-      body: _list(l10n, ready),
-      bottomNavigationBar: KkBottomAction(
-        label: l10n.loginImportAdd(_selected.length),
-        busy: _saving,
-        onPressed: _selected.isEmpty ? null : () => _save(ready),
+    return PopScope(
+      canPop: !_saving,
+      child: KkScaffold(
+        appBar: kkAppBar(context, title: l10n.loginImportTitle),
+        body: _list(l10n, ready),
+        bottomNavigationBar: KkBottomAction(
+          label: l10n.loginImportAdd(_selected.length),
+          busy: _saving,
+          onPressed: _selected.isEmpty ? null : () => _save(ready),
+        ),
       ),
     );
   }

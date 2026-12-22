@@ -18,6 +18,7 @@ import 'package:keykey/features/vault/application/logins_controller.dart';
 import 'package:keykey/features/vault/application/records_controller.dart';
 import 'package:keykey/features/vault/data/card_content.dart';
 import 'package:keykey/features/vault/data/login_content.dart';
+import 'package:keykey/features/vault/data/login_repository.dart';
 import 'package:keykey/features/vault/data/note_content.dart';
 import 'package:sodium/sodium_sumo.dart';
 
@@ -28,6 +29,17 @@ class _BrokenBackups extends FakeBackupService {
   @override
   Future<Uint8List> create(VaultSession session, DateTime now) async =>
       throw const FileSystemException('disk dolu');
+}
+
+/// Okumayı testin istediği an bitiren parola deposu.
+class _SlowLoginRepository extends FakeLoginRepository {
+  Completer<void>? loadGate;
+
+  @override
+  Future<LoadedLogins> loadAll() async {
+    await loadGate?.future;
+    return await super.loadAll();
+  }
 }
 
 /// Yazmayı testin istediği an bitiren klasör.
@@ -71,7 +83,12 @@ void main() {
   });
 
   /// Kasası açık bir uygulama; otomatik yedek denetleyicisi dinleniyor.
-  ProviderContainer open() {
+  ProviderContainer open({
+    FakeLoginRepository? logins,
+    FakeOtpRepository? otps,
+    FakeRecordRepository<CardContent>? cards,
+    FakeRecordRepository<NoteContent>? notes,
+  }) {
     final service = FakeVaultService(sodium);
     final container = ProviderContainer(
       overrides: [
@@ -81,16 +98,16 @@ void main() {
         ),
         settingsRepositoryFactoryProvider.overrideWithValue((_) => settings),
         loginRepositoryFactoryProvider.overrideWithValue(
-          (_) => FakeLoginRepository(),
+          (_) => logins ?? FakeLoginRepository(),
         ),
         otpRepositoryFactoryProvider.overrideWithValue(
-          (_) => FakeOtpRepository(),
+          (_) => otps ?? FakeOtpRepository(),
         ),
         cardRepositoryFactoryProvider.overrideWithValue(
-          (_) => FakeRecordRepository<CardContent>(),
+          (_) => cards ?? FakeRecordRepository<CardContent>(),
         ),
         noteRepositoryFactoryProvider.overrideWithValue(
-          (_) => FakeRecordRepository<NoteContent>(),
+          (_) => notes ?? FakeRecordRepository<NoteContent>(),
         ),
         backupFoldersProvider.overrideWithValue(folders),
         backupServiceProvider.overrideWithValue(backups),
@@ -289,6 +306,86 @@ void main() {
       expect(files().keys, unorderedEquals([nowName, ...olds.take(4)]));
       expect(container.read(autoBackupControllerProvider).problem, isNull);
     });
+  });
+
+  test('okunamayan kayıt varken yedek yazılır ama eski yedekler budanmaz', () {
+    final cases = [
+      ('parola', () => open(logins: FakeLoginRepository(unreadableCount: 1))),
+      ('2FA', () => open(otps: FakeOtpRepository(unreadableCount: 1))),
+      (
+        'kart',
+        () =>
+            open(cards: FakeRecordRepository<CardContent>(unreadableCount: 1)),
+      ),
+      (
+        'not',
+        () =>
+            open(notes: FakeRecordRepository<NoteContent>(unreadableCount: 1)),
+      ),
+    ];
+    for (final (label, start) in cases) {
+      fakeAsync((async) {
+        folders = FakeBackupFolders()..granted.add(folder.uri);
+        settings = FakeSettingsRepository(
+          AppSettings.defaults.withAutoBackupFolder(folder),
+        );
+        final olds = [
+          for (var hours = 1; hours <= 5; hours++)
+            autoName(now.subtract(Duration(minutes: hours * 10))),
+        ];
+        folders.files[folder.uri] = {
+          for (final name in olds) name: Uint8List.fromList([9]),
+        };
+        backups.latest = now.subtract(const Duration(hours: 1));
+        final container = start();
+        async.elapse(const Duration(seconds: 6));
+        expect(folders.writes, 1, reason: label);
+        expect(
+          files().keys,
+          unorderedEquals([nowName, ...olds]),
+          reason: label,
+        );
+        expect(settings.settings.lastBackupAt, now, reason: label);
+        expect(
+          container.read(autoBackupControllerProvider).problem,
+          isNull,
+          reason: label,
+        );
+      });
+    }
+  });
+
+  test('denetleyici yüklenmemiş ya da başarısızken budama atlanır', () {
+    for (final failed in [false, true]) {
+      fakeAsync((async) {
+        folders = FakeBackupFolders()..granted.add(folder.uri);
+        settings = FakeSettingsRepository(
+          AppSettings.defaults.withAutoBackupFolder(folder),
+        );
+        final olds = [
+          for (var hours = 1; hours <= 5; hours++)
+            autoName(now.subtract(Duration(minutes: hours * 10))),
+        ];
+        folders.files[folder.uri] = {
+          for (final name in olds) name: Uint8List.fromList([9]),
+        };
+        final logins = _SlowLoginRepository();
+        if (failed) {
+          logins.loadErrors.add(const FileSystemException('disk'));
+        } else {
+          logins.loadGate = Completer<void>();
+        }
+        backups.latest = now.subtract(const Duration(hours: 1));
+        open(logins: logins);
+        async.elapse(const Duration(seconds: 6));
+        expect(folders.writes, 1, reason: failed ? 'failed' : 'loading');
+        expect(
+          files().keys,
+          unorderedEquals([nowName, ...olds]),
+          reason: failed ? 'failed' : 'loading',
+        );
+      });
+    }
   });
 
   test('zamanlayıcı beklerken kasa kilitlenirse yazılmaz', () {

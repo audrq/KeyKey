@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:keykey/core/crypto/crypto_exceptions.dart';
 import 'package:keykey/core/crypto/record_cipher.dart';
 import 'package:keykey/core/storage/vault_store.dart';
@@ -83,17 +84,16 @@ class OtpRepository {
     return item;
   }
 
-  /// İçeriği değiştirir. HOTP sayacı da bu yolla yazılır.
-  Future<OtpItem> update(OtpItem item, OtpContent content) async {
-    final updated = OtpItem(
-      id: item.id,
-      content: content,
-      createdAt: item.createdAt,
-      updatedAt: _clock(),
-    );
-    await _write(updated);
-    return updated;
-  }
+  /// İçeriği kaydın veritabanındaki en son haline tek işlem içinde uygular ve
+  /// yazar. [item] düzenlemenin dayandığı kopyadır; senkron bu arada başka
+  /// cihazın değişikliğini yazdıysa dokunulmayan alanlar ve HOTP sayacı son
+  /// halden korunur. Satır yoksa ya da açılamıyorsa [item] kullanılır.
+  Future<OtpItem> update(OtpItem item, OtpContent content) => changeLatest(
+    item,
+    (latest) => _sameContent(item.content, latest)
+        ? content
+        : content.rebase(original: item.content, latest: latest),
+  );
 
   /// [change]'i kaydın veritabanındaki en son haline uygular ve yazar.
   /// [item] bellekteki kopyadır; senkron bu arada başka cihazın düzenlemesini
@@ -109,8 +109,27 @@ class OtpRepository {
         final stored? => _decrypt(_session.records, stored) ?? item,
         null => item,
       };
-      return await update(base, change(base.content));
+      final updated = OtpItem(
+        id: base.id,
+        content: change(base.content),
+        createdAt: base.createdAt,
+        updatedAt: _clock(),
+      );
+      await _write(updated);
+      return updated;
     });
+  }
+
+  static bool _sameContent(OtpContent a, OtpContent b) {
+    if (identical(a, b)) return true;
+    final aBytes = a.toJsonBytes();
+    final bBytes = b.toJsonBytes();
+    try {
+      return listEquals(aBytes, bBytes);
+    } finally {
+      aBytes.fillRange(0, aBytes.length, 0);
+      bBytes.fillRange(0, bBytes.length, 0);
+    }
   }
 
   Future<void> deletePermanently(OtpItem item) =>

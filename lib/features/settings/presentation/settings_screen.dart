@@ -96,6 +96,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   Future<void> _setBiometric({required bool enable}) async {
     final l10n = AppLocalizations.of(context);
     final snack = kkSnackFor(context);
+    final words = _words(l10n);
     final controller = ref.read(vaultControllerProvider.notifier);
     setState(() => _busy = true);
     try {
@@ -109,8 +110,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         final message = switch (outcome) {
           BiometricSuccess() || BiometricCancelled() => null,
           BiometricLockedOut() => l10n.biometricEnableLockedOut,
-          BiometricInvalidated() ||
-          BiometricFailed() => _words(l10n).enableFailed,
+          BiometricInvalidated() || BiometricFailed() => words.enableFailed,
         };
         if (message != null) {
           snack(message);
@@ -119,7 +119,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         await controller.disableBiometric();
       }
     } on Exception {
-      snack(_words(l10n).enableFailed);
+      snack(words.enableFailed);
     } finally {
       // Pencere açıkken kasa kilitlenip ekran kapanmış olabilir.
       if (mounted) await _loadBiometric();
@@ -200,10 +200,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   Future<void> _checkNow() async {
     final l10n = AppLocalizations.of(context);
     final snack = kkSnackFor(context);
-    final result = await ref.read(updateControllerProvider.notifier).checkNow();
+    final container = ProviderScope.containerOf(context, listen: false);
+    final result = await container
+        .read(updateControllerProvider.notifier)
+        .checkNow();
     snack(switch (result) {
       UpdateCheckResult.available => l10n.updateFound(
-        ref.read(updateControllerProvider).available?.version ?? '',
+        container.read(updateControllerProvider).available?.version ?? '',
       ),
       UpdateCheckResult.upToDate => l10n.updateUpToDate,
       UpdateCheckResult.failed => l10n.updateCheckFailed,

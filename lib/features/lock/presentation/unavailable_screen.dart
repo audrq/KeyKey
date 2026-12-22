@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:keykey/app/ui/kk_backdrop.dart';
 import 'package:keykey/app/ui/kk_glass.dart';
+import 'package:keykey/core/platform/platform_capabilities.dart';
 import 'package:keykey/features/lock/application/vault_controller.dart';
 import 'package:keykey/l10n/generated/app_localizations.dart';
 
@@ -15,6 +16,7 @@ class UnavailableScreen extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final status = ref.watch(vaultControllerProvider);
     final transient = status is VaultUnavailable && status.transient;
+    final desktop = ref.watch(platformCapabilitiesProvider).desktopLockRules;
     final theme = Theme.of(context);
     return KkScaffold(
       body: SafeArea(
@@ -44,6 +46,8 @@ class UnavailableScreen extends ConsumerWidget {
                   Text(
                     transient
                         ? l10n.unavailableTransientMessage
+                        : desktop
+                        ? l10n.unavailableMessageWindows
                         : l10n.unavailableMessage,
                     textAlign: TextAlign.center,
                   ),

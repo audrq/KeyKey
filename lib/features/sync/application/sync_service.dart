@@ -211,12 +211,15 @@ class SyncService {
 
   /// Bir eşitleme. Okuma ya da açma sırasında hata olursa kasa değişmez;
   /// klasörde başka kasanın dosyası varsa [OtherVaultException]. Birleşme
-  /// yazıldıktan sonra yükleme hata verirse kasa birleşmiş kalır; sonuç
-  /// dönmediği için son özet de değişmez ve sonraki eşitleme yeniden yükler.
+  /// yazıldıktan sonra bir hata çıkarsa kasa birleşmiş kalır; [onLocalChanged]
+  /// birleştirme yazılır yazılmaz çağrıldığı için denetleyici listeleri
+  /// yenileyebilir, sonuç dönmediği için son özet değişmez ve sonraki
+  /// eşitleme yeniden yükler.
   Future<SyncResult> sync(
     VaultSession session,
     SyncSettings settings, {
     SyncCache? cache,
+    void Function(List<SyncIssue> issues)? onLocalChanged,
   }) async {
     final memory = cache ?? SyncCache();
     final transport = _transport(settings);
@@ -316,6 +319,7 @@ class SyncService {
       session.header = merged.header;
       return (merged, plan);
     });
+    if (!plan.isEmpty) onLocalChanged?.call(List.unmodifiable(plan.issues));
     issues.addAll(plan.issues);
 
     // Sorunsuz dosyalar bir dahaki eşitlemede indirilmez.

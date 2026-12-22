@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:drift/native.dart';
@@ -14,6 +15,7 @@ import 'package:sodium/sodium_sumo.dart';
 class FakeBridge implements BiometricBridge {
   BiometricSupport supportValue = BiometricSupport.available;
   Object? next;
+  Completer<void>? wrapGate;
   bool keyDeleted = false;
   Uint8List? wrapAd;
   Uint8List? receivedPlain;
@@ -30,6 +32,7 @@ class FakeBridge implements BiometricBridge {
     Uint8List associatedData,
     BiometricTexts texts,
   ) async {
+    await wrapGate?.future;
     final forced = next;
     if (forced is BiometricOutcome<StoredBiometricSlot>) return forced;
     wrapAd = associatedData;
@@ -148,6 +151,23 @@ void main() {
       expect(outcome, isA<BiometricFailed<void>>());
       expect(await noBridge.biometricSupport(), BiometricSupport.unavailable);
     });
+
+    test('sarmalama sürerken kasa kilitlenirse yuva yazılmıyor, '
+        'anahtar temizleniyor', () async {
+      final session = await createVault();
+      bridge.wrapGate = Completer<void>();
+
+      final running = service.enableBiometric(session, texts);
+      await Future<void>.delayed(Duration.zero);
+      session.dispose();
+      bridge.wrapGate!.complete();
+
+      final outcome = await running;
+      expect(outcome, isA<BiometricCancelled<void>>());
+      expect(await service.isBiometricEnabled(), isFalse);
+      expect(await store.readBiometricSlot(), isNull);
+      expect(bridge.keyDeleted, isTrue);
+    });
   });
 
   group('parmak iziyle açma', () {
@@ -249,6 +269,31 @@ void main() {
       addTearDown((outcome as BiometricSuccess<VaultSession>).value.dispose);
       expect(await service.isBiometricEnabled(), isTrue);
     });
+
+    test('sayaç sıfırlanırken hata olursa açılan oturum siliniyor', () async {
+      final session = await createVault();
+      await service.enableBiometric(session, texts);
+      await store.registerFailedAttempt(DateTime.utc(2026));
+      await database.customStatement(
+        'CREATE TRIGGER fail_reset BEFORE DELETE ON unlock_state '
+        "BEGIN SELECT RAISE(ABORT, 'reset-hata'); END;",
+      );
+      final tracking = _TrackingSodium(sodium);
+      final tracked = VaultService(
+        sodium: tracking,
+        store: store,
+        biometric: bridge,
+      );
+
+      await expectLater(
+        tracked.unlockWithBiometric(session.header, texts),
+        throwsException,
+      );
+
+      expect(tracking.createdKeys, hasLength(3));
+      expect(tracking.createdKeys.every((key) => key.disposed), isTrue);
+      expect(bridge.lastUnwrapped, everyElement(0));
+    });
   });
 
   group('anahtar geçersiz olunca', () {
@@ -341,4 +386,78 @@ void main() {
       expect(await service.readHeader(), isNull);
     });
   });
+}
+
+final class _TrackingSecureKey implements SecureKey {
+  new(this.inner);
+
+  final SecureKey inner;
+  bool disposed = false;
+
+  @override
+  void dispose() {
+    disposed = true;
+    inner.dispose();
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+final class _TrackingSodium implements SodiumSumo {
+  new(this._inner);
+
+  final SodiumSumo _inner;
+  final List<_TrackingSecureKey> createdKeys = [];
+
+  @override
+  SecureKey secureCopy(Uint8List data) {
+    final key = _TrackingSecureKey(_inner.secureCopy(data));
+    createdKeys.add(key);
+    return key;
+  }
+
+  @override
+  CryptoSumo get crypto => _TrackingCrypto(_inner.crypto, createdKeys);
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+final class _TrackingCrypto implements CryptoSumo {
+  new(this._inner, this._createdKeys);
+
+  final CryptoSumo _inner;
+  final List<_TrackingSecureKey> _createdKeys;
+
+  @override
+  KdfHkdf get kdfHkdfSha256 =>
+      _TrackingHkdf(_inner.kdfHkdfSha256, _createdKeys);
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+final class _TrackingHkdf implements KdfHkdf {
+  new(this._inner, this._createdKeys);
+
+  final KdfHkdf _inner;
+  final List<_TrackingSecureKey> _createdKeys;
+
+  @override
+  SecureKey expand({
+    required SecureKey masterKey,
+    required String context,
+    required int outLen,
+  }) {
+    final real = masterKey is _TrackingSecureKey ? masterKey.inner : masterKey;
+    final key = _TrackingSecureKey(
+      _inner.expand(masterKey: real, context: context, outLen: outLen),
+    );
+    _createdKeys.add(key);
+    return key;
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }

@@ -32,6 +32,23 @@ void main() {
     test('boş liste', () {
       expect(verifiedSites(const [], psl), isEmpty);
     });
+
+    test('tam ana bilgisayar adları: joker atılır, normalize edilir', () {
+      expect(
+        verifiedHosts([
+          AppDomain(host: 'login.github.com', verified: true),
+          AppDomain(host: '*.ornek.com', verified: true),
+          AppDomain(host: '*.alt.uni.edu', verified: true),
+          AppDomain(host: 'WWW.Ornek.COM.', verified: true),
+          AppDomain(host: 'gitlab.com', verified: false),
+          AppDomain(host: '*.github.io', verified: true),
+          AppDomain(host: 'com.tr', verified: true),
+          AppDomain(host: '192.168.1.1', verified: true),
+        ], psl),
+        {'login.github.com', 'ornek.com', 'alt.uni.edu', 'www.ornek.com'},
+      );
+      expect(verifiedHosts(const [], psl), isEmpty);
+    });
   });
 
   group('paket adından site', () {

@@ -100,7 +100,7 @@ dependencies {
     // Otomatik doldurmanın saf Kotlin kısımları (alan tespiti, eşleştirme) JVM'de sınanır.
     testImplementation("junit:junit:4.13.2")
     // Android'in org.json'u JVM testlerinde sahte; gerçeği yalnızca testlerde.
-    testImplementation("org.json:json:20260814")
+    testImplementation("org.json:json:20261213")
 }
 
 flutter {

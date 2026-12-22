@@ -84,7 +84,7 @@ void main() {
       expect(store.flag, isTrue);
 
       final vault = container.read(vaultControllerProvider.notifier);
-      final key = await vault.prepareVault(FakeVaultService.correctPassword);
+      final key = (await vault.prepareVault(FakeVaultService.correctPassword))!;
       await vault.confirmSetup(key);
       await Future<void>.delayed(Duration.zero);
 

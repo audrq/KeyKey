@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:keykey/core/crypto/crypto_exceptions.dart';
 import 'package:keykey/core/crypto/record_cipher.dart';
 import 'package:keykey/core/storage/vault_store.dart';
@@ -97,16 +98,16 @@ class VaultRecordRepository<C extends VaultItemContent<C>> {
     return item;
   }
 
-  Future<VaultRecord<C>> update(VaultRecord<C> item, C content) async {
-    final updated = VaultRecord(
-      id: item.id,
-      content: content,
-      createdAt: item.createdAt,
-      updatedAt: _clock(),
-    );
-    await _write(updated);
-    return updated;
-  }
+  /// [content] içeriğini kaydın veritabanındaki en son haline tek işlem
+  /// içinde uygular ve yazar. [item] düzenlemenin dayandığı kopyadır; senkron
+  /// bu arada başka cihazın değişikliğini yazdıysa dokunulmayan alanlar son
+  /// halden korunur. Satır yoksa ya da açılamıyorsa [item] kullanılır.
+  Future<VaultRecord<C>> update(VaultRecord<C> item, C content) => changeLatest(
+    item,
+    (latest) => _sameContent(item.content, latest)
+        ? content
+        : content.rebase(original: item.content, latest: latest),
+  );
 
   /// [change]'i kaydın veritabanındaki en son haline uygular ve yazar.
   /// [item] bellekteki kopyadır; senkron bu arada başka cihazın düzenlemesini
@@ -122,8 +123,27 @@ class VaultRecordRepository<C extends VaultItemContent<C>> {
         final stored? => _decrypt(_session.records, stored) ?? item,
         null => item,
       };
-      return await update(base, change(base.content));
+      final updated = VaultRecord(
+        id: base.id,
+        content: change(base.content),
+        createdAt: base.createdAt,
+        updatedAt: _clock(),
+      );
+      await _write(updated);
+      return updated;
     });
+  }
+
+  static bool _sameContent<C extends VaultItemContent<C>>(C a, C b) {
+    if (identical(a, b)) return true;
+    final aBytes = a.toJsonBytes();
+    final bBytes = b.toJsonBytes();
+    try {
+      return listEquals(aBytes, bBytes);
+    } finally {
+      aBytes.fillRange(0, aBytes.length, 0);
+      bBytes.fillRange(0, bBytes.length, 0);
+    }
   }
 
   Future<void> deletePermanently(VaultRecord<C> item) =>

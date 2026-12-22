@@ -1,15 +1,19 @@
 import 'dart:async';
 
+import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:keykey/app/router.dart';
 import 'package:keykey/app/ui/kk_secret_text.dart';
+import 'package:keykey/core/storage/vault_database.dart';
+import 'package:keykey/core/storage/vault_store.dart';
 import 'package:keykey/features/lock/application/vault_controller.dart';
 import 'package:keykey/features/vault/application/records_controller.dart';
 import 'package:keykey/features/vault/data/card_content.dart';
 import 'package:keykey/features/vault/data/card_number.dart';
+import 'package:keykey/features/vault/data/vault_record_repository.dart';
 import 'package:keykey/features/vault/presentation/card_detail_screen.dart';
 import 'package:keykey/features/vault/presentation/card_edit_screen.dart';
 import 'package:keykey/features/vault/presentation/login_ids.dart';
@@ -392,5 +396,63 @@ void main() {
       expect(cards.items.first.content.name, 'Yeni ad');
       expect(cards.items.first.content.pin, '4321');
     });
+
+    testWidgets(
+      'gerçek veritabanında liste eskiyken form kaydı senkron değişikliğini '
+      'ezmiyor',
+      (tester) async {
+        final database = VaultDatabase(NativeDatabase.memory());
+        addTearDown(database.close);
+        final store = VaultStore(database);
+        final session = service.newSession();
+        final clock = DateTime.utc(2026, 11, 20, 12);
+        final repo = cardRepository(
+          store: store,
+          session: session,
+          sodium: sodium,
+          clock: () => clock,
+        );
+        final item = await repo.add(
+          CardContent(
+            name: 'Maaş kartı',
+            number: '4111111111111111',
+            pin: '4321',
+            folder: 'Banka',
+          ),
+        );
+        await pumpKeyKey(
+          tester,
+          status: VaultOpen(session),
+          service: service,
+          cards: repo,
+          clipboard: clipboard,
+        );
+        await go(tester, AppRoutes.cardItemEdit(loginIdHex(item.id)));
+
+        // Senkron doğrudan veritabanını günceller; denetleyici listesi eski.
+        final trashedAt = DateTime.utc(2026, 11, 20);
+        await repo.update(
+          item,
+          item.content.copyWith(
+            pin: '9999',
+            favorite: true,
+            folder: 'İş',
+            trashedAt: trashedAt,
+          ),
+        );
+
+        await tester.enterText(field('Ad'), 'Yeni ad');
+        await tester.pump();
+        await tester.tap(find.text('Kaydet'));
+        await tester.pumpAndSettle();
+
+        final saved = (await repo.loadAll()).items.single.content;
+        expect(saved.name, 'Yeni ad');
+        expect(saved.pin, '9999');
+        expect(saved.favorite, isTrue);
+        expect(saved.folder, 'İş');
+        expect(saved.trashedAt, trashedAt);
+      },
+    );
   });
 }

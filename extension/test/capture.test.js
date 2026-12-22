@@ -14,19 +14,39 @@ const { FakeElement, FakeInput, FakeContainer, fakeDocument, view } = require('.
 const SOURCE = fs.readFileSync(path.join(__dirname, '..', 'content.js'), 'utf8');
 
 /** content.js'i [doc] belgesinde yükler; [top]: en üst çerçeve mi. */
-function load(doc, { top = true, now = 0 } = {}) {
+function load(doc, { top = true, now = 0, origin } = {}) {
   const sent = [];
   const listeners = {};
+  const messageListeners = [];
+  const appended = [];
   doc.addEventListener = (type, fn) => {
     (listeners[type] ||= []).push(fn);
   };
   doc.hasFocus = () => true;
   doc.documentElement = doc.html;
+  doc.documentElement.appendChild = (el) => {
+    appended.push(el);
+    return el;
+  };
+  doc.createElement = (tag) => {
+    const el = new FakeElement(tag);
+    el.style.setProperty = () => {};
+    el.setAttribute = (name, value) => {
+      el.attributes[name] = value;
+    };
+    el.showPopover = () => {
+      el.popoverOpen = true;
+    };
+    el.attachShadow = () => ({ appendChild() {} });
+    el.remove = () => {};
+    return el;
+  };
   const win = {
     ...view,
     innerWidth: 1000,
     addEventListener() {},
   };
+  if (origin !== undefined) win.origin = origin;
   win.top = top ? win : {};
   const clock = { now };
   const sandbox = {
@@ -43,7 +63,11 @@ function load(doc, { top = true, now = 0 } = {}) {
           sent.push(JSON.parse(JSON.stringify(m)));
           return Promise.resolve();
         },
-        onMessage: { addListener() {} },
+        onMessage: {
+          addListener(fn) {
+            messageListeners.push(fn);
+          },
+        },
         getFrameId: () => 1,
         getURL: (p) => 'moz-extension://x/' + p,
       },
@@ -64,8 +88,18 @@ function load(doc, { top = true, now = 0 } = {}) {
     };
     for (const fn of listeners[type] || []) fn(event);
   };
+  const deliver = async (message) => {
+    for (const fn of messageListeners) {
+      const reply = fn(message);
+      if (reply !== undefined) {
+        const value = await reply;
+        return value === undefined ? undefined : JSON.parse(JSON.stringify(value));
+      }
+    }
+    return undefined;
+  };
   const captured = () => sent.filter((m) => m.kind === 'captured');
-  return { sent, fire, clock, captured };
+  return { sent, fire, clock, captured, deliver, appended };
 }
 
 function loginPage() {
@@ -156,4 +190,67 @@ test('şifre değiştirme formu eski şifreyi de gönderir', () => {
   assert.deepEqual(page.captured(), [
     { kind: 'captured', username: '', password: 'yeni', oldPassword: 'eski' },
   ]);
+});
+
+test('yalıtılmış (sandbox) çerçevede öneri, doldurma, yakalama ve odak yanıtı yok', async () => {
+  const { user, pass, button, form, doc } = loginPage();
+  doc.activeElement = pass;
+  const page = load(doc, { top: true, origin: 'null' });
+
+  // pageReady bile gönderilmez.
+  assert.deepEqual(page.sent, []);
+
+  // Öneri açılmaz.
+  page.fire('focusin', pass);
+  assert.deepEqual(page.sent, []);
+  assert.equal(page.appended.length, 0);
+
+  // Kullanıcı adı / parola yakalanmaz.
+  page.fire('submit', form);
+  page.fire('click', button);
+  page.fire('keydown', pass, { key: 'Enter' });
+  assert.deepEqual(page.sent, []);
+
+  // Odak sorusuna yanıt yok (arka plan bulunamadı sayar).
+  assert.equal(await page.deliver({ kind: 'context' }), undefined);
+
+  // Doldurma isteğine yanıt yok ve kutular değişmez.
+  assert.equal(
+    await page.deliver({
+      kind: 'fill',
+      origin: 'https://github.com',
+      username: 'yeni',
+      password: 'p2',
+    }),
+    undefined,
+  );
+  assert.equal(user.value, 'furkan');
+  assert.equal(pass.value, 'p1');
+});
+
+test('sahte pencerede origin tanımlı değilse normal davranış sürer', async () => {
+  const { pass, doc } = loginPage();
+  doc.activeElement = pass;
+  const page = load(doc, { now: 10_000 });
+
+  page.fire('focusin', pass);
+  assert.equal(page.sent.some((m) => m.kind === 'open'), true);
+  assert.equal(page.appended.length, 1);
+
+  assert.deepEqual(await page.deliver({ kind: 'context' }), {
+    origin: 'https://github.com',
+    frameId: 1,
+    field: 'password',
+  });
+
+  assert.equal(
+    await page.deliver({
+      kind: 'fill',
+      origin: 'https://github.com',
+      username: 'yeni',
+      password: 'p2',
+    }),
+    'ok',
+  );
+  assert.equal(pass.value, 'p2');
 });

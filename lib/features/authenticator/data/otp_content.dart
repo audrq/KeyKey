@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:keykey/features/authenticator/data/base32.dart';
 import 'package:keykey/features/authenticator/data/otp_parameters.dart';
 
@@ -135,6 +136,74 @@ final class OtpContent {
           : trashedAt as DateTime?,
     );
   }
+
+  /// Düzenleme formunun içeriğini kaydın en son haline uygular. Form açıkken
+  /// ya da liste yenilenmeden önce senkron öteki telefonun değişikliğini
+  /// getirmiş olabilir; formda dokunulmayan alanlar [latest]'teki gibi kalır.
+  /// Sık kullanılan ve çöp durumu formda yok, hep [latest]'ten gelir.
+  ///
+  /// Gizli anahtar ve kod üretme parametreleri (tür, algoritma, basamak, süre)
+  /// birbirine bağlı olduğu için bütün olarak değerlendirilir:
+  ///
+  /// - Formda anahtar değiştiyse formdaki küme, kendi sayacıyla alınır.
+  /// - Formda anahtara dokunulmadı ama [latest] yeni anahtar getirdiyse
+  ///   [latest]'teki küme, kendi sayacıyla alınır; formdaki tür, basamak, süre
+  ///   ve sayaç eski anahtara aitti.
+  /// - Anahtar üçünde de aynıysa kullanıcının değiştirdiği küme, dokunmadıysa
+  ///   [latest]'teki küme alınır. HOTP sayacı yalnızca burada karşılaştırılır
+  ///   ve geri gitmez; tek istisna, [latest]'te sayaç değişmemişken
+  ///   kullanıcının bilerek girdiği değerdir.
+  OtpContent rebase({
+    required OtpContent original,
+    required OtpContent latest,
+  }) => latest.copyWith(
+    parameters: _rebaseParameters(
+      edited: parameters,
+      original: original.parameters,
+      latest: latest.parameters,
+    ),
+    issuer: issuer == original.issuer ? latest.issuer : issuer,
+    account: account == original.account ? latest.account : account,
+    loginId: listEquals(loginId, original.loginId) ? latest.loginId : loginId,
+    notes: notes == original.notes ? latest.notes : notes,
+  );
+
+  static OtpParameters _rebaseParameters({
+    required OtpParameters edited,
+    required OtpParameters original,
+    required OtpParameters latest,
+  }) {
+    // Sayaç anahtara aittir: farklı anahtarların sayaçları karşılaştırılmaz.
+    if (!listEquals(edited.secret, original.secret)) return edited;
+    if (!listEquals(latest.secret, original.secret)) return latest;
+
+    final configChanged = !_sameConfig(edited, original);
+    final chosen = configChanged ? edited : latest;
+    if (chosen.kind != OtpKind.hotp) return chosen;
+    final latestCounter = latest.counter;
+    final editedCounter = edited.counter;
+    if (latestCounter == null || editedCounter == null) return chosen;
+    final origCounter = original.counter;
+    final int counter;
+    if (origCounter == null ||
+        editedCounter == origCounter ||
+        latestCounter != origCounter) {
+      // Kullanıcı sayaca dokunmadı ya da iki tarafta da sayaç değişti:
+      // en son sayaç korunur, geri gitmez.
+      counter = latestCounter >= editedCounter ? latestCounter : editedCounter;
+    } else {
+      // En son kayıtta sayaç değişmedi; kullanıcının bilerek girdiği değer.
+      counter = editedCounter;
+    }
+    return chosen.counter == counter ? chosen : chosen.withCounter(counter);
+  }
+
+  /// Anahtar dışındaki kod üretme parametreleri; sayaç dahil değil.
+  static bool _sameConfig(OtpParameters a, OtpParameters b) =>
+      a.kind == b.kind &&
+      a.algorithm == b.algorithm &&
+      a.digits == b.digits &&
+      a.period == b.period;
 
   static OtpParameters _parameters(Map<String, Object?> root) {
     final kind = OtpKind.byLabel(_string(root['kind'], 'kind'));

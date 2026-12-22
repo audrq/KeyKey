@@ -1,0 +1,3 @@
+• Safer autofill: when an app can't fully prove it owns the address in your record, your password isn't filled without asking; you pick the record.
+• Your changes stay: edit a record on two devices at once and the new password, card, note or 2FA key from the other one is kept.
+• Nothing left half done: restoring, joining sync and importing finish even if the screen closes.

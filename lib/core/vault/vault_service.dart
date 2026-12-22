@@ -279,6 +279,10 @@ class VaultService {
       );
       switch (outcome) {
         case BiometricSuccess(:final value):
+          if (session.isDisposed) {
+            await disableBiometric();
+            return const BiometricCancelled();
+          }
           await _store.writeBiometricSlot(value);
           return const BiometricSuccess(null);
         case BiometricCancelled():
@@ -349,7 +353,12 @@ class VaultService {
     try {
       if (plain.length != _vaultKeyLength) return const BiometricFailed();
       final session = _openSession(header, _sodium.secureCopy(plain));
-      await _store.resetUnlockAttempts();
+      try {
+        await _store.resetUnlockAttempts();
+      } on Object {
+        session.dispose();
+        rethrow;
+      }
       return BiometricSuccess(session);
     } finally {
       _wipeIfPossible(plain);
@@ -377,10 +386,9 @@ class VaultService {
 
     final previous = await _store.readUnlockAttempts();
     final attempts = await _store.registerFailedAttempt(_clock());
+    final SecureKey key;
     try {
-      final key = await _crypto.unlockWithPassword(header, password);
-      await _store.resetUnlockAttempts();
-      return (const PasswordAccepted(), key);
+      key = await _crypto.unlockWithPassword(header, password);
     } on WrongSecretException {
       return (
         PasswordRejected(UnlockBackoff.waitAfter(attempts.failedAttempts)),
@@ -393,6 +401,13 @@ class VaultService {
       await _store.undoFailedAttempt(previous: previous, registered: attempts);
       rethrow;
     }
+    try {
+      await _store.resetUnlockAttempts();
+    } on Object {
+      key.dispose();
+      rethrow;
+    }
+    return (const PasswordAccepted(), key);
   }
 
   Future<void> _rewrap(

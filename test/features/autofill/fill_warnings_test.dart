@@ -109,6 +109,23 @@ void main() {
       expect(result, same(matched));
     });
 
+    test('doğrulanmış sitedeki tek kayıt doğrudan dolar', () {
+      final result = directFillCandidate(
+        target: app,
+        matches: only(matched, LoginMatchKind.verifiedSite),
+      );
+      expect(result, same(matched));
+    });
+
+    test('doğrulanmış ilgili sitede liste açılır, uyarı çıkmaz', () {
+      final related = only(matched, LoginMatchKind.verifiedRelated);
+      expect(directFillCandidate(target: app, matches: related), isNull);
+      expect(
+        fillWarnings(target: app, item: matched, matches: related),
+        isEmpty,
+      );
+    });
+
     test('güvenilen tarayıcıda https ve alan adı tutan tek kayıt '
         'doğrudan dolar', () {
       final result = directFillCandidate(

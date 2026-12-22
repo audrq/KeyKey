@@ -6,17 +6,19 @@ import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContract
 import java.io.ByteArrayOutputStream
 import java.io.InputStream
-import java.util.concurrent.atomic.AtomicInteger
+import java.util.UUID
 import kotlin.coroutines.resume
 import kotlinx.coroutines.suspendCancellableCoroutine
-
-private val requests = AtomicInteger()
 
 private const val BUFFER_SIZE = 64 * 1024
 
 /**
  * Bir sistem ekranını (belge ya da klasör seçici) açar ve sonucunu bekler. Kayıt her
  * çağrıda ayrı anahtarla yapılır ve sonuç gelince kaldırılır. Ekran açılamazsa `null`.
+ *
+ * Anahtar her çağrıda rastgele (UUID): artan bir sayaç yeni süreçte baştan
+ * başlar; seçici açıkken süreç ölürse kayıt o sayaçlı anahtarla bekleyen
+ * sonucu hemen geri çağırır, bu da `launcher` atanmadan çalışıp çökerdi.
  */
 internal suspend fun <I, O> ComponentActivity.awaitActivityResult(
     contract: ActivityResultContract<I, O>,
@@ -25,7 +27,7 @@ internal suspend fun <I, O> ComponentActivity.awaitActivityResult(
     lateinit var launcher: ActivityResultLauncher<I>
     launcher =
         activityResultRegistry.register(
-            "keykey-result-${requests.incrementAndGet()}",
+            "keykey-result-${UUID.randomUUID()}",
             contract,
         ) { result ->
             launcher.unregister()

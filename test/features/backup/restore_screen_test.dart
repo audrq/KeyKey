@@ -1,10 +1,14 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:keykey/app/router.dart';
 import 'package:keykey/core/network/sync_transport.dart';
 import 'package:keykey/core/platform/document_files.dart';
+import 'package:keykey/features/backup/presentation/restore_screen.dart';
 import 'package:keykey/features/lock/application/external_activity_gate.dart';
 import 'package:keykey/features/lock/application/vault_controller.dart';
 import 'package:keykey/features/settings/data/app_settings.dart';
@@ -14,6 +18,7 @@ import 'package:keykey/features/vault/application/records_controller.dart';
 import 'package:keykey/features/vault/data/card_content.dart';
 import 'package:sodium/sodium_sumo.dart';
 
+import '../../core/storage/test_data.dart';
 import '../../support/fake_sync_service.dart';
 import '../../support/fake_vault_service.dart';
 
@@ -394,6 +399,40 @@ void main() {
       );
       expect(restores.replaces, 0);
     });
+
+    testWidgets(
+      'kurulum geri yüklemesi sürerken ekran kalkınca kasa yine açılıyor',
+      (tester) async {
+        final otherHeader = sampleHeader(fill: 2);
+        final otherBackup = await restores.backupBytes(otherHeader);
+        documents.nextOpen = DocumentOpened(Uint8List.fromList(otherBackup));
+        await openFromSetup(tester);
+        await typeSecret(tester, FakeRestoreService.password);
+
+        final gate = restores.replaceGate = Completer<void>();
+        final container = ProviderScope.containerOf(
+          tester.element(find.byType(RestoreScreen)),
+        );
+        await tester.tap(find.widgetWithText(FilledButton, 'Geri yükle'));
+        await tester.pump();
+
+        GoRouter.of(tester.element(find.byType(RestoreScreen)))
+            .go(AppRoutes.setup);
+        await tester.pumpAndSettle();
+        expect(find.byType(RestoreScreen), findsNothing);
+
+        gate.complete();
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull);
+        final status = container.read(vaultControllerProvider);
+        expect(status, isA<VaultOpen>());
+        expect(
+          (status as VaultOpen).session.header.vaultId,
+          otherHeader.vaultId,
+        );
+      },
+    );
   });
 
   group('açık kasada', () {
@@ -642,6 +681,151 @@ void main() {
 
       expect(restores.replaces, 1);
       expect(restores.replacedFolder?.uri, folder.uri);
+    });
+
+    testWidgets(
+      'değiştirme sürerken ekran ağaçtan kalkınca lockReplaced yine oluyor',
+      (tester) async {
+        final otherHeader = sampleHeader(fill: 2);
+        final otherBackup = await restores.backupBytes(otherHeader);
+        documents.nextOpen = DocumentOpened(Uint8List.fromList(otherBackup));
+        service.biometricEnabled = true;
+        final folders = FakeBackupFolders()..granted.add(folder.uri);
+        await openFromSettings(
+          tester,
+          folders: folders,
+          settings: FakeSettingsRepository(
+            AppSettings.defaults.withAutoBackupFolder(folder),
+          ),
+        );
+        await tester.tap(find.text('Kasanın yerine yedeği koy'));
+        await tester.pumpAndSettle();
+
+        final gate = restores.replaceGate = Completer<void>();
+        final container = ProviderScope.containerOf(
+          tester.element(find.byType(RestoreScreen)),
+        );
+        await tester.tap(find.text('Değiştir'));
+        await tester.pump();
+
+        // İşlem sürerken ekran ağaçtan kalkıyor.
+        GoRouter.of(tester.element(find.byType(RestoreScreen)))
+            .go(AppRoutes.home);
+        await tester.pumpAndSettle();
+        expect(find.byType(RestoreScreen), findsNothing);
+
+        gate.complete();
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull);
+        expect(service.biometricEnabled, isFalse);
+        final status = container.read(vaultControllerProvider);
+        expect(status, isA<VaultLocked>());
+        expect((status as VaultLocked).header.vaultId, otherHeader.vaultId);
+        expect(find.text('Tekrar hoş geldin'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'değiştirme sürerken kilitlenince kilit ekranı yeni üst bilgiyi alıyor',
+      (tester) async {
+        final otherHeader = sampleHeader(fill: 2);
+        final otherBackup = await restores.backupBytes(otherHeader);
+        documents.nextOpen = DocumentOpened(Uint8List.fromList(otherBackup));
+        await openFromSettings(tester);
+        await tester.tap(find.text('Kasanın yerine yedeği koy'));
+        await tester.pumpAndSettle();
+
+        final gate = restores.replaceGate = Completer<void>();
+        final container = ProviderScope.containerOf(
+          tester.element(find.byType(RestoreScreen)),
+        );
+        await tester.tap(find.text('Değiştir'));
+        await tester.pump();
+
+        container.read(vaultControllerProvider.notifier).lock();
+        await tester.pumpAndSettle();
+        expect(find.byType(RestoreScreen), findsNothing);
+        expect(
+          (container.read(
+            vaultControllerProvider,
+          ) as VaultLocked).header.vaultId,
+          service.header.vaultId,
+        );
+
+        gate.complete();
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull);
+        final status = container.read(vaultControllerProvider);
+        expect(status, isA<VaultLocked>());
+        expect((status as VaultLocked).header.vaultId, otherHeader.vaultId);
+      },
+    );
+
+    testWidgets(
+      'birleştirme sürerken ekran ağaçtan kalkınca listeler yine yenileniyor',
+      (tester) async {
+        final cards = FakeRecordRepository<CardContent>();
+        final folders = FakeBackupFolders()..granted.add(folder.uri);
+        restores.onMerge = () => cards.items.add(
+          FakeRecordRepository.item(CardContent(name: 'Yedekten'), id: 7),
+        );
+        await openFromSettings(
+          tester,
+          cards: cards,
+          folders: folders,
+          settings: FakeSettingsRepository(
+            AppSettings.defaults.withAutoBackupFolder(folder),
+          ),
+        );
+
+        final gate = restores.mergeGate = Completer<void>();
+        final container = ProviderScope.containerOf(
+          tester.element(find.byType(RestoreScreen)),
+        );
+        await tester.tap(find.text('Kasamla birleştir'));
+        await tester.pump();
+
+        GoRouter.of(tester.element(find.byType(RestoreScreen)))
+            .go(AppRoutes.home);
+        await tester.pumpAndSettle();
+        expect(find.byType(RestoreScreen), findsNothing);
+
+        gate.complete();
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull);
+        final state = container.read(cardsControllerProvider);
+        expect(state, isA<RecordsLoaded<CardContent>>());
+        expect(
+          (state as RecordsLoaded<CardContent>).items.single.content.name,
+          'Yedekten',
+        );
+        expect(folders.files[folder.uri], hasLength(1));
+      },
+    );
+
+    testWidgets('işlem sürerken geri tuşu ekranı kapatmıyor', (tester) async {
+      await openFromSettings(tester);
+      await tester.tap(find.text('Kasanın yerine yedeği koy'));
+      await tester.pumpAndSettle();
+
+      final gate = restores.replaceGate = Completer<void>();
+      await tester.tap(find.text('Değiştir'));
+      await tester.pump();
+
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.byType(RestoreScreen), findsOneWidget);
+
+      await tester.tap(find.byIcon(Icons.arrow_back_rounded));
+      await tester.pumpAndSettle();
+      expect(find.byType(RestoreScreen), findsOneWidget);
+
+      gate.complete();
+      await tester.pumpAndSettle();
+      expect(find.text('Tekrar hoş geldin'), findsOneWidget);
     });
   });
 }

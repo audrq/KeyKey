@@ -187,6 +187,7 @@ final class CardContent implements VaultItemContent<CardContent> {
   /// kayıt değişmiş olabilir (senkron öteki telefonun değişikliğini getirdi);
   /// formda dokunulmayan alanlar [latest]'teki gibi kalır. Sık kullanılan ve
   /// çöp durumu formda yok, hep [latest]'ten gelir.
+  @override
   CardContent rebase({
     required CardContent original,
     required CardContent latest,

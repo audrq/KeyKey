@@ -233,7 +233,7 @@ Emülatör testleri `flutter test integration_test -d <emülatör>` ile çalış
 - [x] `v1.13.0` etiketi, dağıtım onayı, taslakta AAB
 - [x] Play Console: kişisel geliştirici hesabı, uygulama, Play App Signing, formlar, iç test (proje sahibi, 2026-12-01; 1.13.0 iç testte, telefona Play'den kuruldu)
 - [x] Play'e API ile otomatik yükleme (anahtarsız, WIF): kanallar yayın iş akışı girdisiyle seçilir, onaydan sonra `play` işinde yüklenir; varsayılan kapalı test, production her zaman kademeli; `play-oran` ve `play-durdur` iş akışları ([api-yukleme](google-play/api-yukleme.md))
-- [ ] Workload Identity havuzu ve sağlayıcısı (Cloud Shell bloğu), Play izinleri ve `yayin` ortamındaki `KEYKEY_PLAY_WIF_PROVIDER`/`KEYKEY_PLAY_SERVICE_ACCOUNT` (proje sahibi, [api-yukleme](google-play/api-yukleme.md))
+- [x] Workload Identity havuzu ve sağlayıcısı (Cloud Shell bloğu), Play izinleri ve `yayin` ortamındaki `KEYKEY_PLAY_WIF_PROVIDER`/`KEYKEY_PLAY_SERVICE_ACCOUNT` (proje sahibi, [api-yukleme](google-play/api-yukleme.md))
 - [x] Kapalı test: 12 test kullanıcısı, kesintisiz 14 gün (proje sahibi; 2026-12-08 → 2026-12-22)
 - [x] Üretime erişim başvurusu (proje sahibi, 2026-12-22; [yanıtlar](google-play/uretim-basvurusu.md))
 - [ ] Google'ın onayı ve üretimde kademeli yayın
@@ -321,7 +321,7 @@ Proje sahibinin 2026-12-06'da bulduğu iki sorun: TikTok mesajlarında "KeyKey i
 - [x] Proje sahibinin telefonunda deneme (2026-12-06, Samsung klavyesi: TikTok ve Instagram kutularında öneri yok, banka ve Instagram girişinde var; uzun basma, doldurma penceresi, geri açma)
 - [x] Bakım (`bakim/eksikler`, 2026-12-07, Store'u beklerken): `go_router` 18.1.5, Kotlin 2.5.0, Gradle 9.9.3, `androidx.biometric` 1.4.0 (`compileSdk` 36.1); son incelemenin ertelenen üç küçük bulgusu (büyük harfli yazıda noktasız ı, uzun basma penceresinde tarayıcı, engellenemeyince açık kalan pencere). `very_good_analysis` 11.1.0 Flutter 3.50'yi bekliyor.
 - [x] 1.18.0 yayını: GitHub (2026-12-07; Store artık beklenmiyor)
-- [ ] 1.18.0 Play kapalı testte (proje sahibi)
+- [x] Play kapalı testte: sonraki sürümlerle birlikte (1.24.1, 2026-12-20)
 
 **Bitti sayılması için:** TikTok ve Instagram'ın mesaj, yorum ve yanıt kutularında öneri çıkmıyor, klavye şeridi serbest; bugünkü giriş formu testleri geçiyor; gerçek giriş ekranlarında öneri çıkıyor; engellenen uygulamada KeyKey hiç yanıt vermiyor ve Ayarlar'dan geri açılıyor; kontroller ve CI yeşil.
 
@@ -340,7 +340,7 @@ Proje sahibi bilgisayarda KeyKey'i doldurma olmadığı için kullanamıyor (202
 - [x] Proje sahibinin bilgisayarında deneme (2026-12-07: Zen, Steam ve Discord'da kısayolla yazıyor; Discord'un pencere değişince kutuyu bırakması ve Steam'in UI Automation odağını klavyeye geçirmemesi düzeltildi)
 - [x] Kutuyu göremeyen uygulamalar için ikinci basış ve kademeli girişte Enter'ın odaklı kutuya göre yazması ([plan](planlar/2026-12-07-ikinci-basis.md); Discord, Steam ve Zen'de denendi)
 - [x] 1.19.0 yayını: GitHub (2026-12-08; ilk denemede GitHub'ın makinesi Android NDK'yı bozuk indirdi, iş yeniden çalıştırıldı)
-- [ ] 1.18.0 ve 1.19.0 Play kapalı testte (proje sahibi)
+- [x] Play kapalı testte: sonraki sürümlerle birlikte (1.24.1, 2026-12-20)
 
 **Bitti sayılması için:** Zen'de, Steam'de ve Discord'da kısayolla giriş yapılabiliyor; yönetici penceresinde KeyKey yazmadığını söylüyor; X'ten sonra kısayol çalışıyor; kurulum dosyası sürümü bir sonraki sürümü uygulamanın içinden kuruyor; kontroller ve CI yeşil.
 
@@ -389,8 +389,8 @@ Proje sahibi (2026-12-11): "tarayıcıdan bir şifre giriyorsam kaydetmiyor, sad
 - [ ] Başarım: büyük kasada listeler tembel kurulsun (arama sonuçları, klasör, favoriler, parola raporu, doldurma seçicisi; `SliverList.builder`).
 - [ ] Başarım: kilit açılışında kayıtların toplu şifre çözümü, JSON ve yedek kodlaması ana izolattan çıksın.
 - [ ] Başarım: tek kayıt değişince bütün kasanın yeniden indekslenmesi ve parola raporunun baştan hesaplanması azaltılsın; `AppShell`/`KasaScreen`/`VaultScreen` sağlayıcıları `select` ile izlesin.
-- [ ] Başarım: içe aktarmada kayıtlar tek işlemde yazılsın; `Records(type)` indeksi (şema göçü, K1).
-- [ ] Güvenlik (düşük): parmak izini açarken kilitlenirse yuva yazılmasın; kurulum iptalinde bekleyen anahtar silinsin; `_sessionFromRawKey` ve KeePass `_decryptProtected` hata yolunda bellek temizliği; Android 11'de kısmi bindirme bayrağı; Windows'ta pano temizliğinin yeniden denenmesi; senkron istemcilerinde sıkıştırma bombası sınırı.
+- [ ] Başarım: `Records(type)` indeksi (şema göçü, K1). İçe aktarma zaten tek işlemde.
+- [x] Güvenlik (düşük): parmak izi açılırken kilitlenen kasa, iptal edilen kurulum, hata yolunda anahtar temizliği ve Windows panosunun yeniden denenmesi 1.24.2'de; kalanlar aşağıda "Bakım — Son kontrol" bölümünde.
 - Bilerek kabul edilen: Windows boru köprüsü tarayıcıyı dosya adıyla tanır; aynı kullanıcının zararlı yazılımı tehdit modelinin dışında (güvenlik tasarımı, bilinen sınır 16).
 
 ### Bakım — Kullanıcı adı ve yeni bilgisayar (2026-12-20)
@@ -405,6 +405,22 @@ Proje sahibi bilgisayarı formatladı, projeyi `D:\Projeler\KeyKey`'e taşıdı,
 - [ ] Format öncesi `~/tools/keykey-test` altındaki yerel deneme betikleri (`it.sh`, `kur-kasa.sh`, `ui.sh`) [geliştirme notlarındaki](docs/gelistirme-notlari.md) açıklamalardan yeniden yazılsın.
 - [ ] Proje sahibi: emülatörlere test Google hesabı.
 - [ ] `xml` 7.2.0, Flutter'ın Dart 3.14'lü sürümünü bekliyor.
+
+### Bakım — Son kontrol (2026-12-22)
+
+Üretim başvurusu beklenirken bütün proje yeniden denetlendi: iki güvenlik denetimi (Opus 5.6), düzeltmeler Gemini 4 Neon ile. Yayını engelleyen bulgu yok.
+
+- [x] Uygulamanın doğrulanmış sitesinde kardeş alt alan adı sormadan dolmuyor ([eşleştirme](docs/uygulama-site-eslestirme.md)); Zen eklentisi yalıtılmış (`sandbox`) çerçevede çalışmıyor.
+- [x] Windows panosu meşgulse temizlik yeniden deneniyor; kilitlenen oturumda parmak izi yuvası yazılmıyor; hata ve iptal yollarında anahtar siliniyor.
+- [x] Eski GitHub adı `aaudraa` organizasyon olarak geri alındı (proje sahibi): 1.19.0-1.24.0 güncellemeyi o adreste arıyor. Ad bırakılmaz, altında `KeyKey` adlı depo açılmaz.
+- [x] Sekiz bağımlılık güncellemesi tek seferde; Dependabot küçük güncellemeleri artık tek PR'da topluyor.
+- [x] İkinci tur: arayüz incelemesi (DeepSeek V4.1 Flash) ile veri kaybı ve yerel kod denetimi (Opus 5.6). Düzenlemenin senkronu ezmesi (dört kayıt türü), yükleme düşünce eski kalan liste, ekran kapanınca yarım kalan geri yükleme/katılma/içe aktarma, bozuk kayıt varken silinen eski yedekler kapandı.
+- [ ] İçe aktarma işlemi sürerken başka yoldan 2FA'ya dokunulursa işlem ile 2FA sırası birbirini bekleyebiliyor (yeniden başlatınca düzelir). 2FA sırası işlemin dışından başlatılmalı.
+- [ ] İçe aktarmada alınmayan alanlar (Bitwarden parola geçmişi, bağlı özel alanlar) önizlemede söylensin.
+- [ ] Ayarlar: yazım işlem içinde ve kasa kimliği denetlenerek yapılsın; açılışta ayar okunamazsa "yeniden dene" gösterilsin.
+- [ ] Yalıtılmış çerçeve denetimi gerçek Zen'de tek sayfalık bir denemeyle doğrulansın (birim testi var).
+- [ ] Senkron istemcilerinde sıkıştırılmış yanıt: boyut sınırı var ama parça açıldıktan sonra bakılıyor. Düzeltme (`Accept-Encoding: identity`) gerçek bir WebDAV sunucusuyla denenmeden alınmadı.
+- Bilerek kabul edilen: Android 11'de yalnızca dokunulan noktayı örten pencere engellenir (güvenlik tasarımı, tapjacking satırları); kısmi örtmeyi de engellemek yüzen pencereler açıkken KeyKey'i kullanılmaz yapardı.
 
 ## Riskler
 

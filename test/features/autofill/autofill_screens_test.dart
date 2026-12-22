@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -10,6 +11,8 @@ import 'package:keykey/app/ui/keykey_logo.dart';
 import 'package:keykey/app/ui/kk_motion.dart';
 import 'package:keykey/core/network/asset_links_client.dart';
 import 'package:keykey/core/platform/sensitive_clipboard.dart';
+import 'package:keykey/core/storage/vault_database.dart';
+import 'package:keykey/core/storage/vault_store.dart';
 import 'package:keykey/core/vault/biometric_bridge.dart';
 import 'package:keykey/features/authenticator/application/otp_clock.dart';
 import 'package:keykey/features/authenticator/application/otp_generator.dart';
@@ -264,6 +267,7 @@ void main() {
     WidgetTester tester, {
     required VaultStatus status,
     AutofillTarget? target = app,
+    LoginRepository? loginRepository,
     bool settle = true,
     bool termsAccepted = true,
     List<AppDomain> domains = const [],
@@ -277,7 +281,9 @@ void main() {
         overrides: [
           vaultServiceProvider.overrideWithValue(service),
           initialVaultStatusProvider.overrideWithValue(status),
-          loginRepositoryFactoryProvider.overrideWithValue((_) => logins),
+          loginRepositoryFactoryProvider.overrideWithValue(
+            (_) => loginRepository ?? logins,
+          ),
           cardRepositoryFactoryProvider.overrideWithValue((_) => cards),
           recentRecordsStoreFactoryProvider.overrideWithValue((_) => recents),
           settingsRepositoryFactoryProvider.overrideWithValue((_) => settings),
@@ -1127,6 +1133,230 @@ void main() {
       await tester.tap(find.text('GitHub eski'));
       await tester.pumpAndSettle();
       expect(find.textContaining('sahte'), findsWidgets);
+    });
+
+    String approvingFor(String packageName, String certHex) => jsonEncode([
+      {
+        'relation': ['delegate_permission/common.get_login_creds'],
+        'target': {
+          'namespace': 'android_app',
+          'package_name': packageName,
+          'sha256_cert_fingerprints': [
+            [
+              for (var i = 0; i < certHex.length; i += 2)
+                certHex.substring(i, i + 2).toUpperCase(),
+            ].join(':'),
+          ],
+        },
+      },
+    ]);
+
+    testWidgets(
+      'kardeş alt alan adında liste açılır, kullanıcı seçince bağlanır',
+      (tester) async {
+        const uniApp = AutofillTarget(
+          packageName: 'edu.uni.ogrenci',
+          appLabel: 'Öğrenci',
+          certsSha256: [githubCert],
+        );
+        logins.items.add(
+          FakeLoginRepository.item(
+            const LoginContent(
+              name: 'Üniversite Portal',
+              username: 'ogrenci1',
+              password: 'portal-parolasi',
+              urls: ['https://portal.uni.edu'],
+            ),
+            id: 30,
+          ),
+        );
+        final bridge = await pumpAutofill(
+          tester,
+          status: VaultOpen(service.newSession()),
+          target: uniApp,
+          domains: [AppDomain(host: 'ogrenci.uni.edu', verified: true)],
+        );
+
+        // Doğrudan dolmaz; liste açılır ve kayıt eşleşme olarak görünür.
+        expect(bridge.filled, isNull);
+        expect(find.text('Üniversite Portal'), findsOneWidget);
+
+        await tester.tap(find.text('Üniversite Portal'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Doldurmadan önce'), findsNothing);
+        expect(bridge.filled?.password, 'portal-parolasi');
+        final portal = logins.items.firstWhere(
+          (i) => i.content.name == 'Üniversite Portal',
+        );
+        expect(portal.content.apps.single.packageName, 'edu.uni.ogrenci');
+        expect(portal.content.apps.single.certsSha256, [githubCert]);
+      },
+    );
+
+    testWidgets('doğrulanan adın üst alan adında liste açılır', (tester) async {
+      const ornekApp = AutofillTarget(
+        packageName: 'com.ornek.app',
+        appLabel: 'Örnek',
+        certsSha256: [githubCert],
+      );
+      logins.items.add(
+        FakeLoginRepository.item(
+          const LoginContent(
+            name: 'Örnek Site',
+            username: 'u',
+            password: 'p-ornek',
+            urls: ['https://ornek.com'],
+          ),
+          id: 31,
+        ),
+      );
+      final bridge = await pumpAutofill(
+        tester,
+        status: VaultOpen(service.newSession()),
+        target: ornekApp,
+        domains: [AppDomain(host: 'login.ornek.com', verified: true)],
+      );
+      expect(bridge.filled, isNull);
+      expect(find.text('Örnek Site'), findsOneWidget);
+    });
+
+    testWidgets('www doğrulanmış adıyla kök alan adı doğrudan dolar', (
+      tester,
+    ) async {
+      const ornekApp = AutofillTarget(
+        packageName: 'com.ornek.app',
+        appLabel: 'Örnek',
+        certsSha256: [githubCert],
+      );
+      logins.items.add(
+        FakeLoginRepository.item(
+          const LoginContent(
+            name: 'Örnek Site',
+            username: 'u',
+            password: 'p-ornek',
+            urls: ['https://ornek.com'],
+          ),
+          id: 31,
+        ),
+      );
+      final bridge = await pumpAutofill(
+        tester,
+        status: VaultOpen(service.newSession()),
+        target: ornekApp,
+        domains: [AppDomain(host: 'www.ornek.com', verified: true)],
+      );
+      expect(bridge.filled?.password, 'p-ornek');
+    });
+
+    testWidgets('joker doğrulanmış adla alt alan adı doğrudan dolar', (
+      tester,
+    ) async {
+      const ornekApp = AutofillTarget(
+        packageName: 'com.ornek.app',
+        appLabel: 'Örnek',
+        certsSha256: [githubCert],
+      );
+      logins.items.add(
+        FakeLoginRepository.item(
+          const LoginContent(
+            name: 'Örnek Giriş',
+            username: 'u',
+            password: 'p-giris',
+            urls: ['https://giris.ornek.com'],
+          ),
+          id: 34,
+        ),
+      );
+      final bridge = await pumpAutofill(
+        tester,
+        status: VaultOpen(service.newSession()),
+        target: ornekApp,
+        domains: [AppDomain(host: '*.ornek.com', verified: true)],
+      );
+      expect(bridge.filled?.password, 'p-giris');
+    });
+
+    testWidgets('çevrimiçi onaylanan kardeş alt alan adında liste açılır, '
+        'seçince bağlanır', (tester) async {
+      settings.settings = verifyOnline();
+      const uniApp = AutofillTarget(
+        packageName: 'edu.uni.ogrenci',
+        appLabel: 'Öğrenci',
+        certsSha256: [githubCert],
+      );
+      final links = FakeAssetLinks({
+        'ogrenci.uni.edu': approvingFor('edu.uni.ogrenci', githubCert),
+      });
+      logins.items.add(
+        FakeLoginRepository.item(
+          const LoginContent(
+            name: 'Üniversite Portal',
+            username: 'ogrenci1',
+            password: 'portal-parolasi',
+            urls: ['https://portal.uni.edu'],
+          ),
+          id: 32,
+        ),
+      );
+
+      final bridge = await pumpAutofill(
+        tester,
+        status: VaultOpen(service.newSession()),
+        target: uniApp,
+        domains: [AppDomain(host: 'ogrenci.uni.edu', verified: false)],
+        assetLinks: links,
+      );
+      expect(links.asked, ['ogrenci.uni.edu']);
+      expect(bridge.filled, isNull);
+      expect(find.text('Üniversite Portal'), findsOneWidget);
+
+      await tester.tap(find.text('Üniversite Portal'));
+      await tester.pumpAndSettle();
+      expect(find.text('Doldurmadan önce'), findsNothing);
+      expect(bridge.filled?.password, 'portal-parolasi');
+      final portal = logins.items.firstWhere(
+        (i) => i.content.name == 'Üniversite Portal',
+      );
+      expect(portal.content.apps.single.packageName, 'edu.uni.ogrenci');
+    });
+
+    testWidgets('çevrimiçi onaylanan adın alt alan adı doğrudan dolar', (
+      tester,
+    ) async {
+      settings.settings = verifyOnline();
+      const uniApp = AutofillTarget(
+        packageName: 'edu.uni.ogrenci',
+        appLabel: 'Öğrenci',
+        certsSha256: [githubCert],
+      );
+      logins.items.add(
+        FakeLoginRepository.item(
+          const LoginContent(
+            name: 'Öğrenci Giriş',
+            username: 'ogrenci2',
+            password: 'ogrenci-parolasi',
+            urls: ['https://giris.ogrenci.uni.edu'],
+          ),
+          id: 33,
+        ),
+      );
+      final links = FakeAssetLinks({
+        'ogrenci.uni.edu': approvingFor('edu.uni.ogrenci', githubCert),
+      });
+      final bridge = await pumpAutofill(
+        tester,
+        status: VaultOpen(service.newSession()),
+        target: uniApp,
+        domains: [AppDomain(host: 'ogrenci.uni.edu', verified: false)],
+        assetLinks: links,
+      );
+      expect(links.asked, ['ogrenci.uni.edu']);
+      expect(bridge.filled?.password, 'ogrenci-parolasi');
+      final sub = logins.items.firstWhere(
+        (i) => i.content.name == 'Öğrenci Giriş',
+      );
+      expect(sub.content.apps.single.packageName, 'edu.uni.ogrenci');
     });
   });
 
@@ -2128,5 +2358,151 @@ void main() {
       );
       expect(find.text(blockLink), findsNothing);
     });
+  });
+
+  group('gerçek veritabanında senkron koruması', () {
+    testWidgets(
+      'kaydetme ekranında parola güncelleme senkronun yazdığı alanları ezmez',
+      (tester) async {
+        final database = VaultDatabase(NativeDatabase.memory());
+        addTearDown(database.close);
+        final store = VaultStore(database);
+        final session = service.newSession();
+        final backupKey = sodium.secureCopy(session.vaultKey.extractBytes());
+        addTearDown(backupKey.dispose);
+        var clock = DateTime.utc(2026, 11, 20, 12);
+        final repo = LoginRepository(
+          store: store,
+          session: session,
+          sodium: sodium,
+          clock: () => clock,
+        );
+        final item = await repo.add(
+          LoginContent(
+            name: 'Örnek hesap',
+            username: 'veli',
+            password: 'ornek-parolasi',
+            apps: [
+              LoginApp(
+                packageName: 'io.github.aaudraa.ornekgiris',
+                certsSha256: const [cert],
+              ),
+            ],
+          ),
+        );
+        await pumpAutofill(
+          tester,
+          status: VaultOpen(session),
+          loginRepository: repo,
+          target: const AutofillTarget(
+            packageName: 'io.github.aaudraa.ornekgiris',
+            appLabel: 'Örnek Giriş',
+            certsSha256: [cert],
+            save: AutofillSave(username: 'veli', password: 'degisen-parola'),
+          ),
+        );
+
+        // Ekran açıkken senkron doğrudan veritabanına yazar; liste eski.
+        clock = clock.add(const Duration(minutes: 1));
+        await repo.updateMetadata(
+          item,
+          item.content.copyWith(
+            notes: 'senkron-notu',
+            favorite: true,
+            folder: 'İş',
+          ),
+        );
+
+        clock = clock.add(const Duration(minutes: 1));
+        await tester.tap(find.text('Parolasını güncelle'));
+        await tester.pumpAndSettle();
+
+        final freshSession = service.openRestoredSession(
+          session.header,
+          sodium.secureCopy(backupKey.extractBytes()),
+        );
+        addTearDown(freshSession.dispose);
+        final saved = (await LoginRepository(
+          store: store,
+          session: freshSession,
+          sodium: sodium,
+        ).loadAll()).items.single.content;
+        expect(saved.password, 'degisen-parola');
+        expect(saved.passwordHistory.single.password, 'ornek-parolasi');
+        expect(saved.notes, 'senkron-notu');
+        expect(saved.favorite, isTrue);
+        expect(saved.folder, 'İş');
+      },
+    );
+
+    testWidgets(
+      'uygulama bağlama (_bindApp) senkronun yazdığı alanları ezmez',
+      (tester) async {
+        final database = VaultDatabase(NativeDatabase.memory());
+        addTearDown(database.close);
+        final store = VaultStore(database);
+        final session = service.newSession();
+        final backupKey = sodium.secureCopy(session.vaultKey.extractBytes());
+        addTearDown(backupKey.dispose);
+        var clock = DateTime.utc(2026, 11, 20, 12);
+        final repo = LoginRepository(
+          store: store,
+          session: session,
+          sodium: sodium,
+          clock: () => clock,
+        );
+        final item = await repo.add(
+          const LoginContent(
+            name: 'Banka',
+            username: 'ali@example.com',
+            password: 'banka-parolasi',
+            urls: ['https://banka.example.com'],
+          ),
+        );
+        await pumpAutofill(
+          tester,
+          status: VaultOpen(session),
+          loginRepository: repo,
+        );
+
+        await searchFor(tester, 'banka');
+        await tester.tap(find.text('Banka'));
+        await tester.pumpAndSettle();
+
+        // Uyarı açıkken senkron doğrudan veritabanına yazar; liste eski.
+        clock = clock.add(const Duration(minutes: 1));
+        await repo.updateMetadata(
+          item,
+          item.content.copyWith(
+            password: 'senkron-parolasi',
+            notes: 'senkron-notu',
+            favorite: true,
+            folder: 'Finans',
+          ),
+        );
+
+        clock = clock.add(const Duration(minutes: 1));
+        await tester.tap(find.text('Uygulamayı bu kayda bağla'));
+        await tester.pump();
+        await tester.tap(find.text('Yine de doldur'));
+        await tester.pumpAndSettle();
+
+        final freshSession = service.openRestoredSession(
+          session.header,
+          sodium.secureCopy(backupKey.extractBytes()),
+        );
+        addTearDown(freshSession.dispose);
+        final saved = (await LoginRepository(
+          store: store,
+          session: freshSession,
+          sodium: sodium,
+        ).loadAll()).items.single.content;
+        expect(saved.apps.single.packageName, app.packageName);
+        expect(saved.password, 'senkron-parolasi');
+        expect(saved.notes, 'senkron-notu');
+        expect(saved.favorite, isTrue);
+        expect(saved.folder, 'Finans');
+      },
+    );
   });
 }

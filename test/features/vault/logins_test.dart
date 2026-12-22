@@ -115,6 +115,133 @@ void main() {
       expect(read.createdAt, item.createdAt);
     });
 
+    test(
+      'veritabanı bellekten yeniyken update dokunulmayan alanı ezmez',
+      () async {
+        final passkey = LoginPasskey(
+          credentialId: Uint8List.fromList([1, 2, 3]),
+          rpId: 'posta.example.com',
+          userHandle: Uint8List.fromList([4]),
+          userName: 'ali',
+          userDisplayName: 'Ali',
+          privateKey: Uint8List.fromList([5, 6]),
+          createdAt: now,
+        );
+        final stale = await repository.add(
+          const LoginContent(
+            name: 'Posta',
+            username: 'ali',
+            password: 'eski',
+            notes: 'ilk-not',
+            folder: 'Kişisel',
+          ),
+        );
+        // Senkron veritabanına başka cihazın değişikliğini yazar; bellek eski.
+        now = now.add(const Duration(minutes: 1));
+        final syncedAt = now;
+        final synced = await repository.updateMetadata(
+          stale,
+          stale.content.copyWith(
+            password: 'senkron-parola',
+            passwordHistory: [
+              PasswordHistoryEntry(password: 'eski', changedAt: syncedAt),
+            ],
+            favorite: true,
+            folder: 'İş',
+            trashedAt: syncedAt,
+            apps: [app()],
+            passkeys: [passkey],
+          ),
+        );
+        expect(synced.content.password, 'senkron-parola');
+
+        // Kullanıcı eski kopya üzerinden yalnızca notu değiştirir.
+        now = now.add(const Duration(minutes: 1));
+        await repository.update(
+          stale,
+          stale.content.copyWith(notes: 'kullanici-notu'),
+        );
+
+        final read = (await repository.loadAll()).items.single;
+        expect(read.content.notes, 'kullanici-notu');
+        expect(read.content.password, 'senkron-parola');
+        expect(read.content.passwordHistory.single.password, 'eski');
+        expect(read.content.favorite, isTrue);
+        expect(read.content.folder, 'İş');
+        expect(read.content.trashedAt, syncedAt);
+        expect(read.content.apps, [app()]);
+        expect(read.content.passkeys, [passkey]);
+      },
+    );
+
+    test(
+      'veritabanı bellekten yeniyken parola değişikliğinde geçmiş son halden '
+      'türer',
+      () async {
+        final stale = await repository.add(
+          const LoginContent(name: 'Posta', password: 'ilk'),
+        );
+        now = now.add(const Duration(minutes: 1));
+        await repository.update(
+          stale,
+          stale.content.copyWith(password: 'senkron', notes: 'senkron-not'),
+        );
+
+        now = now.add(const Duration(minutes: 1));
+        await repository.update(
+          stale,
+          stale.content.copyWith(password: 'kullanici'),
+        );
+
+        final read = (await repository.loadAll()).items.single;
+        expect(read.content.password, 'kullanici');
+        expect(read.content.notes, 'senkron-not');
+        expect(read.content.passwordHistory.map((e) => e.password).toList(), [
+          'senkron',
+          'ilk',
+        ]);
+      },
+    );
+
+    test(
+      'satır yoksa ya da açılamıyorsa update eski davranışını korur',
+      () async {
+        final item = await repository.add(
+          const LoginContent(name: 'A', password: 'eski'),
+        );
+        await repository.deletePermanently(item);
+        now = now.add(const Duration(minutes: 1));
+
+        final restored = await repository.update(
+          item,
+          item.content.copyWith(password: 'yeni'),
+        );
+        expect(restored.content.password, 'yeni');
+        expect(restored.content.passwordHistory.single.password, 'eski');
+
+        // Satır bozuksa açılamaz; yine verilen kopya üzerinden yazar.
+        final stored = (await store.getRecord(item.id))!;
+        final tampered = Uint8List.fromList(stored.blob);
+        tampered[tampered.length - 1] ^= 1;
+        await store.putRecord(
+          StoredRecord(
+            id: stored.id,
+            type: stored.type,
+            blob: tampered,
+            createdAt: stored.createdAt,
+            updatedAt: stored.updatedAt,
+          ),
+        );
+        now = now.add(const Duration(minutes: 1));
+        final recovered = await repository.update(
+          restored,
+          restored.content.copyWith(name: 'Kurtarıldı'),
+        );
+        expect(recovered.content.name, 'Kurtarıldı');
+        expect(recovered.content.password, 'yeni');
+      },
+    );
+
     // Arka planda eklenen simge, başka cihazda sonradan yapılmış gerçek
     // bir düzenlemeyi senkronda ezmesin: zaman yalnızca 1 ms ilerler.
     test('simge eklemek kaydın zamanını yalnızca 1 ms ilerletir', () async {
@@ -637,6 +764,77 @@ void main() {
         expect(saved.content.apps, [app]);
       },
     );
+
+    test('senkron alanı değiştirdi + liste eski: saveEdit ve tam içerikli '
+        'update (doldurma/bağlama) ikisini de korur', () async {
+      await loaded();
+      final stale = await controller().add(
+        const LoginContent(
+          name: 'GitHub',
+          username: 'furkan',
+          password: 'ilk',
+          notes: 'eski-not',
+          folder: 'Kişisel',
+        ),
+      );
+      // Senkron veritabanını doğrudan günceller; bellek listesi eski kalır.
+      now = now.add(const Duration(minutes: 1));
+      final syncedAt = now;
+      await repositoryFor(session).updateMetadata(
+        stale,
+        stale.content.copyWith(
+          notes: 'senkron-not',
+          favorite: true,
+          folder: 'İş',
+          trashedAt: syncedAt,
+        ),
+      );
+
+      // 1) Doldurma/tarayıcı kaydetme yolu: eski kopyayla yalnızca parolayı
+      // güncelleme.
+      now = now.add(const Duration(minutes: 1));
+      await controller().update(
+        stale,
+        stale.content.copyWith(password: 'doldurma-parolasi'),
+      );
+      var saved = (await repositoryFor(session).loadAll()).items.single;
+      expect(saved.content.password, 'doldurma-parolasi');
+      expect(saved.content.passwordHistory.single.password, 'ilk');
+      expect(saved.content.notes, 'senkron-not');
+      expect(saved.content.favorite, isTrue);
+      expect(saved.content.folder, 'İş');
+      expect(saved.content.trashedAt, syncedAt);
+
+      // 2) Liste yenilendikten sonra bile eski kopyayla uygulama bağlama
+      // (_bindApp yolu) gelen değişiklikleri ezmez.
+      await controller().reload();
+      now = now.add(const Duration(minutes: 1));
+      await controller().update(stale, stale.content.copyWith(apps: [app()]));
+      saved = (await repositoryFor(session).loadAll()).items.single;
+      expect(saved.content.apps, [app()]);
+      expect(saved.content.password, 'doldurma-parolasi');
+      expect(saved.content.notes, 'senkron-not');
+      expect(saved.content.favorite, isTrue);
+      expect(saved.content.folder, 'İş');
+      expect(saved.content.trashedAt, syncedAt);
+
+      // 3) Form açıkken (liste yenilenmeden) saveEdit dokunulmayanları korur.
+      now = now.add(const Duration(minutes: 1));
+      await repositoryFor(session)
+          .update(saved, saved.content.copyWith(username: 'senkron-kullanici'));
+      now = now.add(const Duration(minutes: 1));
+      await controller().saveEdit(
+        saved,
+        saved.content.copyWith(name: 'GitHub İş'),
+      );
+      saved = (await repositoryFor(session).loadAll()).items.single;
+      expect(saved.content.name, 'GitHub İş');
+      expect(saved.content.username, 'senkron-kullanici');
+      expect(saved.content.apps, [app()]);
+      expect(saved.content.favorite, isTrue);
+      expect(saved.content.folder, 'İş');
+      expect(saved.content.trashedAt, syncedAt);
+    });
 
     test('ekleme, düzenleme ve silme durumu güncelliyor', () async {
       await loaded();

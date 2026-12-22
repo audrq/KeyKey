@@ -435,28 +435,37 @@ class FakeRecordRepository<C extends VaultItemContent<C>>
   }
 
   @override
-  Future<VaultRecord<C>> update(VaultRecord<C> item, C content) async {
-    await writeGate?.future;
-    final updated = VaultRecord(
-      id: item.id,
-      content: content,
-      createdAt: item.createdAt,
-      updatedAt: now,
-    );
-    final index = items.indexWhere((other) => listEquals(other.id, item.id));
-    if (index >= 0) items[index] = updated;
-    return updated;
-  }
+  Future<VaultRecord<C>> update(VaultRecord<C> item, C content) => changeLatest(
+    item,
+    (latest) => _sameRecordContent(item.content, latest)
+        ? content
+        : content.rebase(original: item.content, latest: latest),
+  );
 
   @override
   Future<VaultRecord<C>> changeLatest(
     VaultRecord<C> item,
     C Function(C) change,
   ) async {
+    await writeGate?.future;
     final index = items.indexWhere((other) => listEquals(other.id, item.id));
     final base = index < 0 ? item : items[index];
-    return await update(base, change(base.content));
+    final updated = VaultRecord(
+      id: base.id,
+      content: change(base.content),
+      createdAt: base.createdAt,
+      updatedAt: now,
+    );
+    if (index < 0) {
+      items.add(updated);
+    } else {
+      items[index] = updated;
+    }
+    return updated;
   }
+
+  static bool _sameRecordContent<C extends VaultItemContent<C>>(C a, C b) =>
+      identical(a, b) || listEquals(a.toJsonBytes(), b.toJsonBytes());
 
   @override
   Future<void> deletePermanently(VaultRecord<C> item) async {
@@ -528,7 +537,13 @@ class FakeLoginRepository implements LoginRepository {
   @override
   Future<LoginItem> update(LoginItem item, LoginContent edited) async {
     if (updateError case final error?) throw error;
-    return await _replace(item, item.content.applyEdit(edited, now));
+    final index = items.indexWhere((other) => listEquals(other.id, item.id));
+    final latest = index < 0 ? null : items[index];
+    final base = latest ?? item;
+    final content = latest == null
+        ? edited
+        : edited.rebase(original: item.content, latest: latest.content);
+    return await _replace(base, base.content.applyEdit(content, now));
   }
 
   @override
@@ -918,6 +933,12 @@ class FakeRestoreService implements RestoreService {
   /// Değiştirme sırasında kasaya yazılıyormuş gibi çağrılır.
   void Function()? onReplace;
 
+  /// Verilirse değiştirme bu tamamlanana kadar sürer.
+  Completer<void>? replaceGate;
+
+  /// Verilirse birleştirme bu tamamlanana kadar sürer.
+  Completer<void>? mergeGate;
+
   /// Son değiştirme ve birleştirmede verilen damga zamanı.
   DateTime? replacedStampAt;
   DateTime? mergedStampAt;
@@ -930,6 +951,8 @@ class FakeRestoreService implements RestoreService {
     SyncInfo? syncInfo,
     DateTime? stampAt,
   }) async {
+    await replaceGate?.future;
+    backup.copyKey().dispose();
     replaces++;
     replacedFolder = autoBackupFolder;
     replacedSync = sync;
@@ -950,6 +973,7 @@ class FakeRestoreService implements RestoreService {
     VaultSession session, {
     DateTime? stampAt,
   }) async {
+    await mergeGate?.future;
     if (session.isDisposed) throw const VaultLockedException();
     merges++;
     mergedStampAt = stampAt;
@@ -1054,17 +1078,14 @@ class FakeOtpRepository implements OtpRepository {
   }
 
   @override
-  Future<OtpItem> update(OtpItem item, OtpContent content) async {
-    final updated = OtpItem(
-      id: item.id,
-      content: content,
-      createdAt: item.createdAt,
-      updatedAt: now,
-    );
-    final index = items.indexWhere((other) => listEquals(other.id, item.id));
-    items[index] = updated;
-    return updated;
-  }
+  Future<OtpItem> update(OtpItem item, OtpContent content) => changeLatest(
+    item,
+    (latest) =>
+        identical(item.content, latest) ||
+            listEquals(item.content.toJsonBytes(), latest.toJsonBytes())
+        ? content
+        : content.rebase(original: item.content, latest: latest),
+  );
 
   @override
   Future<OtpItem> changeLatest(
@@ -1073,7 +1094,18 @@ class FakeOtpRepository implements OtpRepository {
   ) async {
     final index = items.indexWhere((other) => listEquals(other.id, item.id));
     final base = index < 0 ? item : items[index];
-    return await update(base, change(base.content));
+    final updated = OtpItem(
+      id: base.id,
+      content: change(base.content),
+      createdAt: base.createdAt,
+      updatedAt: now,
+    );
+    if (index < 0) {
+      items.add(updated);
+    } else {
+      items[index] = updated;
+    }
+    return updated;
   }
 
   @override
@@ -1124,10 +1156,10 @@ Future<void> pumpKeyKey(
   WidgetTester tester, {
   required VaultStatus status,
   required FakeVaultService service,
-  FakeLoginRepository? logins,
-  FakeOtpRepository? otps,
-  FakeRecordRepository<CardContent>? cards,
-  FakeRecordRepository<NoteContent>? notes,
+  LoginRepository? logins,
+  OtpRepository? otps,
+  VaultRecordRepository<CardContent>? cards,
+  VaultRecordRepository<NoteContent>? notes,
   DateTime Function()? clock,
   FakeQrImageReader? qrImages,
   FakeQrCamera? camera,

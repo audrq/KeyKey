@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:keykey/features/autofill/application/autofill_bridge.dart';
+import 'package:keykey/features/autofill/domain/app_sites.dart';
 import 'package:keykey/features/autofill/domain/domain_name.dart';
 import 'package:keykey/features/autofill/domain/public_suffix_list.dart';
 import 'package:keykey/features/vault/data/login_repository.dart';
@@ -9,10 +10,16 @@ enum LoginMatchKind {
   /// Kayda bağlı uygulama: paket adı ve imza tutuyor.
   app,
 
-  /// Kayıttaki adreslerden birinin sitesi, uygulamanın doğrulanmış sitesi:
-  /// Android doğrulamış ya da sitenin `assetlinks.json` dosyası uygulamanın
-  /// imzasını listeliyor. Yalnızca uygulama hedefinde.
+  /// Kayıttaki adreslerden biri uygulamanın doğrulanmış bir alan adıyla
+  /// aynı ya da onun altında: Android doğrulamış ya da sitenin
+  /// `assetlinks.json` dosyası uygulamanın imzasını listeliyor. Yalnızca
+  /// uygulama hedefinde.
   verifiedSite,
+
+  /// Kayıttaki adresin kayıt edilebilir alan adı uygulamanın doğrulanmış
+  /// sitesiyle aynı, ama doğrulanan adla aynı ya da onun altında değil
+  /// (kardeş alt alan ya da üst alan adı). Yalnızca uygulama hedefinde.
+  verifiedRelated,
 
   /// Kayıttaki adresin alan adı formunkiyle aynı.
   exactHost,
@@ -60,22 +67,25 @@ typedef SignatureCheck = Future<bool> Function(
 ///
 /// - Tarayıcı olmayan uygulamada yalnızca o uygulamaya bağlı kayıtlar
 ///   eşleşir; WebView'ın bildirdiği alan adı kullanılmaz.
-/// - Uygulamada, bağlı olmayan kayıt, adreslerinden birinin sitesi
-///   [verifiedSites] içindeyse (uygulamanın doğrulanmış siteleri, kayıt
-///   edilebilir alan adı olarak) eşleşir. İmzası tutmayan kayıt bu yolla
-///   eşleşmez. Uygulama web sayfası gösteriyorsa bu yol kullanılmaz:
-///   uygulamanın kendi tarayıcısında açılan başka bir sitenin sahte giriş
-///   sayfası, uygulamanın sitesinin kaydını uyarısız almasın.
+/// - Uygulamada, bağlı olmayan kayıt, adreslerinden biri [verifiedHosts]
+///   (uygulamanın doğrulanmış ana bilgisayar adları) içindeki bir adla aynı
+///   ya da onun altındaysa [LoginMatchKind.verifiedSite], yalnızca kayıt
+///   edilebilir alan adı aynıysa [LoginMatchKind.verifiedRelated] olarak
+///   eşleşir. Eşitlikte iki tarafta da baştaki tek `www.` yok sayılır.
+///   İmzası tutmayan kayıt bu yolla eşleşmez. Uygulama web sayfası
+///   gösteriyorsa bu yol kullanılmaz: uygulamanın kendi tarayıcısında açılan
+///   başka bir sitenin sahte giriş sayfası, uygulamanın sitesinin kaydını
+///   uyarısız almasın.
 /// - Güvenilen tarayıcıda yalnızca adresler karşılaştırılır.
 ///
-/// [suffixes] web hedefinde ve [verifiedSites] doluyken gerekir; uygulama
+/// [suffixes] web hedefinde ve [verifiedHosts] doluyken gerekir; uygulama
 /// hedefinde liste hiç yüklenmesin diye boş bırakılabilir.
 Future<LoginMatches> matchLogins({
   required AutofillTarget target,
   required Iterable<LoginItem> items,
   required PublicSuffixList? suffixes,
   required SignatureCheck hasSigningCertificates,
-  Set<String> verifiedSites = const {},
+  Set<String> verifiedHosts = const {},
 }) async {
   final matches = <LoginMatch>[];
   final mismatches = <LoginItem>[];
@@ -90,16 +100,26 @@ Future<LoginMatches> matchLogins({
       if (kind != null) matches.add(LoginMatch(item, kind));
     }
   } else {
+    final verifiedBySite = <String, List<String>>{};
+    PublicSuffixList? list;
+    if (verifiedHosts.isNotEmpty && !target.showsWebPage) {
+      list = suffixes ?? (throw ArgumentError.notNull('suffixes'));
+      for (final raw in verifiedHosts) {
+        final host = DomainName.normalize(withoutWildcard(raw));
+        if (host == null) continue;
+        final site = list.registrableDomain(host);
+        if (site == null) continue;
+        verifiedBySite.putIfAbsent(site, () => []).add(host);
+      }
+    }
     for (final item in items) {
       final bound = item.content.apps.where(
         (app) => app.packageName == target.packageName,
       );
       if (bound.isEmpty) {
-        if (verifiedSites.isNotEmpty && !target.showsWebPage) {
-          final list = suffixes ?? (throw ArgumentError.notNull('suffixes'));
-          if (_onVerifiedSite(item, verifiedSites, list)) {
-            matches.add(LoginMatch(item, LoginMatchKind.verifiedSite));
-          }
+        if (verifiedBySite.isNotEmpty) {
+          final kind = _verifiedMatch(item, verifiedBySite, list!);
+          if (kind != null) matches.add(LoginMatch(item, kind));
         }
         continue;
       }
@@ -135,14 +155,37 @@ LoginMatchKind? webMatchKind(
   PublicSuffixList suffixes,
 ) => _webMatch(item, host, suffixes.registrableDomain(host), suffixes);
 
-bool _onVerifiedSite(
+/// Baştaki tek `www.` önekini atar; alan adının kendisi kayıt edilebilir
+/// alan adıysa (`www.com` gibi) dokunmaz.
+String _withoutWww(String host, String site) =>
+    host != site && host.startsWith('www.') ? host.substring(4) : host;
+
+LoginMatchKind? _verifiedMatch(
   LoginItem item,
-  Set<String> sites,
+  Map<String, List<String>> verifiedBySite,
   PublicSuffixList suffixes,
-) => item.content.urls.any((url) {
-  final host = DomainName.hostOfUrl(url);
-  return host != null && sites.contains(suffixes.registrableDomain(host));
-});
+) {
+  LoginMatchKind? best;
+  for (final url in item.content.urls) {
+    final host = DomainName.hostOfUrl(url);
+    if (host == null) continue;
+    final site = suffixes.registrableDomain(host);
+    if (site == null) continue;
+    final allowed = verifiedBySite[site];
+    if (allowed == null) continue;
+    final stripped = _withoutWww(host, site);
+    for (final verified in allowed) {
+      // `www.` farkı yalnızca eşitlikte yok sayılır: `www.ornek.com`'u
+      // doğrulatmak `giris.ornek.com`'un sahibi olmak demek değildir.
+      if (stripped == _withoutWww(verified, site) ||
+          host.endsWith('.$verified')) {
+        return LoginMatchKind.verifiedSite;
+      }
+    }
+    best = LoginMatchKind.verifiedRelated;
+  }
+  return best;
+}
 
 LoginMatchKind? _webMatch(
   LoginItem item,
