@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
@@ -21,24 +22,33 @@ import 'package:sodium/sodium_sumo.dart';
 import '../test/support/fake_desktop_api.dart';
 import '../test/support/fake_vault_service.dart';
 
-/// Uçtan uca: gerçek Zen, gerçek eklenti, gerçek köprü ve boru. Zen
-/// `web-ext run` ile **tek kullanımlık bir profille** açılır; kullanıcının
-/// profiline dokunulmaz. Sayfa bu testin sunduğu bir giriş sayfasıdır
-/// (`http://localhost`), kutulara yazılan değeri teste geri bildirir.
+/// Uçtan uca: gerçek tarayıcı (Zen ya da Firefox), gerçek eklenti, gerçek
+/// köprü ve boru. Tarayıcı `web-ext run` ile **tek kullanımlık bir
+/// profille** açılır; kullanıcının profiline dokunulmaz. Sayfa bu testin
+/// sunduğu bir giriş sayfasıdır (`http://localhost`), kutulara yazılan
+/// değeri teste geri bildirir.
 ///
-/// Yalnızca elle: `KEYKEY_ZEN_E2E` Zen'in yolunu verir, araç önceden
-/// kurulur (`npm ci --ignore-scripts`, resources/scripts/eklenti):
-/// `KEYKEY_ZEN_E2E="C:\Program Files\Zen Browser\zen.exe"
+/// Yalnızca elle: `KEYKEY_ZEN_E2E` tarayıcının yolunu verir, araç önceden
+/// kurulur (`npm ci --ignore-scripts`, resources/scripts/eklenti).
+/// `KEYKEY_TEST_INSTANCE=1` ile boru adına `-deneme` eklenir ve kurulu
+/// KeyKey açıkken de çalışır:
+/// `KEYKEY_ZEN_E2E="C:\Program Files\Mozilla Firefox\firefox.exe"
 /// KEYKEY_TEST_INSTANCE=1 flutter test -d windows
 /// integration_test/zen_extension_test.dart`.
 /// Tasarım: resources/docs/tarayici-eklentisi.md, "Denemeler".
 const _key =
     r'HKCU\Software\Mozilla\NativeMessagingHosts\io.github.aaudraa.keykey';
 
-/// Yalnızca web-ext'in açtığı Zen: hata ayıklama sunucusuyla ve %TEMP%
-/// altındaki profille. Kullanıcının kendi Zen'ine dokunmaz.
-const _killTestZen = r'''
-Get-CimInstance Win32_Process -Filter "Name='zen.exe'" |
+final _safeExeName = RegExp(r'^[A-Za-z0-9._-]+\.exe$', caseSensitive: false);
+
+/// Yalnızca web-ext'in açtığı tarayıcı: verilen exe adı, hata ayıklama
+/// sunucusu ve %TEMP% altındaki profille. Kullanıcının kendi Zen/Firefox
+/// oturumuna dokunmaz.
+const _killTestBrowser = r'''
+$exe = $env:KEYKEY_E2E_EXE
+if ([string]::IsNullOrWhiteSpace($exe)) { exit 0 }
+$escaped = $exe.Replace("'", "''")
+Get-CimInstance Win32_Process -Filter "Name='$escaped'" |
   Where-Object { $_.CommandLine -like '*-start-debugger-server*' -and
                  $_.CommandLine -like '*\AppData\Local\Temp\*' } |
   ForEach-Object { taskkill /T /F /PID $_.ProcessId }
@@ -81,19 +91,70 @@ const _page = '''
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
-  final zen = Platform.environment['KEYKEY_ZEN_E2E'];
+  final browserPath = Platform.environment['KEYKEY_ZEN_E2E'];
+  final browserExe = browserPath?.split(RegExp(r'[/\\]')).last.trim();
+  final testInstance = Platform.environment['KEYKEY_TEST_INSTANCE'] == '1';
 
   late SodiumSumo sodium;
-  late HttpServer server;
+  HttpServer? server;
   final reports = StreamController<Map<String, String>>.broadcast();
   // Sayfa kayıt formunu doldurmadan önce bunu bekler (Faz 9).
   final submitNow = Completer<void>();
   Process? webExt;
   String? previous;
   String? previousManifest;
+  var registryCaptured = false;
+  var cleaned = false;
+
+  Future<void> restoreHostRegistration() async {
+    if (!registryCaptured) return;
+    if (previous == null) {
+      await Process.run('reg', ['delete', _key, '/f']);
+    } else {
+      await Process.run('reg', ['add', _key, '/ve', '/d', previous!, '/f']);
+      if (previousManifest != null) {
+        File(previous!).writeAsStringSync(previousManifest!);
+      }
+    }
+  }
+
+  /// Temizlik testin içinde: integration_test sonucu son testten hemen
+  /// sonra bildirir, süren bir tearDownAll yarıda kesilir. Köprü kaydı
+  /// her çıkış yolunda (test düşse ya da başka bir adım hata verse de)
+  /// aynen geri yazılır.
+  Future<void> cleanUp() async {
+    if (cleaned) return;
+    cleaned = true;
+    try {
+      if (webExt != null) {
+        // Yalnızca bu testin açtığı web-ext ve onun tarayıcısı.
+        try {
+          await Process.run('taskkill', ['/T', '/F', '/PID', '${webExt!.pid}']);
+        } on Exception catch (_) {}
+        webExt = null;
+      }
+      // web-ext tarayıcıyı ayrık başlatır; geçici profilli süreç verilen exe
+      // adı, hata ayıklama sunucusu ve %TEMP% altındaki profilden tanınır.
+      if (browserExe != null && _safeExeName.hasMatch(browserExe)) {
+        try {
+          await Process.run(
+            'powershell',
+            ['-NoProfile', '-Command', _killTestBrowser],
+            environment: {'KEYKEY_E2E_EXE': browserExe},
+          );
+        } on Exception catch (_) {}
+      }
+      try {
+        await server?.close(force: true);
+      } on Exception catch (_) {}
+      server = null;
+    } finally {
+      await restoreHostRegistration();
+    }
+  }
 
   setUpAll(() async {
-    if (zen == null) return;
+    if (browserPath == null) return;
     sodium = await SodiumSumoInit.init();
     final query = await Process.run('reg', ['query', _key, '/ve']);
     previous = RegExp(r'REG_SZ\s+(.+)')
@@ -106,6 +167,7 @@ void main() {
     if (manifest != null && manifest.existsSync()) {
       previousManifest = manifest.readAsStringSync();
     }
+    registryCaptured = true;
     server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0)
       ..listen((request) async {
         if (request.uri.path == '/kaydet-bekle') await submitNow.future;
@@ -120,34 +182,17 @@ void main() {
       });
   });
 
-  /// Temizlik testin içinde: integration_test sonucu son testten hemen
-  /// sonra bildirir, süren bir tearDownAll yarıda kesilir.
-  Future<void> cleanUp() async {
-    if (webExt != null) {
-      // Yalnızca bu testin açtığı web-ext ve onun Zen'i.
-      await Process.run('taskkill', ['/T', '/F', '/PID', '${webExt!.pid}']);
-    }
-    // web-ext Zen'i ayrık başlatır; geçici profilli Zen komut satırından
-    // tanınır (hata ayıklama sunucusu ve %TEMP% altındaki profil).
-    await Process.run('powershell', ['-NoProfile', '-Command', _killTestZen]);
-    await server.close(force: true);
-    if (previous == null) {
-      await Process.run('reg', ['delete', _key, '/f']);
-    } else {
-      await Process.run('reg', ['add', _key, '/ve', '/d', previous!, '/f']);
-      if (previousManifest != null) {
-        File(previous!).writeAsStringSync(previousManifest!);
-      }
-    }
-  }
+  tearDownAll(() async {
+    await cleanUp();
+  });
 
   testWidgets(
     'eklenti bağlanır, öneri ister ve kayıt sayfaya dolar',
-    skip: zen == null,
+    skip: browserPath == null,
     (tester) async {
       final service = FakeVaultService(sodium);
       final link = BrowserLink(BrowserApi());
-      final origin = 'http://localhost:${server.port}';
+      final origin = 'http://localhost:${server!.port}';
       final container = ProviderContainer(
         overrides: [
           vaultServiceProvider.overrideWithValue(service),
@@ -191,105 +236,118 @@ void main() {
           .map((m) => jsonDecode(m.$2) as Map<String, Object?>)
           .firstWhere((m) => m['type'] == 'hello');
       await tester.runAsync(() async {
-        // Kurulu KeyKey açıkken boru adı onda: test kopyası boruyu açamaz,
-        // köprü kurulu KeyKey'e bağlanıp reddedilir ve test boşuna bekler.
-        final others = await Process.run('powershell', [
-          '-NoProfile',
-          '-Command',
-          [
-            '(Get-Process keykey -ErrorAction SilentlyContinue |',
-            'Where-Object { \$_.Id -ne $pid }).Count',
-          ].join(' '),
-        ]);
-        expect(
-          '${others.stdout}'.trim(),
-          anyOf('', '0'),
-          reason: 'Başka bir KeyKey açık: bildirim alanından Çık ile kapat.',
-        );
-        // Gerçek uygulama gibi bildirim alanı simgesi açık: simgenin
-        // iletileri köprünün iletileriyle çakışmamalı (1.21.1'e kadar aynı
-        // numaradaydılar ve simge köprünün olaylarını yutuyordu).
-        await DesktopApi().setTrayTexts('Aç', 'Kilitle', 'Çık');
-        // Boru sunucusu ve köprü kaydı.
-        for (var i = 0; i < 50; i++) {
-          if (container.read(browserBridgeProvider).available) break;
-          await Future<void>.delayed(const Duration(milliseconds: 100));
+        try {
+          // KEYKEY_TEST_INSTANCE=1 ise hata ayıklama derlemesi -deneme borusunu
+          // kullanır ve kurulu KeyKey açıkken de çalışır; değilse boru adı
+          // kurulu KeyKey'de kalır.
+          if (!testInstance) {
+            final others = await Process.run('powershell', [
+              '-NoProfile',
+              '-Command',
+              [
+                '(Get-Process keykey -ErrorAction SilentlyContinue |',
+                'Where-Object { \$_.Id -ne $pid }).Count',
+              ].join(' '),
+            ]);
+            expect(
+              '${others.stdout}'.trim(),
+              anyOf('', '0'),
+              reason:
+                  'Başka bir KeyKey açık: bildirim alanından Çık ile kapat '
+                  'ya da KEYKEY_TEST_INSTANCE=1 ile çalıştır.',
+            );
+          }
+          // Gerçek uygulama gibi bildirim alanı simgesi açık: simgenin
+          // iletileri köprünün iletileriyle çakışmamalı (1.21.1'e kadar aynı
+          // numaradaydılar ve simge köprünün olaylarını yutuyordu).
+          await DesktopApi().setTrayTexts('Aç', 'Kilitle', 'Çık');
+          // Boru sunucusu ve köprü kaydı.
+          for (var i = 0; i < 50; i++) {
+            if (container.read(browserBridgeProvider).available) break;
+            await Future<void>.delayed(const Duration(milliseconds: 100));
+          }
+          expect(container.read(browserBridgeProvider).available, isTrue);
+
+          final webExtCmd = File(
+            r'resources\scripts\eklenti\node_modules\.bin\web-ext.cmd',
+          ).absolute.path;
+          webExt = await Process.start(webExtCmd, [
+            'run',
+            '--source-dir',
+            File('extension/manifest.json').absolute.parent.path,
+            '--firefox',
+            browserPath!,
+            '--start-url',
+            '$origin/',
+            '--no-reload',
+            '--no-input',
+          ], runInShell: true);
+          unawaited(webExt!.stdout.drain<void>());
+          unawaited(webExt!.stderr.drain<void>());
+
+          final helloMessage = await hello.timeout(const Duration(minutes: 2));
+          expect(helloMessage['version'], isA<String>());
+          debugPrint(
+            'Tarayıcı eklentisi bağlandı: $browserExe '
+            '(sürüm ${helloMessage['version']})',
+          );
+
+          // Sayfa parola kutusuna odaklanır: liste öneri ister.
+          final (connection, ask) = await suggest.timeout(
+            const Duration(seconds: 30),
+          );
+          expect(ask['origin'], origin);
+          expect(ask['field'], 'password');
+
+          final frame = BrowserFrame.fromMessage(connection, ask)!;
+          final bridge = container.read(browserBridgeProvider.notifier);
+
+          // Köken tutmazsa hiçbir şey yazılmaz.
+          final wrong = BrowserFrame(
+            connection: frame.connection,
+            tabId: frame.tabId,
+            frameId: frame.frameId,
+            origin: WebOrigin.parse('http://localhost:1')!,
+          );
+          final refused = await bridge.fill(
+            wrong,
+            const LoginContent(name: 'x', username: 'kotu', password: 'kotu'),
+            [QuickFillStep.username, QuickFillStep.password],
+          );
+          expect(refused, TypeResult.windowChanged);
+
+          final values = <String, String>{};
+          final both = reports.stream.listen(values.addAll);
+          final result = await bridge.fill(
+            frame,
+            const LoginContent(
+              name: 'Deneme',
+              username: 'furkan@example.com',
+              password: 'deneme-parolasi',
+            ),
+            [QuickFillStep.username, QuickFillStep.password],
+          );
+          expect(result, TypeResult.ok);
+          for (var i = 0; i < 50 && values.length < 2; i++) {
+            await Future<void>.delayed(const Duration(milliseconds: 100));
+          }
+          await both.cancel();
+          expect(values, {'u': 'furkan@example.com', 'p': 'deneme-parolasi'});
+
+          // Faz 9: sayfa kayıt formunu gönderir; eklenti KeyKey'e kaydetmeyi
+          // sorar, KeyKey token verir ve şerit açılır (şeride tıklama gerçek
+          // kullanıcı ister; o adım proje sahibinin denemesinde).
+          final offer = link.messages
+              .map((m) => jsonDecode(m.$2) as Map<String, Object?>)
+              .firstWhere((m) => m['type'] == 'offer');
+          submitNow.complete();
+          final asked = await offer.timeout(const Duration(seconds: 30));
+          expect(asked['origin'], origin);
+          expect(asked['username'], 'yeni@example.com');
+          expect(asked['password'], 'yeni-parola');
+        } finally {
+          await cleanUp();
         }
-        expect(container.read(browserBridgeProvider).available, isTrue);
-
-        final webExtCmd = File(
-          r'resources\scripts\eklenti\node_modules\.bin\web-ext.cmd',
-        ).absolute.path;
-        webExt = await Process.start(webExtCmd, [
-          'run',
-          '--source-dir',
-          File('extension/manifest.json').absolute.parent.path,
-          '--firefox',
-          zen!,
-          '--start-url',
-          '$origin/',
-          '--no-reload',
-          '--no-input',
-        ], runInShell: true);
-        unawaited(webExt!.stdout.drain<void>());
-        unawaited(webExt!.stderr.drain<void>());
-
-        final helloMessage = await hello.timeout(const Duration(minutes: 2));
-        expect(helloMessage['version'], isA<String>());
-
-        // Sayfa parola kutusuna odaklanır: liste öneri ister.
-        final (connection, ask) = await suggest.timeout(
-          const Duration(seconds: 30),
-        );
-        expect(ask['origin'], origin);
-        expect(ask['field'], 'password');
-
-        final frame = BrowserFrame.fromMessage(connection, ask)!;
-        final bridge = container.read(browserBridgeProvider.notifier);
-
-        // Köken tutmazsa hiçbir şey yazılmaz.
-        final wrong = BrowserFrame(
-          connection: frame.connection,
-          tabId: frame.tabId,
-          frameId: frame.frameId,
-          origin: WebOrigin.parse('http://localhost:1')!,
-        );
-        final refused = await bridge.fill(
-          wrong,
-          const LoginContent(name: 'x', username: 'kotu', password: 'kotu'),
-          [QuickFillStep.username, QuickFillStep.password],
-        );
-        expect(refused, TypeResult.windowChanged);
-
-        final values = <String, String>{};
-        final both = reports.stream.listen(values.addAll);
-        final result = await bridge.fill(
-          frame,
-          const LoginContent(
-            name: 'Deneme',
-            username: 'furkan@example.com',
-            password: 'deneme-parolasi',
-          ),
-          [QuickFillStep.username, QuickFillStep.password],
-        );
-        expect(result, TypeResult.ok);
-        for (var i = 0; i < 50 && values.length < 2; i++) {
-          await Future<void>.delayed(const Duration(milliseconds: 100));
-        }
-        await both.cancel();
-        expect(values, {'u': 'furkan@example.com', 'p': 'deneme-parolasi'});
-
-        // Faz 9: sayfa kayıt formunu gönderir; eklenti KeyKey'e kaydetmeyi
-        // sorar, KeyKey token verir ve şerit açılır (şeride tıklama gerçek
-        // kullanıcı ister; o adım proje sahibinin denemesinde).
-        final offer = link.messages
-            .map((m) => jsonDecode(m.$2) as Map<String, Object?>)
-            .firstWhere((m) => m['type'] == 'offer');
-        submitNow.complete();
-        final asked = await offer.timeout(const Duration(seconds: 30));
-        expect(asked['origin'], origin);
-        expect(asked['username'], 'yeni@example.com');
-        expect(asked['password'], 'yeni-parola');
       });
     },
     timeout: const Timeout(Duration(minutes: 5)),

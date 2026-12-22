@@ -2,6 +2,12 @@
 
 KeyKey'deki kullanıcıya görünen değişiklikler. Sürüm numaraları [anlamsal sürümlemeye](https://semver.org/lang/tr/) uyar. Yayımlanmamış değişiklikler "Yayımlanmamış" başlığı altında birikir; yayında başlık sürümün adını alır ([yayın](docs/yayin.md)).
 
+## Yayımlanmamış
+
+### Yeni
+
+- **Tarayıcı eklentisi Firefox'ta da çalışıyor (Windows):** Aynı eklenti (`keykey-zen-<sürüm>.xpi`) artık Zen'in yanında Firefox'ta da çalışıyor: giriş kutularında öneri listesi, tek tıkla doldurma, kilitliyken öneriler, Ctrl+Shift+L ve yeni şifre kaydetme şeridi. Ayarlar'da satırın adı **Tarayıcı eklentisi** oldu; kurulu Zen eklentileri kendini güncellemeye devam eder.
+
 ## 1.24.2
 
 ### Güvenlik

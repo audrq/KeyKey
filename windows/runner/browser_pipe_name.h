@@ -8,8 +8,15 @@
 
 namespace keykey {
 
+// Yalnızca hata ayıklama derlemesinde: KEYKEY_TEST_INSTANCE=1 ise Windows
+// entegrasyon testleri kurulu KeyKey açıkken de çalışır (tek örnek kilidi
+// atlanır ve boru adına -deneme eklenir). Yayın derlemesinde hep false.
+bool TestInstanceAllowed();
+
 // Köprü ile KeyKey arasındaki borunun adı: oturumdaki kullanıcıya özel
-// (\.\pipe\keykey-tarayici-<SID>). Boş dönerse kullanıcı okunamadı.
+// (\\.\pipe\keykey-tarayici-<SID>-<oturum>; hata ayıklama derlemesinde
+// KEYKEY_TEST_INSTANCE=1 ise -deneme ekiyle). Boş dönerse kullanıcı
+// okunamadı.
 std::wstring BrowserPipeName();
 
 // Sürecin program dosyasının tam yolu; okunamazsa boş.
