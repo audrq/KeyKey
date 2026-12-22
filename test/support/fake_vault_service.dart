@@ -918,6 +918,12 @@ class FakeRestoreService implements RestoreService {
   /// Değiştirme sırasında kasaya yazılıyormuş gibi çağrılır.
   void Function()? onReplace;
 
+  /// Verilirse değiştirme bu tamamlanana kadar sürer.
+  Completer<void>? replaceGate;
+
+  /// Verilirse birleştirme bu tamamlanana kadar sürer.
+  Completer<void>? mergeGate;
+
   /// Son değiştirme ve birleştirmede verilen damga zamanı.
   DateTime? replacedStampAt;
   DateTime? mergedStampAt;
@@ -930,6 +936,8 @@ class FakeRestoreService implements RestoreService {
     SyncInfo? syncInfo,
     DateTime? stampAt,
   }) async {
+    await replaceGate?.future;
+    backup.copyKey().dispose();
     replaces++;
     replacedFolder = autoBackupFolder;
     replacedSync = sync;
@@ -950,6 +958,7 @@ class FakeRestoreService implements RestoreService {
     VaultSession session, {
     DateTime? stampAt,
   }) async {
+    await mergeGate?.future;
     if (session.isDisposed) throw const VaultLockedException();
     merges++;
     mergedStampAt = stampAt;

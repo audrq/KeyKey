@@ -145,6 +145,9 @@ final class FakeSyncJoin implements SyncJoin {
 
   /// Katılırken kasaya yazılıyormuş gibi çağrılır.
   void Function()? onJoin;
+
+  /// Verilirse katılma bu tamamlanana kadar sürer.
+  Completer<void>? gate;
   int joins = 0;
   String? secret;
   bool? isRecoveryKey;
@@ -158,6 +161,7 @@ final class FakeSyncJoin implements SyncJoin {
     required bool isRecoveryKey,
     required SyncSettings settings,
   }) async {
+    await gate?.future;
     this.secret = secret;
     this.isRecoveryKey = isRecoveryKey;
     this.settings = settings;
@@ -226,11 +230,17 @@ final class FakeSyncMarks implements SyncMarks {
   DateTime? enabledAt;
   SyncStopped? stopped;
 
+  /// Verilirse açılış anını yazma bu tamamlanana kadar sürer.
+  Completer<void>? writeGate;
+
   @override
   Future<DateTime?> readEnabledAt() async => enabledAt;
 
   @override
-  Future<void> writeEnabledAt(DateTime at) async => enabledAt = at;
+  Future<void> writeEnabledAt(DateTime at) async {
+    await writeGate?.future;
+    enabledAt = at;
+  }
 
   @override
   Future<SyncStopped?> readStopped() async => stopped;

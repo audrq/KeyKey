@@ -20,8 +20,10 @@ import 'package:keykey/features/sync/application/sync_join.dart';
 import 'package:keykey/features/sync/application/sync_merger.dart';
 import 'package:keykey/features/sync/application/sync_service.dart';
 import 'package:keykey/features/sync/data/sync_marks.dart';
+import 'package:keykey/features/sync/presentation/sync_join_screen.dart';
 import 'package:sodium/sodium_sumo.dart';
 
+import '../../core/storage/test_data.dart';
 import '../../support/fake_sync_service.dart';
 import '../../support/fake_vault_service.dart';
 
@@ -445,6 +447,171 @@ void main() {
       expect(find.text('Kasaya katıl'), findsNothing);
       expect(find.text('Bağlan'), findsOneWidget);
       expect(join.joins, 0);
+    });
+
+    testWidgets(
+      'katılma sürerken ekran ağaçtan kalkınca oturum yine sahipleniliyor',
+      (tester) async {
+        final otherHeader = sampleHeader(fill: 2);
+        VaultSession? joinedSession;
+        await toJoin(tester);
+        final service = FakeVaultService(sodium);
+        join
+          ..next = () {
+            final session = service.openRestoredSession(
+              otherHeader,
+              sodium.secureRandom(32),
+            );
+            joinedSession = session;
+            return session;
+          }
+          ..onJoin = () =>
+              settings.settings = AppSettings.defaults.withSync(enabled);
+        await tester.tap(find.text('Kat'));
+        await tester.pumpAndSettle();
+
+        final container = ProviderScope.containerOf(
+          tester.element(find.byType(SyncJoinScreen)),
+        );
+        final oldSession =
+            (container.read(vaultControllerProvider) as VaultOpen).session;
+
+        final gate = join.gate = Completer<void>();
+        await tester.enterText(find.byType(TextField), 'O-Kasanin-Parolasi-1');
+        await tester.pump();
+        await tester.tap(find.widgetWithText(FilledButton, 'Kasaya katıl'));
+        await tester.pump();
+
+        GoRouter.of(tester.element(find.byType(SyncJoinScreen)))
+            .go(AppRoutes.settings);
+        await tester.pumpAndSettle();
+        expect(find.byType(SyncJoinScreen), findsNothing);
+
+        gate.complete();
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull);
+        final status = container.read(vaultControllerProvider);
+        expect(status, isA<VaultOpen>());
+        expect(identical((status as VaultOpen).session, joinedSession), isTrue);
+        expect(status.session.header.vaultId, otherHeader.vaultId);
+        expect(status.session.isDisposed, isFalse);
+        expect(oldSession.isDisposed, isTrue);
+        expect(marks.enabledAt, DateTime.utc(2026, 11, 20, 12, 2));
+      },
+    );
+
+    testWidgets(
+      'katılma sürerken kilitlenince kilit ekranı yeni üst bilgiyi alıyor',
+      (tester) async {
+        final otherHeader = sampleHeader(fill: 2);
+        VaultSession? joinedSession;
+        await toJoin(tester);
+        final service = FakeVaultService(sodium);
+        join.next = () {
+          final session = service.openRestoredSession(
+            otherHeader,
+            sodium.secureRandom(32),
+          );
+          joinedSession = session;
+          return session;
+        };
+        await tester.tap(find.text('Kat'));
+        await tester.pumpAndSettle();
+
+        final container = ProviderScope.containerOf(
+          tester.element(find.byType(SyncJoinScreen)),
+        );
+        final gate = join.gate = Completer<void>();
+        await tester.enterText(find.byType(TextField), 'O-Kasanin-Parolasi-1');
+        await tester.pump();
+        await tester.tap(find.widgetWithText(FilledButton, 'Kasaya katıl'));
+        await tester.pump();
+
+        container.read(vaultControllerProvider.notifier).lock();
+        await tester.pumpAndSettle();
+        expect(find.byType(SyncJoinScreen), findsNothing);
+
+        gate.complete();
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull);
+        final status = container.read(vaultControllerProvider);
+        expect(status, isA<VaultLocked>());
+        expect((status as VaultLocked).header.vaultId, otherHeader.vaultId);
+        expect(joinedSession, isNotNull);
+        expect(joinedSession!.isDisposed, isTrue);
+      },
+    );
+
+    testWidgets(
+      'açılış işareti yazılırken kilitlenince kilit ekranı yeni üst bilgiyi '
+      'alıyor',
+      (tester) async {
+        final otherHeader = sampleHeader(fill: 2);
+        VaultSession? joinedSession;
+        await toJoin(tester);
+        final service = FakeVaultService(sodium);
+        join.next = () {
+          final session = service.openRestoredSession(
+            otherHeader,
+            sodium.secureRandom(32),
+          );
+          joinedSession = session;
+          return session;
+        };
+        await tester.tap(find.text('Kat'));
+        await tester.pumpAndSettle();
+
+        final container = ProviderScope.containerOf(
+          tester.element(find.byType(SyncJoinScreen)),
+        );
+        final writeGate = marks.writeGate = Completer<void>();
+        await tester.enterText(find.byType(TextField), 'O-Kasanin-Parolasi-1');
+        await tester.pump();
+        await tester.tap(find.widgetWithText(FilledButton, 'Kasaya katıl'));
+        await tester.pump();
+
+        container.read(vaultControllerProvider.notifier).lock();
+        await tester.pumpAndSettle();
+        expect(find.byType(SyncJoinScreen), findsNothing);
+
+        writeGate.complete();
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull);
+        final status = container.read(vaultControllerProvider);
+        expect(status, isA<VaultLocked>());
+        expect((status as VaultLocked).header.vaultId, otherHeader.vaultId);
+        expect(joinedSession, isNotNull);
+        expect(joinedSession!.isDisposed, isTrue);
+      },
+    );
+
+    testWidgets('katılma sürerken geri tuşu ekranı kapatmıyor', (tester) async {
+      join.onJoin = () =>
+          settings.settings = AppSettings.defaults.withSync(enabled);
+      await toJoin(tester);
+      await tester.tap(find.text('Kat'));
+      await tester.pumpAndSettle();
+
+      final gate = join.gate = Completer<void>();
+      await tester.enterText(find.byType(TextField), 'O-Kasanin-Parolasi-1');
+      await tester.pump();
+      await tester.tap(find.widgetWithText(FilledButton, 'Kasaya katıl'));
+      await tester.pump();
+
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.byType(SyncJoinScreen), findsOneWidget);
+
+      await tester.tap(find.byIcon(Icons.arrow_back_rounded));
+      await tester.pumpAndSettle();
+      expect(find.byType(SyncJoinScreen), findsOneWidget);
+
+      gate.complete();
+      await tester.pumpAndSettle();
+      expect(find.text('Şimdi eşitle'), findsOneWidget);
     });
   });
 

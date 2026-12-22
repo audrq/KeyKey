@@ -320,6 +320,7 @@ class _OtpEditScreenState extends ConsumerState<OtpEditScreen> {
     final l10n = AppLocalizations.of(context);
     final snack = kkSnackFor(context);
     final controller = ref.read(otpsControllerProvider.notifier);
+    final lastSaved = ref.read(lastSavedProvider.notifier);
     // Aynı QR'ı iki kez okumak sessizce ikinci kopya oluşturmasın.
     final current = ref.read(otpsControllerProvider);
     if (_original == null &&
@@ -344,7 +345,7 @@ class _OtpEditScreenState extends ConsumerState<OtpEditScreen> {
           ? await controller.add(content)
           : await controller.update(original, content);
       _dirty = false;
-      ref.read(lastSavedProvider.notifier).mark(savedOtpKey(otpIdHex(saved)));
+      lastSaved.mark(savedOtpKey(otpIdHex(saved)));
       if (mounted) setState(() => _done = true);
     } on VaultLockedException {
       // Kasa kilitlendi, yönlendirme kilit ekranına gidiyor.

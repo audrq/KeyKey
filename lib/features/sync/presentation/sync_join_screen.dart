@@ -52,9 +52,21 @@ class _SyncJoinScreenState extends ConsumerState<SyncJoinScreen> {
     if (_busy || _secret.text.isEmpty) return;
     final l10n = AppLocalizations.of(context);
     final snack = kkSnackFor(context);
-    final controller = ref.read(vaultControllerProvider.notifier);
-    final vault = ref.read(vaultControllerProvider);
+    final container = ProviderScope.containerOf(context, listen: false);
+    final controller = container.read(vaultControllerProvider.notifier);
+    final vault = container.read(vaultControllerProvider);
     if (vault is! VaultOpen) return;
+    final secret = _secret.text;
+    final isRecoveryKey = _useRecoveryKey;
+    final file = widget.file;
+    final sync = widget.sync;
+    final syncService = container.read(syncServiceProvider);
+    final syncJoin = container.read(syncJoinProvider);
+    final syncMarks = container.read(syncMarksProvider);
+    final syncClock = container.read(syncClockProvider);
+    final windowsHello = container
+        .read(platformCapabilitiesProvider)
+        .windowsHello;
     setState(() {
       _busy = true;
       _error = null;
@@ -62,57 +74,61 @@ class _SyncJoinScreenState extends ConsumerState<SyncJoinScreen> {
     // Bu cihazı ya da bütün cihazları durduran eski notlar önce silinir;
     // silinemezse katılınmaz. Tasarım: resources/docs/senkron-durdurma.md.
     try {
-      await ref.read(syncServiceProvider).clearStopNotes(widget.sync);
+      await syncService.clearStopNotes(sync);
     } on SyncTransportException catch (error) {
       _fail(
-        syncFailureText(
-          l10n,
-          error.kind,
-          drive: widget.sync is DriveSyncSettings,
-        ),
+        syncFailureText(l10n, error.kind, drive: sync is DriveSyncSettings),
       );
       if (mounted) setState(() => _busy = false);
       return;
     }
+    if (container.read(vaultControllerProvider) is! VaultOpen) {
+      if (mounted) setState(() => _busy = false);
+      return;
+    }
     try {
-      final session = await ref
-          .read(syncJoinProvider)
-          .join(
-            current: vault.session,
-            remote: widget.file,
-            secret: _secret.text,
-            isRecoveryKey: _useRecoveryKey,
-            settings: widget.sync,
-          );
-      _secret.clear();
-      if (ref.read(vaultControllerProvider) is! VaultOpen) {
-        // Katılırken kilitlendi: kasa artık o kasanın parolasıyla açılır.
-        final header = session.header;
-        session.dispose();
-        controller.lockReplaced(header);
-        return;
-      }
-      // İlk eşitlemeden önce: bundan eski notlar bu cihazı durdurmaz.
-      // Yazılamazsa notlar yine geçerli sayılır (1.17 öncesi gibi).
-      try {
-        await ref
-            .read(syncMarksProvider)(session)
-            .writeEnabledAt(ref.read(syncClockProvider)());
-      } on Exception {
-        // Katılma yine tamam.
-      }
-      controller.replaceSession(session);
-      final words = BiometricWords(
-        l10n,
-        hello: ref.read(platformCapabilitiesProvider).windowsHello,
+      final session = await syncJoin.join(
+        current: vault.session,
+        remote: file,
+        secret: secret,
+        isRecoveryKey: isRecoveryKey,
+        settings: sync,
       );
+      if (mounted) _secret.clear();
+      var adopted = false;
+      try {
+        final header = session.header;
+        if (container.read(vaultControllerProvider) is! VaultOpen) {
+          // Katılırken kilitlendi: kasa artık o kasanın parolasıyla açılır.
+          controller.lockReplaced(header);
+          return;
+        }
+        // İlk eşitlemeden önce: bundan eski notlar bu cihazı durdurmaz.
+        // Yazılamazsa notlar yine geçerli sayılır (1.17 öncesi gibi).
+        try {
+          await syncMarks(session).writeEnabledAt(syncClock());
+        } on Exception {
+          // Katılma yine tamam.
+        }
+        if (container.read(vaultControllerProvider) is! VaultOpen) {
+          // İşaret yazılırken kilitlendi: kasa artık o kasanın parolasıyla
+          // açılır.
+          controller.lockReplaced(header);
+          return;
+        }
+        controller.replaceSession(session);
+        adopted = true;
+      } finally {
+        if (!adopted) session.dispose();
+      }
+      final words = BiometricWords(l10n, hello: windowsHello);
       snack('${l10n.syncJoinDone} ${words.reenable}');
       if (mounted) context.go(AppRoutes.sync);
     } on InvalidRecoveryKeyException {
       _fail(l10n.recoveryKeyInvalid);
     } on WrongSecretException {
       _fail(
-        _useRecoveryKey
+        isRecoveryKey
             ? l10n.syncJoinWrongRecoveryKey
             : l10n.syncJoinWrongPassword,
       );
@@ -134,68 +150,71 @@ class _SyncJoinScreenState extends ConsumerState<SyncJoinScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    return KkScaffold(
-      appBar: kkAppBar(context, title: l10n.syncJoinTitle),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(l10n.syncJoinIntro),
-              const SizedBox(height: 16),
-              if (_useRecoveryKey)
-                SecretField(
-                  key: const ValueKey('recovery'),
-                  controller: _secret,
-                  label: l10n.recoveryKeyLabel,
-                  obscure: false,
-                  autofocus: true,
-                  enabled: !_busy,
-                  errorText: _error,
-                  helperText: l10n.recoveryKeyProgress(
-                    RecoveryKeyText.symbolsOf(_secret.text).length,
-                    RecoveryKeyText.textLength,
+    return PopScope(
+      canPop: !_busy,
+      child: KkScaffold(
+        appBar: kkAppBar(context, title: l10n.syncJoinTitle),
+        body: SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(l10n.syncJoinIntro),
+                const SizedBox(height: 16),
+                if (_useRecoveryKey)
+                  SecretField(
+                    key: const ValueKey('recovery'),
+                    controller: _secret,
+                    label: l10n.recoveryKeyLabel,
+                    obscure: false,
+                    autofocus: true,
+                    enabled: !_busy,
+                    errorText: _error,
+                    helperText: l10n.recoveryKeyProgress(
+                      RecoveryKeyText.symbolsOf(_secret.text).length,
+                      RecoveryKeyText.textLength,
+                    ),
+                    inputFormatters: [RecoveryKeyFormatter()],
+                    style: const TextStyle(fontFamily: 'monospace'),
+                    maxLines: 3,
+                    onChanged: (_) => setState(() {}),
+                    onSubmitted: (_) => unawaited(_join()),
+                  )
+                else
+                  SecretField(
+                    key: const ValueKey('password'),
+                    controller: _secret,
+                    label: l10n.lockPasswordLabel,
+                    autofocus: true,
+                    enabled: !_busy,
+                    errorText: _error,
+                    onChanged: (_) => setState(() {}),
+                    onSubmitted: (_) => unawaited(_join()),
                   ),
-                  inputFormatters: [RecoveryKeyFormatter()],
-                  style: const TextStyle(fontFamily: 'monospace'),
-                  maxLines: 3,
-                  onChanged: (_) => setState(() {}),
-                  onSubmitted: (_) => unawaited(_join()),
-                )
-              else
-                SecretField(
-                  key: const ValueKey('password'),
-                  controller: _secret,
-                  label: l10n.lockPasswordLabel,
-                  autofocus: true,
-                  enabled: !_busy,
-                  errorText: _error,
-                  onChanged: (_) => setState(() {}),
-                  onSubmitted: (_) => unawaited(_join()),
+                const SizedBox(height: 16),
+                FilledButton(
+                  onPressed: _busy || _secret.text.isEmpty
+                      ? null
+                      : () => unawaited(_join()),
+                  child: Text(l10n.syncJoinSubmit),
                 ),
-              const SizedBox(height: 16),
-              FilledButton(
-                onPressed: _busy || _secret.text.isEmpty
-                    ? null
-                    : () => unawaited(_join()),
-                child: Text(l10n.syncJoinSubmit),
-              ),
-              TextButton(
-                onPressed: _busy
-                    ? null
-                    : () => setState(() {
-                        _useRecoveryKey = !_useRecoveryKey;
-                        _secret.clear();
-                        _error = null;
-                      }),
-                child: Text(
-                  _useRecoveryKey
-                      ? l10n.restoreUsePassword
-                      : l10n.restoreUseRecoveryKey,
+                TextButton(
+                  onPressed: _busy
+                      ? null
+                      : () => setState(() {
+                          _useRecoveryKey = !_useRecoveryKey;
+                          _secret.clear();
+                          _error = null;
+                        }),
+                  child: Text(
+                    _useRecoveryKey
+                        ? l10n.restoreUsePassword
+                        : l10n.restoreUseRecoveryKey,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

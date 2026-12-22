@@ -315,13 +315,17 @@ class _SyncSetupFormState extends ConsumerState<SyncSetupForm> {
     final snack = kkSnackFor(context);
     // Ekrandan çıkılsa da kullanılabilsin diye önceden alınır.
     final controller = ref.read(syncControllerProvider.notifier);
+    final service = ref.read(syncServiceProvider);
+    final marksFactory = ref.read(syncMarksProvider);
+    final clock = ref.read(syncClockProvider);
+    final settingsController = ref.read(settingsControllerProvider.notifier);
     final vault = ref.read(vaultControllerProvider);
     if (vault is! VaultOpen) return;
     // Bu cihazı ya da bütün cihazları durduran eski notlar önce silinir;
     // silinemezse açılmaz, yoksa ilk eşitleme hemen yeniden durdururdu.
     // Tasarım: resources/docs/senkron-durdurma.md.
     try {
-      await ref.read(syncServiceProvider).clearStopNotes(settings);
+      await service.clearStopNotes(settings);
     } on SyncTransportException catch (error) {
       if (mounted) {
         setState(
@@ -335,10 +339,10 @@ class _SyncSetupFormState extends ConsumerState<SyncSetupForm> {
       return;
     }
     try {
-      final marks = ref.read(syncMarksProvider)(vault.session);
-      await marks.writeEnabledAt(ref.read(syncClockProvider)());
+      final marks = marksFactory(vault.session);
+      await marks.writeEnabledAt(clock());
       await marks.clearStopped();
-      await ref.read(settingsControllerProvider.notifier).setSync(settings);
+      await settingsController.setSync(settings);
     } on VaultLockedException {
       return;
     }
