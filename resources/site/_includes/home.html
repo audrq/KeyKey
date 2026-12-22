@@ -1,0 +1,547 @@
+{%- assign en = false -%}{%- if page.lang == "en" -%}{%- assign en = true -%}{%- endif -%}
+{%- if en -%}
+  {%- assign id_features = "features" -%}
+  {%- assign id_sync = "sync" -%}
+  {%- assign id_security = "security" -%}
+  {%- assign id_download = "download" -%}
+  {%- assign img_phone_light = "/assets/img/telefon-acik-en.webp" -%}
+  {%- assign img_phone_dark = "/assets/img/telefon-koyu-en.webp" -%}
+  {%- assign img_win_light = "/assets/img/windows-acik-en.webp" -%}
+  {%- assign img_win_dark = "/assets/img/windows-koyu-en.webp" -%}
+  {%- assign alt_phone = "KeyKey's home screen: vault health, recently used items and 2FA codes" -%}
+  {%- assign alt_win = "KeyKey on Windows: menu on the left, the vault in the middle, the selected entry's details on the right" -%}
+  {%- assign h1_text = "Your passwords in one encrypted vault" -%}
+  {%- assign hero_tag = "No account. No server. No ads." -%}
+  {%- assign outro_left = "Your passwords, 2FA codes, cards and notes stay encrypted on your device. No account to create, no KeyKey server, no tracking." -%}
+  {%- assign outro_right = "Only your master password opens the vault." -%}
+  {%- assign cta_dl = "Download" -%}
+  {%- assign cta_src = "Source code" -%}
+  {%- assign cue_scroll = "Scroll to open the vault" -%}
+  {%- assign h2_feat = "Why KeyKey" -%}
+  {%- assign f_2fa_title = "Your 2FA codes too" -%}
+  {%- assign f_2fa_text = "TOTP, HOTP and Steam Guard codes. Move everything over from Google Authenticator, Aegis or 2FAS in one go." -%}
+  {%- assign f_2fa_aria = "Sample 2FA codes, not real accounts" -%}
+  {%- assign f_2fa_sr = "Sample demonstration: 30-second 2FA codes rotate when each countdown ends." -%}
+  {%- assign f_2fa_note = "Sample codes" -%}
+  {%- assign f_2fa_r1 = "Email · furkan@mail.example" -%}
+  {%- assign f_2fa_r2 = "Bank · furkan" -%}
+  {%- assign f_fill_title = "Signing in gets easier" -%}
+  {%- assign f_fill_text = "Fills your passwords in apps and browsers, your card in payment forms, and signs you in with passkeys." -%}
+  {%- assign f_fill_aria = "Sample autofill demonstration" -%}
+  {%- assign f_fill_site = "mail.example" -%}
+  {%- assign f_fill_user_lbl = "Username" -%}
+  {%- assign f_fill_user_val = "furkan@mail.example" -%}
+  {%- assign f_fill_pass_lbl = "Password" -%}
+  {%- assign f_fill_chip_sub = "Fill with KeyKey" -%}
+  {%- assign f_fill_done = "Filled" -%}
+  {%- assign f_fill_replay = "Replay" -%}
+  {%- assign f_gen_title = "Generate strong passwords" -%}
+  {%- assign f_gen_text = "Create strong, unique passwords right inside your vault so you never have to reuse one." -%}
+  {%- assign f_gen_btn = "Generate another" -%}
+  {%- assign f_gen_note = "Sample only, generated locally in your browser and sent nowhere." -%}
+  {%- assign f_fake_title = "Fake app warning" -%}
+  {%- assign f_fake_text = "Warns you before filling if a fake app asks for your password." -%}
+  {%- assign f_fake_head = "Unverified app" -%}
+  {%- assign f_fake_pkg = "com.example.fake" -%}
+  {%- assign f_fake_site = "mail.example" -%}
+  {%- assign f_fake_msg = "This app does not match the website." -%}
+  {%- assign f_health_title = "Know your passwords" -%}
+  {%- assign f_health_text = "Find weak and reused passwords in the report, and check whether they appear in known breaches." -%}
+  {%- assign f_health_card = "Vault health is good" -%}
+  {%- assign f_health_sub = "No issues" -%}
+  {%- assign f_port_title = "Easy in, easy out" -%}
+  {%- assign f_port_text = "Import from Bitwarden, KeePass, Chrome and Firefox; export and leave whenever you like." -%}
+  {%- assign f_port_g1 = "Passwords" -%}
+  {%- assign f_port_g2 = "2FA codes" -%}
+  {%- assign h2_sync = "On your computer too" -%}
+  {%- assign sync_text = "Open the same vault on your computer with the Windows version. The vault stays on your device; if you want to sync, you pick your own Google Drive or your own server, and the file travels there encrypted too. Windows Hello unlocks it, and copied passwords stay out of clipboard history." -%}
+  {%- assign sync_packet = "Encrypted vault" -%}
+  {%- assign sync_arrived = "Synced" -%}
+  {%- assign h2_sec = "Security" -%}
+  {%- assign sec_see_title = "What can KeyKey see?" -%}
+  {%- assign sec_k1 = "Account or email" -%}
+  {%- assign sec_v1 = "None. Install, set your master password, done." -%}
+  {%- assign sec_k2 = "Passwords, cards and 2FA codes" -%}
+  {%- assign sec_v2 = "Nothing. They stay encrypted on your device only." -%}
+  {%- assign sec_k3 = "Sync file" -%}
+  {%- assign sec_v3 = "Nothing. It travels encrypted to your Google Drive or your own server." -%}
+  {%- assign sec_k4 = "Analytics, ads and tracking" -%}
+  {%- assign sec_v4 = "None. KeyKey collects no data." -%}
+  {%- assign sec_cry_title = "Encryption" -%}
+  {%- assign sec_c1_sub = "Vault and entry encryption" -%}
+  {%- assign sec_c2_sub = "Master password key derivation (libsodium)" -%}
+  {%- assign h2_dl = "Download" -%}
+  {%- assign dl_lead = "Free and open source (GPL-3.0). No account, no sign-up." -%}
+  {%- assign dl_ms_href = "https://apps.microsoft.com/detail/9N6RL9152D21?hl=en-US" -%}
+  {%- assign dl_ms_sub = "Microsoft Store" -%}
+  {%- assign dl_exe_sub = "Installer (.exe)" -%}
+  {%- assign dl_play_sub = "Coming soon" -%}
+  {%- assign dl_ext_sub = "Browser extension" -%}
+  {%- assign dl_ext_note = "Click the .xpi file on the release page in Zen or Firefox, then choose Add. The extension works with KeyKey installed from the installer, not from the Microsoft Store." -%}
+  {%- assign dl_note = 'The installer is unsigned: if Windows warns you, choose "More info", then "Run anyway". To update, download the new installer and run it; your vault stays in place.' -%}
+{%- else -%}
+  {%- assign id_features = "ozellikler" -%}
+  {%- assign id_sync = "esitleme" -%}
+  {%- assign id_security = "guvenlik" -%}
+  {%- assign id_download = "indir" -%}
+  {%- assign img_phone_light = "/assets/img/telefon-acik-tr.webp" -%}
+  {%- assign img_phone_dark = "/assets/img/telefon-koyu-tr.webp" -%}
+  {%- assign img_win_light = "/assets/img/windows-acik-tr.webp" -%}
+  {%- assign img_win_dark = "/assets/img/windows-koyu-tr.webp" -%}
+  {%- assign alt_phone = "KeyKey'in ana sayfası: kasa sağlığı, son kullanılanlar ve 2FA kodları" -%}
+  {%- assign alt_win = "Windows'ta KeyKey: solda menü, ortada kasa, sağda seçilen kaydın ayrıntısı" -%}
+  {%- assign h1_text = "Parolaların tek bir şifreli kasada" -%}
+  {%- assign hero_tag = "Hesap yok. Sunucu yok. Reklam yok." -%}
+  {%- assign outro_left = "Parolaların, 2FA kodların, kartların ve notların cihazında şifreli durur. Hesap açmazsın, KeyKey'in bir sunucusu yok, takip yok." -%}
+  {%- assign outro_right = "Kasayı yalnızca senin ana parolan açar." -%}
+  {%- assign cta_dl = "İndir" -%}
+  {%- assign cta_src = "Kaynak kod" -%}
+  {%- assign cue_scroll = "Kasayı açmak için kaydır" -%}
+  {%- assign h2_feat = "Neden KeyKey" -%}
+  {%- assign f_2fa_title = "2FA kodların da burada" -%}
+  {%- assign f_2fa_text = "TOTP, HOTP ve Steam Guard kodları. Google Authenticator, Aegis ve 2FAS'tan tek seferde taşı." -%}
+  {%- assign f_2fa_aria = "Örnek 2FA kodları, gerçek hesap değildir" -%}
+  {%- assign f_2fa_sr = "Örnek gösterim: 30 saniyelik 2FA kodları süre bitince yenilenir." -%}
+  {%- assign f_2fa_note = "Örnek kodlar" -%}
+  {%- assign f_2fa_r1 = "E-posta · furkan@posta.example" -%}
+  {%- assign f_2fa_r2 = "Banka · furkan" -%}
+  {%- assign f_fill_title = "Giriş kolaylaşır" -%}
+  {%- assign f_fill_text = "Uygulamalarda ve tarayıcıda parolanı doldurur, kartını ödeme formuna yazar, passkey ile giriş yapar." -%}
+  {%- assign f_fill_aria = "Örnek otomatik doldurma gösterimi" -%}
+  {%- assign f_fill_site = "posta.example" -%}
+  {%- assign f_fill_user_lbl = "Kullanıcı adı" -%}
+  {%- assign f_fill_user_val = "furkan@posta.example" -%}
+  {%- assign f_fill_pass_lbl = "Parola" -%}
+  {%- assign f_fill_chip_sub = "KeyKey ile doldur" -%}
+  {%- assign f_fill_done = "Dolduruldu" -%}
+  {%- assign f_fill_replay = "Tekrar oynat" -%}
+  {%- assign f_gen_title = "Güçlü parolalar üret" -%}
+  {%- assign f_gen_text = "Her hesap için güçlü ve rastgele parolalar oluştur; aynı parolayı tekrar kullanma." -%}
+  {%- assign f_gen_btn = "Yeni üret" -%}
+  {%- assign f_gen_note = "Örnek, tarayıcında üretilir ve hiçbir yere gönderilmez." -%}
+  {%- assign f_fake_title = "Sahte uygulama uyarısı" -%}
+  {%- assign f_fake_text = "Sahte bir uygulama parolanı isterse doldurmadan önce uyarır." -%}
+  {%- assign f_fake_head = "Doğrulanamayan uygulama" -%}
+  {%- assign f_fake_pkg = "com.ornek.sahte" -%}
+  {%- assign f_fake_site = "posta.example" -%}
+  {%- assign f_fake_msg = "Bu uygulama bu siteyle eşleşmiyor." -%}
+  {%- assign f_health_title = "Parolalarını tanı" -%}
+  {%- assign f_health_text = "Zayıf ve tekrar eden parolaları raporda bul, bilinen sızıntılarda geçip geçmediğine bak." -%}
+  {%- assign f_health_card = "Kasa sağlığı iyi" -%}
+  {%- assign f_health_sub = "Sorun yok" -%}
+  {%- assign f_port_title = "Kolay giriş, kolay çıkış" -%}
+  {%- assign f_port_text = "Bitwarden, KeePass, Chrome ve Firefox'tan içe aktar; istediğin zaman dışa aktarıp ayrıl." -%}
+  {%- assign f_port_g1 = "Parolalar" -%}
+  {%- assign f_port_g2 = "2FA kodları" -%}
+  {%- assign h2_sync = "Bilgisayarında da" -%}
+  {%- assign sync_text = "Windows sürümüyle aynı kasayı bilgisayarda aç. Kasa cihazında durur; eşitlemek istersen kendi Google Drive'ını ya da kendi sunucunu seçersin ve dosya oraya da şifreli gider. Windows Hello ile açılır, kopyaladığın parola pano geçmişine girmez." -%}
+  {%- assign sync_packet = "Şifreli kasa" -%}
+  {%- assign sync_arrived = "Eşitlendi" -%}
+  {%- assign h2_sec = "Güvenlik" -%}
+  {%- assign sec_see_title = "KeyKey neyi görebilir?" -%}
+  {%- assign sec_k1 = "Hesap veya e-posta" -%}
+  {%- assign sec_v1 = "Yok. İndir, ana parolanı belirle, kullanmaya başla." -%}
+  {%- assign sec_k2 = "Parolaların, kartların, 2FA kodların" -%}
+  {%- assign sec_v2 = "Hiçbirini. Yalnızca senin cihazında şifreli durur." -%}
+  {%- assign sec_k3 = "Eşitleme dosyası" -%}
+  {%- assign sec_v3 = "Göremez. Kendi Google Drive'ına ya da sunucuna şifreli gider." -%}
+  {%- assign sec_k4 = "Reklam, takip, kullanım bilgisi" -%}
+  {%- assign sec_v4 = "Yok. KeyKey hiçbir veri toplamaz." -%}
+  {%- assign sec_cry_title = "Şifreleme" -%}
+  {%- assign sec_c1_sub = "Kasa ve kayıt şifreleme" -%}
+  {%- assign sec_c2_sub = "Ana parola güçlendirme (libsodium)" -%}
+  {%- assign h2_dl = "İndir" -%}
+  {%- assign dl_lead = "Ücretsiz ve açık kaynak (GPL-3.0). Hesap açmadan, hemen başla." -%}
+  {%- assign dl_ms_href = "https://apps.microsoft.com/detail/9N6RL9152D21?hl=tr-TR&amp;gl=TR" -%}
+  {%- assign dl_ms_sub = "Microsoft Store" -%}
+  {%- assign dl_exe_sub = "Kurulum dosyası (.exe)" -%}
+  {%- assign dl_play_sub = "Yakında" -%}
+  {%- assign dl_ext_sub = "Tarayıcı eklentisi" -%}
+  {%- assign dl_ext_note = "Açılan sayfadaki .xpi dosyasına Zen ya da Firefox'ta tıkla, sonra Ekle'ye bas. Eklenti, Microsoft Store'dan değil kurulum dosyasıyla kurulan KeyKey ile çalışır." -%}
+  {%- assign dl_note = 'Kurulum dosyası imzasız: Windows uyarırsa "Ek bilgi"ye, sonra "Yine de çalıştır"a bas. Yeni sürümü kurmak için yeni dosyayı indirip çalıştırman yeter, kasan yerinde kalır.' -%}
+{%- endif -%}
+
+<!-- 1. Ortalı açılış ve büyük kasa kadranı sahnesi -->
+<section class="vault-stage" data-vault-stage>
+  <div class="vault-sticky">
+    <div class="vault-glow" data-vault-glow aria-hidden="true"></div>
+
+    <!-- Açılış başlığı ve düğmeler (kaydırınca yukarı kayıp solar) -->
+    <div class="hero-intro" data-hero-intro>
+      <h1>{{ h1_text }}</h1>
+      <p class="hero-tagline">{{ hero_tag }}</p>
+      <div class="hero-actions">
+        <a class="btn-pill btn-ink" href="#{{ id_download }}">{{ cta_dl }}</a>
+        <a class="btn-pill btn-soft" href="https://github.com/audrq/KeyKey">{{ cta_src }}</a>
+      </div>
+      <div class="stage-cue" data-stage-cue aria-hidden="true">
+        <div class="stage-dots">
+          <span class="stage-dot" data-step-dot="1"></span>
+          <span class="stage-dot" data-step-dot="2"></span>
+          <span class="stage-dot" data-step-dot="3"></span>
+        </div>
+        <span>{{ cue_scroll }}</span>
+      </div>
+    </div>
+
+    <!-- Kasa açıldıktan sonraki sakin son hal: ortada telefon, iki yanında kısa metin -->
+    <div class="vault-showcase wrap">
+      <p class="vault-caption vault-caption--left" data-vault-cap-left>{{ outro_left }}</p>
+
+      <div class="vault-phone" data-vault-phone>
+        <div class="phone-frame">
+          <picture>
+            <source media="(prefers-color-scheme: dark)" srcset="{{ img_phone_dark | relative_url }}">
+            <img src="{{ img_phone_light | relative_url }}" alt="{{ alt_phone }}" width="720" height="1600" fetchpriority="high" decoding="async">
+          </picture>
+        </div>
+      </div>
+
+      <p class="vault-caption vault-caption--right" data-vault-cap-right>{{ outro_right }}</p>
+    </div>
+
+    {% include dial.html %}
+  </div>
+</section>
+
+<!-- 2. Özellikler -->
+<section class="sec wrap" id="{{ id_features }}">
+  <h2 class="sec-title" data-scroll-in="up">{{ h2_feat }}</h2>
+
+  <div class="bento">
+    <!-- 2FA canlı kodlar (5 sütun) -->
+    <article class="tile tile-2fa" data-scroll-in="left">
+      <div class="tile-head">
+        <h3>{{ f_2fa_title }}</h3>
+        <p>{{ f_2fa_text }}</p>
+      </div>
+      <div class="demo-2fa" role="group" aria-label="{{ f_2fa_aria }}" data-demo-2fa>
+        <p class="sr-only">{{ f_2fa_sr }}</p>
+        <div class="totp-list" aria-hidden="true">
+          <div class="totp-row">
+            <span class="rec-av rec-av--peach">E</span>
+            <div class="totp-meta">
+              <span class="totp-name">{{ f_2fa_r1 }}</span>
+              <span class="totp-code tnum" data-totp-code="0">880 994</span>
+            </div>
+            <div class="totp-ring-wrap">
+              <svg class="totp-ring" viewBox="0 0 40 40" width="38" height="38">
+                <circle class="totp-track" cx="20" cy="20" r="16"/>
+                <circle class="totp-arc" data-totp-arc cx="20" cy="20" r="16" stroke-dasharray="100.53" stroke-dashoffset="33.5"/>
+              </svg>
+              <span class="totp-sec tnum" data-totp-sec>20</span>
+            </div>
+          </div>
+          <div class="totp-row">
+            <span class="rec-av rec-av--purple">B</span>
+            <div class="totp-meta">
+              <span class="totp-name">{{ f_2fa_r2 }}</span>
+              <span class="totp-code tnum" data-totp-code="1">176 925</span>
+            </div>
+            <div class="totp-ring-wrap">
+              <svg class="totp-ring" viewBox="0 0 40 40" width="38" height="38">
+                <circle class="totp-track" cx="20" cy="20" r="16"/>
+                <circle class="totp-arc" data-totp-arc cx="20" cy="20" r="16" stroke-dasharray="100.53" stroke-dashoffset="33.5"/>
+              </svg>
+              <span class="totp-sec tnum" data-totp-sec>20</span>
+            </div>
+          </div>
+        </div>
+        <span class="demo-caption">{{ f_2fa_note }}</span>
+      </div>
+    </article>
+
+    <!-- Otomatik doldurma (7 sütun) -->
+    <article class="tile tile-fill" data-scroll-in="right">
+      <div class="tile-head">
+        <h3>{{ f_fill_title }}</h3>
+        <p>{{ f_fill_text }}</p>
+      </div>
+      <div class="demo-fill is-filled" data-demo-fill data-user="{{ f_fill_user_val }}" role="group" aria-label="{{ f_fill_aria }}">
+        <div class="fill-bar">
+          <svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="4" y="9" width="12" height="8" rx="2"/>
+            <path d="M7 9V6.5a3 3 0 0 1 6 0V9"/>
+          </svg>
+          <span>{{ f_fill_site }}</span>
+          <span class="fill-status" data-fill-status aria-hidden="true">{{ f_fill_done }}</span>
+        </div>
+
+        <div class="fill-fields" aria-hidden="true">
+          <div class="fill-field">
+            <span class="fill-lbl">{{ f_fill_user_lbl }}</span>
+            <span class="fill-val" data-fill-user>{{ f_fill_user_val }}</span>
+          </div>
+          <div class="fill-field">
+            <span class="fill-lbl">{{ f_fill_pass_lbl }}</span>
+            <span class="fill-val fill-dots" data-fill-pass>••••••••••••</span>
+          </div>
+        </div>
+
+        <div class="fill-footer">
+          <div class="fill-chip" data-fill-chip aria-hidden="true">
+            <svg class="fill-chip-k" viewBox="0 0 100 100" width="16" height="16">
+              <path d="M24 14h16v30l28-30h20L57 47l33 39H69L46 58l-6 6v22H24z" transform="translate(50 50) scale(1.25) translate(-57 -50)"/>
+            </svg>
+            <span class="fill-chip-txt"><strong>{{ f_fill_user_val }}</strong> · {{ f_fill_chip_sub }}</span>
+          </div>
+          <button type="button" class="demo-replay" data-fill-replay>
+            <svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M4.5 10a5.5 5.5 0 1 1 1.6 3.9"/>
+              <path d="M4.5 14.5v-4.5h4.5"/>
+            </svg>
+            <span>{{ f_fill_replay }}</span>
+          </button>
+        </div>
+      </div>
+    </article>
+
+    <!-- Parola üretici (7 sütun) -->
+    <article class="tile tile-gen" data-scroll-in="left">
+      <div class="tile-head">
+        <h3>{{ f_gen_title }}</h3>
+        <p>{{ f_gen_text }}</p>
+      </div>
+      <div class="demo-gen" data-demo-gen>
+        <div class="gen-box">
+          <code class="gen-out tnum" data-gen-out>K7#mP9!vR2xQ4&amp;nL</code>
+          <button type="button" class="btn-pill btn-ink btn-sm" data-gen-btn>
+            <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M16 10a6 6 0 1 1-1.7-4.2"/>
+              <path d="M16 4v4h-4"/>
+            </svg>
+            <span>{{ f_gen_btn }}</span>
+          </button>
+        </div>
+        <p class="demo-caption">{{ f_gen_note }}</p>
+      </div>
+    </article>
+
+    <!-- Sahte uygulama uyarısı (5 sütun) -->
+    <article class="tile tile-fake" data-scroll-in="right">
+      <div class="tile-head">
+        <h3>{{ f_fake_title }}</h3>
+        <p>{{ f_fake_text }}</p>
+      </div>
+      <div class="demo-fake" aria-hidden="true">
+        <div class="fake-top">
+          <span class="fake-ico">
+            <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 3l8 3.5v5.5c0 4.8-3.4 8.2-8 9.5-4.6-1.3-8-4.7-8-9.5V6.5L12 3z"/>
+              <path d="M12 8.5v4.5M12 16h.01"/>
+            </svg>
+          </span>
+          <strong>{{ f_fake_head }}</strong>
+        </div>
+        <div class="fake-pair">
+          <span class="fake-pkg">{{ f_fake_pkg }}</span>
+          <span class="fake-sep">
+            <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <path d="M3 6h10M3 10h10M11 3L5 13"/>
+            </svg>
+          </span>
+          <span class="fake-site">{{ f_fake_site }}</span>
+        </div>
+        <p class="fake-msg">{{ f_fake_msg }}</p>
+      </div>
+    </article>
+
+    <!-- Kasa sağlığı (5 sütun) -->
+    <article class="tile tile-health" data-scroll-in="up">
+      <div class="tile-head">
+        <h3>{{ f_health_title }}</h3>
+        <p>{{ f_health_text }}</p>
+      </div>
+      <div class="demo-health" data-demo-health>
+        <div class="health-row">
+          <span class="health-ico" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 3l7.5 3.2v5.3c0 4.6-3.2 8-7.5 9.2-4.3-1.2-7.5-4.6-7.5-9.2V6.2L12 3z"/>
+              <path d="M9 12l2.2 2.2L15.5 10"/>
+            </svg>
+          </span>
+          <div class="health-meta">
+            <strong>{{ f_health_card }}</strong>
+            <span>{{ f_health_sub }}</span>
+          </div>
+          <span class="health-score tnum" data-health-score>100</span>
+        </div>
+        <div class="health-track" aria-hidden="true">
+          <div class="health-bar" data-health-bar></div>
+        </div>
+      </div>
+    </article>
+
+    <!-- İçe ve dışa aktarma (7 sütun) -->
+    <article class="tile tile-port" data-scroll-in="right">
+      <div class="tile-head">
+        <h3>{{ f_port_title }}</h3>
+        <p>{{ f_port_text }}</p>
+      </div>
+      <div class="port-groups">
+        <div class="port-group">
+          <span class="port-lbl">{{ f_port_g1 }}</span>
+          <ul class="port-list">
+            <li>Bitwarden</li>
+            <li>KeePass</li>
+            <li>Chrome</li>
+            <li>Firefox</li>
+          </ul>
+        </div>
+        <div class="port-group">
+          <span class="port-lbl">{{ f_port_g2 }}</span>
+          <ul class="port-list">
+            <li>Google Authenticator</li>
+            <li>Aegis</li>
+            <li>2FAS</li>
+          </ul>
+        </div>
+      </div>
+    </article>
+  </div>
+</section>
+
+<!-- 3. Telefon ve bilgisayar eşitleme -->
+<section class="sec wrap" id="{{ id_sync }}">
+  <div class="sec-head" data-scroll-in="up">
+    <h2 class="sec-title">{{ h2_sync }}</h2>
+    <p class="sec-lead">{{ sync_text }}</p>
+  </div>
+
+  <div class="sync-stage" data-sync-stage>
+    <div class="sync-device sync-phone" data-sync-phone>
+      <div class="phone-frame phone-frame--sm">
+        <picture>
+          <source media="(prefers-color-scheme: dark)" srcset="{{ img_phone_dark | relative_url }}">
+          <img src="{{ img_phone_light | relative_url }}" alt="{{ alt_phone }}" width="720" height="1600" loading="lazy" decoding="async">
+        </picture>
+      </div>
+    </div>
+
+    <div class="sync-bridge" aria-hidden="true">
+      <div class="sync-track">
+        <div class="sync-fill" data-sync-fill></div>
+      </div>
+      <div class="sync-packet" data-sync-packet>
+        <svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="4" y="9" width="12" height="8" rx="2"/>
+          <path d="M7 9V6.5a3 3 0 0 1 6 0V9"/>
+        </svg>
+        <span>{{ sync_packet }}</span>
+      </div>
+    </div>
+
+    <div class="sync-device sync-desktop" data-sync-desktop>
+      <div class="win-wrap">
+        <div class="win-frame">
+          <picture>
+            <source media="(prefers-color-scheme: dark)" srcset="{{ img_win_dark | relative_url }}">
+            <img src="{{ img_win_light | relative_url }}" alt="{{ alt_win }}" width="1600" height="900" loading="lazy" decoding="async">
+          </picture>
+        </div>
+        <div class="win-ping" aria-hidden="true"></div>
+        <div class="win-badge" aria-hidden="true">
+          <svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4.5 10.5l3.5 3.5L15.5 6.5"/>
+          </svg>
+          <span>{{ sync_arrived }}</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 4. Güvenlik -->
+<section class="sec wrap" id="{{ id_security }}">
+  <h2 class="sec-title" data-scroll-in="up">{{ h2_sec }}</h2>
+
+  <div class="sec-grid">
+    <div class="sec-card" data-scroll-in="left">
+      <h3>{{ sec_see_title }}</h3>
+      <dl class="see-list">
+        <div class="see-row">
+          <dt>{{ sec_k1 }}</dt>
+          <dd>{{ sec_v1 }}</dd>
+        </div>
+        <div class="see-row">
+          <dt>{{ sec_k2 }}</dt>
+          <dd>{{ sec_v2 }}</dd>
+        </div>
+        <div class="see-row">
+          <dt>{{ sec_k3 }}</dt>
+          <dd>{{ sec_v3 }}</dd>
+        </div>
+        <div class="see-row">
+          <dt>{{ sec_k4 }}</dt>
+          <dd>{{ sec_v4 }}</dd>
+        </div>
+      </dl>
+    </div>
+
+    <div class="sec-card sec-crypto" data-scroll-in="right">
+      <h3>{{ sec_cry_title }}</h3>
+      <div class="crypto-specs">
+        <div class="crypto-item">
+          <strong class="tnum">XChaCha20-Poly1305</strong>
+          <span>{{ sec_c1_sub }}</span>
+        </div>
+        <div class="crypto-item">
+          <strong class="tnum">Argon2id</strong>
+          <span>{{ sec_c2_sub }}</span>
+        </div>
+      </div>
+      {%- if en %}
+      <p class="sec-honest">KeyKey collects no data; details in the <a href="{{ '/privacy/' | relative_url }}">privacy policy</a>. The source code is open for anyone to read. The project audited itself, but it has not had an independent security audit, so we recommend backing up your encrypted vault regularly.</p>
+      {%- else %}
+      <p class="sec-honest">KeyKey hiçbir veri toplamaz; ayrıntılar <a href="{{ '/gizlilik/' | relative_url }}">gizlilik bildiriminde</a>. Kaynak kod açık, herkes inceleyebilir. Proje kendi güvenlik denetiminden geçti, ama bağımsız bir denetimden geçmedi; kasanın şifreli yedeğini düzenli almanı öneririz.</p>
+      {%- endif %}
+    </div>
+  </div>
+</section>
+
+<!-- 5. İndir ve kapanış kadranı -->
+<section class="sec wrap" id="{{ id_download }}">
+  <div class="dl-card" data-close-stage data-scroll-in="up">
+    <div class="dl-content">
+      <h2>{{ h2_dl }}</h2>
+      <p class="dl-lead">{{ dl_lead }}</p>
+
+      <div class="dl-actions">
+        <a class="dl-btn dl-btn--primary" href="{{ dl_ms_href }}">
+          <span class="dl-plat">Windows</span>
+          <span class="dl-sub">{{ dl_ms_sub }}</span>
+        </a>
+        <a class="dl-btn dl-btn--secondary" href="https://github.com/audrq/KeyKey/releases/latest">
+          <span class="dl-plat">Windows</span>
+          <span class="dl-sub">{{ dl_exe_sub }}</span>
+        </a>
+        <a class="dl-btn dl-btn--secondary" href="https://github.com/audrq/KeyKey/releases/latest">
+          <span class="dl-plat">Zen, Firefox</span>
+          <span class="dl-sub">{{ dl_ext_sub }}</span>
+        </a>
+        <span class="dl-btn dl-btn--disabled" aria-disabled="true">
+          <span class="dl-plat">Google Play</span>
+          <span class="dl-sub">{{ dl_play_sub }}</span>
+        </span>
+      </div>
+
+      <p class="dl-note">{{ dl_note }}</p>
+      <p class="dl-note">{{ dl_ext_note }}</p>
+    </div>
+
+    <div class="dl-dial-area" aria-hidden="true">
+      <div class="dl-dial-glow"></div>
+      <div class="dl-dial" data-close-dial>
+        <svg viewBox="0 0 320 320" class="dial-layer dial-ring" data-close-ring>
+          <use href="#kk-dial-ring-geo"/>
+        </svg>
+        <svg viewBox="0 0 320 320" class="dial-layer dial-marker-layer">
+          <use href="#kk-dial-marker-geo"/>
+        </svg>
+        <svg viewBox="0 0 320 320" class="dial-layer dial-knob" data-close-knob>
+          <use href="#kk-dial-knob-geo"/>
+        </svg>
+      </div>
+    </div>
+  </div>
+</section>
