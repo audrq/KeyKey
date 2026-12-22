@@ -2,13 +2,13 @@
 
 KeyKey, Android için hesapsız, sunucusuz ve açık kaynak bir parola yöneticisi ve 2FA uygulaması. Google Play'de, Windows sürümü Microsoft Store'da dağıtılır. Bu belge neyi, hangi sırayla ve neden yaptığımızın tek kaynağıdır; her faz bittiğinde güncellenir.
 
-**Son güncelleme:** 2026-12-20 · **Son sürüm:** `1.24.1` (2026-12-20): GitHub'da ve Play'in kapalı test kanalında; Microsoft Store'a gönderildi (aşağıda "Bakım — Kullanıcı adı ve yeni bilgisayar"). Faz 1-9 bitti, kodları `main`'de; Faz 10 henüz yok. Faz 1'in kapalı testi 2026-12-22 civarı biter, sonra üretim başvurusu. Windows'ta dağıtım Microsoft Store (2026-12-08'de yeniden açıldı) ve GitHub'daki kurulum dosyası. Açık işler: aşağıdaki "Bakım — Hareket, kilit ve denetim" ve "Bakım — Kullanıcı adı ve yeni bilgisayar" bölümlerinin işaretsiz maddeleri.
+**Son güncelleme:** 2026-12-22 · **Son sürüm:** `1.24.1` (2026-12-20): GitHub'da ve Play'in kapalı test kanalında; Microsoft Store'a gönderildi (aşağıda "Bakım — Kullanıcı adı ve yeni bilgisayar"). Faz 1-9 bitti, kodları `main`'de; Faz 10 henüz yok. Faz 1'in 14 günlük kapalı testi tamamlandı, üretim başvurusu 2026-12-22'de gönderildi; Google'ın yanıtı bekleniyor. Windows'ta dağıtım Microsoft Store (2026-12-08'de yeniden açıldı) ve GitHub'daki kurulum dosyası. Açık işler: aşağıdaki "Bakım — Hareket, kilit ve denetim" ve "Bakım — Kullanıcı adı ve yeni bilgisayar" bölümlerinin işaretsiz maddeleri.
 
 ## Durum
 
 | Faz | Konu | Büyüklük | Branch | Durum |
 |---|---|---|---|---|
-| 1 | Google Play | M | `faz/1-google-play` | Kod `main`'de; 14 günlük kapalı test 2026-12-08'de başladı (proje sahibi), 2026-12-22 civarı biter; sonra üretim başvurusu |
+| 1 | Google Play | M | `faz/1-google-play` | Kod `main`'de; 14 günlük kapalı test tamamlandı (2026-12-08 → 2026-12-22), üretim başvurusu 2026-12-22'de gönderildi; sonuç bekleniyor |
 | 2 | Google Drive senkronu | L | `faz/2-google-drive` | Bitti, `main`'de |
 | 3 | Windows sürümü | XL | `faz/3-windows` | Bitti: [Microsoft Store'da yayında](https://apps.microsoft.com/detail/9N6RL9152D21) (2026-12-03), `main`'de; Store sürümüyle telefon arasında Drive denemesi geçti (2026-12-08) |
 | 4 | Yeni tasarım | XL | `faz/4-yeni-tasarim` | Bitti: `1.16.0` Play kapalı testinde ve Microsoft Store'da (2026-12-05), `main`'de |
@@ -234,8 +234,9 @@ Emülatör testleri `flutter test integration_test -d <emülatör>` ile çalış
 - [x] Play Console: kişisel geliştirici hesabı, uygulama, Play App Signing, formlar, iç test (proje sahibi, 2026-12-01; 1.13.0 iç testte, telefona Play'den kuruldu)
 - [x] Play'e API ile otomatik yükleme (anahtarsız, WIF): kanallar yayın iş akışı girdisiyle seçilir, onaydan sonra `play` işinde yüklenir; varsayılan kapalı test, production her zaman kademeli; `play-oran` ve `play-durdur` iş akışları ([api-yukleme](google-play/api-yukleme.md))
 - [ ] Workload Identity havuzu ve sağlayıcısı (Cloud Shell bloğu), Play izinleri ve `yayin` ortamındaki `KEYKEY_PLAY_WIF_PROVIDER`/`KEYKEY_PLAY_SERVICE_ACCOUNT` (proje sahibi, [api-yukleme](google-play/api-yukleme.md))
-- [ ] Kapalı test: 12 test kullanıcısı, kesintisiz 14 gün (proje sahibi; 2026-12-04'te Play'de erken erişim olarak açıldı, 10 kişi davet edildi, davetler sürüyor)
-- [ ] Üretime erişim başvurusu ve yayın
+- [x] Kapalı test: 12 test kullanıcısı, kesintisiz 14 gün (proje sahibi; 2026-12-08 → 2026-12-22)
+- [x] Üretime erişim başvurusu (proje sahibi, 2026-12-22; [yanıtlar](google-play/uretim-basvurusu.md))
+- [ ] Google'ın onayı ve üretimde kademeli yayın
 
 **Bitti sayılması için:** KeyKey Play'de herkese açık; Play'den kurulan uygulama emülatörde ve proje sahibinin telefonunda kasa kuruyor, dolduruyor ve passkey oluşturuyor.
 
