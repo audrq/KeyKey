@@ -1,23 +1,31 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:keykey/app/last_saved.dart';
+import 'package:keykey/app/router.dart';
 import 'package:keykey/app/ui/glass_nav_bar.dart';
 import 'package:keykey/app/ui/kk_card.dart';
 import 'package:keykey/app/ui/kk_done_mark.dart';
 import 'package:keykey/app/ui/kk_motion.dart';
 import 'package:keykey/app/ui/kk_shake.dart';
+import 'package:keykey/core/storage/vault_database.dart';
+import 'package:keykey/core/storage/vault_store.dart';
 import 'package:keykey/features/authenticator/application/otps_controller.dart';
 import 'package:keykey/features/authenticator/data/base32.dart';
 import 'package:keykey/features/authenticator/data/otp_content.dart';
 import 'package:keykey/features/authenticator/data/otp_parameters.dart';
+import 'package:keykey/features/authenticator/data/otp_repository.dart';
 import 'package:keykey/features/authenticator/presentation/authenticator_screen.dart';
 import 'package:keykey/features/authenticator/presentation/otp_display.dart';
+import 'package:keykey/features/authenticator/presentation/otp_edit_screen.dart';
 import 'package:keykey/features/authenticator/presentation/otp_ring.dart';
 import 'package:keykey/features/lock/application/vault_controller.dart';
 import 'package:keykey/features/settings/data/app_settings.dart';
@@ -1282,5 +1290,90 @@ void main() {
       expect(otps.items, hasLength(2));
       expect(find.text('Çöp kutusu boş.'), findsOneWidget);
     });
+  });
+
+  group('düzenleme ve senkron', () {
+    for (final reloadMemory in [false, true]) {
+      testWidgets('gerçek veritabanında 2FA formu açıkken gelen değişiklik '
+          '${reloadMemory ? '(bellek yenilenince) ' : '(liste eskiyken) '}'
+          'ezilmiyor', (tester) async {
+        final database = VaultDatabase(NativeDatabase.memory());
+        addTearDown(database.close);
+        final store = VaultStore(database);
+        final session = service.newSession();
+        final clock = DateTime.utc(2026, 11, 20, 12);
+        final repo = OtpRepository(
+          store: store,
+          session: session,
+          sodium: sodium,
+          clock: () => clock,
+        );
+        final login = FakeLoginRepository.item(
+          const LoginContent(name: 'GitHub'),
+          id: 42,
+        );
+        final item = await repo.add(
+          OtpContent(
+            parameters: OtpParameters.hotp(secret: rfcSecret, counter: 4),
+            issuer: 'GitHub',
+            account: 'ali@example.com',
+          ),
+        );
+        await pumpKeyKey(
+          tester,
+          status: VaultOpen(session),
+          service: service,
+          logins: FakeLoginRepository(items: [login]),
+          otps: repo,
+          clock: () => now,
+          clipboard: clipboard,
+        );
+        await tester.tap(find.byIcon(Icons.shield_outlined));
+        await settle(tester);
+        unawaited(
+          GoRouter.of(tester.element(find.byType(AuthenticatorScreen)))
+              .push(AppRoutes.authenticatorItemEdit(otpIdHex(item))),
+        );
+        await settle(tester);
+        expect(find.byType(OtpEditScreen), findsOneWidget);
+
+        // Senkron yeni gizli anahtar, yüksek HOTP sayacı, favori, çöp ve
+        // eşleşmeyi doğrudan veritabanına yazar.
+        final newSecret = ascii.encode('yeni-2fa-gizli-anahtar');
+        final trashedAt = DateTime.utc(2026, 11, 20);
+        await repo.update(
+          item,
+          item.content.copyWith(
+            parameters: OtpParameters.hotp(secret: newSecret, counter: 9),
+            notes: 'senkron-notu',
+            favorite: true,
+            trashedAt: trashedAt,
+            loginId: login.id,
+          ),
+        );
+        if (reloadMemory) {
+          ProviderScope.containerOf(tester.element(find.byType(OtpEditScreen)))
+              .invalidate(otpsControllerProvider);
+          await settle(tester);
+        }
+
+        await tester.enterText(
+          find.widgetWithText(TextField, 'Servis'),
+          'GitHub İş',
+        );
+        await tester.pump();
+        await tester.tap(find.text('Kaydet'));
+        await settle(tester);
+
+        final saved = (await repo.loadAll()).items.single.content;
+        expect(saved.issuer, 'GitHub İş');
+        expect(saved.parameters.secret, newSecret);
+        expect(saved.parameters.counter, 9);
+        expect(saved.notes, 'senkron-notu');
+        expect(saved.favorite, isTrue);
+        expect(saved.trashedAt, trashedAt);
+        expect(saved.loginId, login.id);
+      });
+    }
   });
 }

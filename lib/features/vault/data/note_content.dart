@@ -107,6 +107,7 @@ final class NoteContent implements VaultItemContent<NoteContent> {
   /// Düzenleme formunun içeriğini kaydın en son haline uygular: formda
   /// dokunulmayan alanlar [latest]'teki gibi kalır (form açıkken senkron
   /// değiştirmiş olabilir). Sık kullanılan ve çöp durumu hep [latest]'ten.
+  @override
   NoteContent rebase({
     required NoteContent original,
     required NoteContent latest,

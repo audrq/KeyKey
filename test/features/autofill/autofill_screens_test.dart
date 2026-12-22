@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -10,6 +11,8 @@ import 'package:keykey/app/ui/keykey_logo.dart';
 import 'package:keykey/app/ui/kk_motion.dart';
 import 'package:keykey/core/network/asset_links_client.dart';
 import 'package:keykey/core/platform/sensitive_clipboard.dart';
+import 'package:keykey/core/storage/vault_database.dart';
+import 'package:keykey/core/storage/vault_store.dart';
 import 'package:keykey/core/vault/biometric_bridge.dart';
 import 'package:keykey/features/authenticator/application/otp_clock.dart';
 import 'package:keykey/features/authenticator/application/otp_generator.dart';
@@ -264,6 +267,7 @@ void main() {
     WidgetTester tester, {
     required VaultStatus status,
     AutofillTarget? target = app,
+    LoginRepository? loginRepository,
     bool settle = true,
     bool termsAccepted = true,
     List<AppDomain> domains = const [],
@@ -277,7 +281,9 @@ void main() {
         overrides: [
           vaultServiceProvider.overrideWithValue(service),
           initialVaultStatusProvider.overrideWithValue(status),
-          loginRepositoryFactoryProvider.overrideWithValue((_) => logins),
+          loginRepositoryFactoryProvider.overrideWithValue(
+            (_) => loginRepository ?? logins,
+          ),
           cardRepositoryFactoryProvider.overrideWithValue((_) => cards),
           recentRecordsStoreFactoryProvider.overrideWithValue((_) => recents),
           settingsRepositoryFactoryProvider.overrideWithValue((_) => settings),
@@ -2352,5 +2358,151 @@ void main() {
       );
       expect(find.text(blockLink), findsNothing);
     });
+  });
+
+  group('gerçek veritabanında senkron koruması', () {
+    testWidgets(
+      'kaydetme ekranında parola güncelleme senkronun yazdığı alanları ezmez',
+      (tester) async {
+        final database = VaultDatabase(NativeDatabase.memory());
+        addTearDown(database.close);
+        final store = VaultStore(database);
+        final session = service.newSession();
+        final backupKey = sodium.secureCopy(session.vaultKey.extractBytes());
+        addTearDown(backupKey.dispose);
+        var clock = DateTime.utc(2026, 11, 20, 12);
+        final repo = LoginRepository(
+          store: store,
+          session: session,
+          sodium: sodium,
+          clock: () => clock,
+        );
+        final item = await repo.add(
+          LoginContent(
+            name: 'Örnek hesap',
+            username: 'veli',
+            password: 'ornek-parolasi',
+            apps: [
+              LoginApp(
+                packageName: 'io.github.aaudraa.ornekgiris',
+                certsSha256: const [cert],
+              ),
+            ],
+          ),
+        );
+        await pumpAutofill(
+          tester,
+          status: VaultOpen(session),
+          loginRepository: repo,
+          target: const AutofillTarget(
+            packageName: 'io.github.aaudraa.ornekgiris',
+            appLabel: 'Örnek Giriş',
+            certsSha256: [cert],
+            save: AutofillSave(username: 'veli', password: 'degisen-parola'),
+          ),
+        );
+
+        // Ekran açıkken senkron doğrudan veritabanına yazar; liste eski.
+        clock = clock.add(const Duration(minutes: 1));
+        await repo.updateMetadata(
+          item,
+          item.content.copyWith(
+            notes: 'senkron-notu',
+            favorite: true,
+            folder: 'İş',
+          ),
+        );
+
+        clock = clock.add(const Duration(minutes: 1));
+        await tester.tap(find.text('Parolasını güncelle'));
+        await tester.pumpAndSettle();
+
+        final freshSession = service.openRestoredSession(
+          session.header,
+          sodium.secureCopy(backupKey.extractBytes()),
+        );
+        addTearDown(freshSession.dispose);
+        final saved = (await LoginRepository(
+          store: store,
+          session: freshSession,
+          sodium: sodium,
+        ).loadAll()).items.single.content;
+        expect(saved.password, 'degisen-parola');
+        expect(saved.passwordHistory.single.password, 'ornek-parolasi');
+        expect(saved.notes, 'senkron-notu');
+        expect(saved.favorite, isTrue);
+        expect(saved.folder, 'İş');
+      },
+    );
+
+    testWidgets(
+      'uygulama bağlama (_bindApp) senkronun yazdığı alanları ezmez',
+      (tester) async {
+        final database = VaultDatabase(NativeDatabase.memory());
+        addTearDown(database.close);
+        final store = VaultStore(database);
+        final session = service.newSession();
+        final backupKey = sodium.secureCopy(session.vaultKey.extractBytes());
+        addTearDown(backupKey.dispose);
+        var clock = DateTime.utc(2026, 11, 20, 12);
+        final repo = LoginRepository(
+          store: store,
+          session: session,
+          sodium: sodium,
+          clock: () => clock,
+        );
+        final item = await repo.add(
+          const LoginContent(
+            name: 'Banka',
+            username: 'ali@example.com',
+            password: 'banka-parolasi',
+            urls: ['https://banka.example.com'],
+          ),
+        );
+        await pumpAutofill(
+          tester,
+          status: VaultOpen(session),
+          loginRepository: repo,
+        );
+
+        await searchFor(tester, 'banka');
+        await tester.tap(find.text('Banka'));
+        await tester.pumpAndSettle();
+
+        // Uyarı açıkken senkron doğrudan veritabanına yazar; liste eski.
+        clock = clock.add(const Duration(minutes: 1));
+        await repo.updateMetadata(
+          item,
+          item.content.copyWith(
+            password: 'senkron-parolasi',
+            notes: 'senkron-notu',
+            favorite: true,
+            folder: 'Finans',
+          ),
+        );
+
+        clock = clock.add(const Duration(minutes: 1));
+        await tester.tap(find.text('Uygulamayı bu kayda bağla'));
+        await tester.pump();
+        await tester.tap(find.text('Yine de doldur'));
+        await tester.pumpAndSettle();
+
+        final freshSession = service.openRestoredSession(
+          session.header,
+          sodium.secureCopy(backupKey.extractBytes()),
+        );
+        addTearDown(freshSession.dispose);
+        final saved = (await LoginRepository(
+          store: store,
+          session: freshSession,
+          sodium: sodium,
+        ).loadAll()).items.single.content;
+        expect(saved.apps.single.packageName, app.packageName);
+        expect(saved.password, 'senkron-parolasi');
+        expect(saved.notes, 'senkron-notu');
+        expect(saved.favorite, isTrue);
+        expect(saved.folder, 'Finans');
+      },
+    );
   });
 }

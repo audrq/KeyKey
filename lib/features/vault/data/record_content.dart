@@ -33,6 +33,10 @@ abstract interface class VaultItemContent<Self extends VaultItemContent<Self>> {
 
   /// `null` kaydı klasörden çıkarır.
   Self withFolder(String? folder);
+
+  /// Formda [original]'e göre değişen alanları [latest]'e uygular;
+  /// dokunulmayan alanlar ile favori ve çöp durumu [latest]'ten gelir.
+  Self rebase({required Self original, required Self latest});
 }
 
 /// `copyWith` içinde "verilmedi" ile `null`'ı ayırmak için.

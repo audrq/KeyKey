@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:keykey/features/authenticator/data/base32.dart';
 import 'package:keykey/features/authenticator/data/otp_parameters.dart';
 
@@ -135,6 +136,63 @@ final class OtpContent {
           : trashedAt as DateTime?,
     );
   }
+
+  /// Düzenleme formunun içeriğini kaydın en son haline uygular. Form açıkken
+  /// ya da liste yenilenmeden önce senkron öteki telefonun değişikliğini
+  /// getirmiş olabilir; formda dokunulmayan alanlar [latest]'teki gibi kalır.
+  /// Sık kullanılan ve çöp durumu formda yok, hep [latest]'ten gelir.
+  ///
+  /// Gizli anahtar ve kod üretme parametreleri (tür, algoritma, basamak, süre)
+  /// birbirine bağlı olduğu için bütün olarak değerlendirilir; kullanıcı
+  /// bunlara dokunmadıysa [latest]'teki küme korunur. HOTP sayacı ayrıca
+  /// korunur ve geri gitmez.
+  OtpContent rebase({
+    required OtpContent original,
+    required OtpContent latest,
+  }) => latest.copyWith(
+    parameters: _rebaseParameters(
+      edited: parameters,
+      original: original.parameters,
+      latest: latest.parameters,
+    ),
+    issuer: issuer == original.issuer ? latest.issuer : issuer,
+    account: account == original.account ? latest.account : account,
+    loginId: listEquals(loginId, original.loginId) ? latest.loginId : loginId,
+    notes: notes == original.notes ? latest.notes : notes,
+  );
+
+  static OtpParameters _rebaseParameters({
+    required OtpParameters edited,
+    required OtpParameters original,
+    required OtpParameters latest,
+  }) {
+    final configChanged = !_sameConfig(edited, original);
+    final chosen = configChanged ? edited : latest;
+    if (chosen.kind != OtpKind.hotp) return chosen;
+    final latestCounter = latest.counter;
+    final editedCounter = edited.counter;
+    if (latestCounter == null || editedCounter == null) return chosen;
+    final origCounter = original.counter;
+    final int counter;
+    if (origCounter == null ||
+        editedCounter == origCounter ||
+        latestCounter != origCounter) {
+      // Kullanıcı sayaca dokunmadı ya da iki tarafta da sayaç değişti:
+      // en son sayaç korunur, geri gitmez.
+      counter = latestCounter >= editedCounter ? latestCounter : editedCounter;
+    } else {
+      // En son kayıtta sayaç değişmedi; kullanıcının bilerek girdiği değer.
+      counter = editedCounter;
+    }
+    return chosen.counter == counter ? chosen : chosen.withCounter(counter);
+  }
+
+  static bool _sameConfig(OtpParameters a, OtpParameters b) =>
+      a.kind == b.kind &&
+      a.algorithm == b.algorithm &&
+      a.digits == b.digits &&
+      a.period == b.period &&
+      listEquals(a.secret, b.secret);
 
   static OtpParameters _parameters(Map<String, Object?> root) {
     final kind = OtpKind.byLabel(_string(root['kind'], 'kind'));

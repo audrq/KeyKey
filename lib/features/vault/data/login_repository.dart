@@ -83,17 +83,32 @@ class LoginRepository {
     return item;
   }
 
-  /// [edited] içeriğini yazar. Parola değiştiyse eskisi geçmişe eklenir.
+  /// [edited] içeriğini kaydın veritabanındaki en son haline tek işlem
+  /// içinde uygular ve yazar. Parola değiştiyse eskisi en son halin
+  /// geçmişine eklenir. [item] düzenlemenin dayandığı kopyadır; senkron bu
+  /// arada başka cihazın değişikliğini yazdıysa dokunulmayan alanlar son
+  /// halden korunur. Satır yoksa ya da açılamıyorsa [item] kullanılır.
   Future<LoginItem> update(LoginItem item, LoginContent edited) async {
-    final now = _clock();
-    final updated = LoginItem(
-      id: item.id,
-      content: item.content.applyEdit(edited, now),
-      createdAt: item.createdAt,
-      updatedAt: now,
-    );
-    await _write(updated);
-    return updated;
+    return await _store.transaction(() async {
+      final stored = await _store.getRecord(item.id);
+      final latest = switch (stored) {
+        final stored? => _decrypt(_session.records, stored),
+        null => null,
+      };
+      final base = latest ?? item;
+      final content = latest == null
+          ? edited
+          : edited.rebase(original: item.content, latest: latest.content);
+      final now = _clock();
+      final updated = LoginItem(
+        id: base.id,
+        content: base.content.applyEdit(content, now),
+        createdAt: base.createdAt,
+        updatedAt: now,
+      );
+      await _write(updated);
+      return updated;
+    });
   }
 
   /// Geçmişe dokunmadan yalnızca düzenleme bilgisini değiştirir: favori,

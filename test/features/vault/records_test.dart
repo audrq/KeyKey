@@ -172,6 +172,106 @@ void main() {
       expect((await notes.loadAll()).items.single.content.text, 'iki');
     });
 
+    test('kart: veritabanı bellekten yeniyken update dokunulmayan alanları '
+        'ezmez', () async {
+      final cards = cardsFor(session);
+      final stale = await cards.add(
+        CardContent(name: 'Maaş', pin: '1111', notes: 'ilk', folder: 'Banka'),
+      );
+      // Senkron başka cihazın değişikliğini veritabanına yazar.
+      now = now.add(const Duration(minutes: 1));
+      final syncedAt = now;
+      await cards.update(
+        stale,
+        stale.content.copyWith(
+          pin: '2222',
+          favorite: true,
+          folder: 'İş',
+          trashedAt: syncedAt,
+        ),
+      );
+
+      now = now.add(const Duration(minutes: 1));
+      await cards.update(
+        stale,
+        stale.content.copyWith(name: 'Kredi', notes: 'kullanıcı'),
+      );
+
+      final read = (await cards.loadAll()).items.single.content;
+      expect(read.name, 'Kredi');
+      expect(read.notes, 'kullanıcı');
+      expect(read.pin, '2222');
+      expect(read.favorite, isTrue);
+      expect(read.folder, 'İş');
+      expect(read.trashedAt, syncedAt);
+    });
+
+    test(
+      'not: veritabanı bellekten yeniyken update dokunulmayan alanları ezmez',
+      () async {
+        final notes = notesFor(session);
+        final stale = await notes.add(
+          NoteContent(name: 'Ev', text: 'ilk', folder: 'Kişisel'),
+        );
+        now = now.add(const Duration(minutes: 1));
+        final syncedAt = now;
+        await notes.update(
+          stale,
+          stale.content.copyWith(
+            text: 'senkron-metin',
+            favorite: true,
+            folder: 'İş',
+            trashedAt: syncedAt,
+          ),
+        );
+
+        now = now.add(const Duration(minutes: 1));
+        await notes.update(stale, stale.content.copyWith(name: 'Yazlık'));
+
+        final read = (await notes.loadAll()).items.single.content;
+        expect(read.name, 'Yazlık');
+        expect(read.text, 'senkron-metin');
+        expect(read.favorite, isTrue);
+        expect(read.folder, 'İş');
+        expect(read.trashedAt, syncedAt);
+      },
+    );
+
+    test(
+      'satır yoksa ya da açılamıyorsa update eski davranışını korur',
+      () async {
+        final cards = cardsFor(session);
+        final item = await cards.add(CardContent(name: 'A', pin: '1111'));
+        await cards.deletePermanently(item);
+
+        final restored = await cards.update(
+          item,
+          item.content.copyWith(pin: '2222'),
+        );
+        expect(restored.content.pin, '2222');
+
+        final stored = (await store.getRecord(item.id))!;
+        final tampered = Uint8List.fromList(stored.blob);
+        tampered[tampered.length - 1] ^= 1;
+        await store.putRecord(
+          StoredRecord(
+            id: stored.id,
+            type: stored.type,
+            blob: tampered,
+            createdAt: stored.createdAt,
+            updatedAt: stored.updatedAt,
+          ),
+        );
+
+        final recovered = await cards.update(
+          restored,
+          restored.content.copyWith(name: 'Kurtarıldı'),
+        );
+        expect(recovered.content.name, 'Kurtarıldı');
+        expect(recovered.content.pin, '2222');
+      },
+    );
+
     test('süresi dolan çöp kutusu siliniyor, dolmayan kalıyor', () async {
       final cards = cardsFor(session);
       final old = await cards.add(
@@ -260,6 +360,71 @@ void main() {
       expect(read.content.pin, '2222');
       expect(read.content.favorite, isTrue);
       expect((await loaded()).items.single.content.pin, '2222');
+    });
+
+    test('saveEdit veritabanındaki son satıra tek işlemde uygulanır '
+        '(kart ve not)', () async {
+      await loaded();
+      final card = await controller().add(
+        CardContent(name: 'Maaş', pin: '1111', folder: 'Banka'),
+      );
+      // Senkron veritabanını doğrudan değiştirir; liste eski kalır.
+      final trashedAt = now;
+      await cardsFor(session).update(
+        card,
+        card.content.copyWith(
+          pin: '9999',
+          favorite: true,
+          folder: 'İş',
+          trashedAt: trashedAt,
+        ),
+      );
+
+      // Formun _collect'i gibi: favorite=false, trashedAt=null ama adı değişti.
+      await controller().saveEdit(
+        card,
+        CardContent(name: 'Kredi', pin: '1111', folder: 'Banka'),
+      );
+
+      final savedCard = (await cardsFor(session).loadAll()).items.single;
+      expect(savedCard.content.name, 'Kredi');
+      expect(savedCard.content.pin, '9999');
+      expect(savedCard.content.favorite, isTrue);
+      expect(savedCard.content.folder, 'İş');
+      expect(savedCard.content.trashedAt, trashedAt);
+
+      final notesController = container.read(notesControllerProvider.notifier);
+      for (var i = 0; i < 200; i++) {
+        if (container.read(notesControllerProvider)
+            is RecordsLoaded<NoteContent>) {
+          break;
+        }
+        await Future<void>.delayed(const Duration(milliseconds: 5));
+      }
+      final note = await notesController.add(
+        NoteContent(name: 'Ev', text: 'ilk', folder: 'Ev'),
+      );
+      await notesFor(session).update(
+        note,
+        note.content.copyWith(
+          text: 'senkron-not',
+          favorite: true,
+          folder: 'Tatil',
+          trashedAt: trashedAt,
+        ),
+      );
+
+      await notesController.saveEdit(
+        note,
+        NoteContent(name: 'Yazlık', text: 'ilk', folder: 'Ev'),
+      );
+
+      final savedNote = (await notesFor(session).loadAll()).items.single;
+      expect(savedNote.content.name, 'Yazlık');
+      expect(savedNote.content.text, 'senkron-not');
+      expect(savedNote.content.favorite, isTrue);
+      expect(savedNote.content.folder, 'Tatil');
+      expect(savedNote.content.trashedAt, trashedAt);
     });
 
     test('senkron yeniden kurarken yapılan değişiklik kaybolmuyor', () async {

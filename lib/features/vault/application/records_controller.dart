@@ -187,6 +187,18 @@ class RecordsController<C extends VaultItemContent<C>>
     return updated;
   }
 
+  /// Düzenleme formunun kaydı. Form açıkken ya da liste yenilenmeden önce
+  /// senkron kaydı değiştirmiş olabilir; dokunulmayan alanlar veritabanındaki
+  /// en son satırdan tek işlem içinde korunur.
+  Future<VaultRecord<C>> saveEdit(VaultRecord<C> original, C form) async {
+    final updated = await _openRepository.changeLatest(
+      latest(original),
+      (current) => form.rebase(original: original.content, latest: current),
+    );
+    _swap(updated);
+    return updated;
+  }
+
   Future<void> setFavorite(VaultRecord<C> item, {required bool favorite}) =>
       _updateLatest(
         item,

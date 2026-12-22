@@ -176,29 +176,23 @@ class LoginsController extends Notifier<LoginsState> {
     return added;
   }
 
-  /// Parola değiştiyse eskisi geçmişe eklenir. Düzenleme passkey'lere ve
-  /// geçmişe dokunmaz; onlar kaydın en son halinden gelir. Bu yüzden sürmekte
-  /// olan yeniden okuma beklenir: arka plandayken passkey penceresinin
-  /// eklediği passkey, eski kopyayla yazılıp kaybolmasın.
+  /// [edited] içeriğini kaydın veritabanındaki en son haline tek işlem
+  /// içinde uygular; parola değiştiyse eskisi en son halin geçmişine
+  /// eklenir. [item] düzenlemenin dayandığı kopyadır; dokunulmayan alanlar
+  /// ve passkey'ler en son halden korunur. Sürmekte olan yeniden okuma
+  /// beklenir, böylece biterken belleği eski halle değiştirmez.
   Future<LoginItem> update(LoginItem item, LoginContent edited) async {
     await _settled();
-    final updated = await _openRepository.update(latest(item), edited);
+    final updated = await _openRepository.update(item, edited);
     _swap(updated);
     return updated;
   }
 
-  /// Düzenleme formunun kaydı. Form açıkken kayıt değişmiş olabilir (arka
-  /// planda doldurma yeni parola kaydetti, passkey penceresi passkey ekleyip
-  /// uygulama bağladı); yeniden okumalar bitince formda dokunulmayan alanlar
-  /// kaydın en son halinden alınır.
-  Future<LoginItem> saveEdit(LoginItem original, LoginContent form) async {
-    await _settled();
-    final current = latest(original);
-    return await update(
-      current,
-      form.rebase(original: original.content, latest: current.content),
-    );
-  }
+  /// Düzenleme formunun kaydı. Form açıkken ya da liste yenilenmeden önce
+  /// kayıt değişmiş olabilir; dokunulmayan alanlar veritabanındaki en son
+  /// satırdan tek işlem içinde korunur.
+  Future<LoginItem> saveEdit(LoginItem original, LoginContent form) =>
+      update(original, form);
 
   /// Sürmekte olan yeniden okumaların hepsini bekler; okuma sürerken yenisi
   /// başlarsa onu da.

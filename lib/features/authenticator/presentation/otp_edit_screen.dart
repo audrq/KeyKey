@@ -343,7 +343,7 @@ class _OtpEditScreenState extends ConsumerState<OtpEditScreen> {
       final original = _original;
       final saved = original == null
           ? await controller.add(content)
-          : await controller.update(original, content);
+          : await controller.saveEdit(original, content);
       _dirty = false;
       lastSaved.mark(savedOtpKey(otpIdHex(saved)));
       if (mounted) setState(() => _done = true);
