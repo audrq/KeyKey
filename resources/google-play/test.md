@@ -42,7 +42,7 @@ Dahili test incelemeden geçmeden dakikalar içinde yayına girer, 100 kişiye k
 
 ## 6. Üretim erişimi
 
-1. Pano → **Üretime erişim için başvur**. Play testin nasıl geçtiğini, kaç kişinin katıldığını, alınan geri bildirimleri ve uygulamanın kime yönelik olduğunu sorar. Cevaplar kısa ve somut olmalı.
+1. Pano → **Üretime erişim için başvur**. Play testin nasıl geçtiğini, kaç kişinin katıldığını, alınan geri bildirimleri ve uygulamanın kime yönelik olduğunu sorar. Cevaplar kısa ve somut olmalı. Hazır yanıtlar: [üretim başvurusu](uretim-basvurusu.md).
 2. Erişim gelince Üretim → Yeni sürüm: kapalı testteki AAB'yi yükselt. Yenilikler metni `fastlane/metadata/android/<dil>/changelogs/<derleme numarası>.txt`'den. Yeni bir sürümü doğrudan üretime yayın zinciri de yükleyebilir (`kanallar=production`); bkz. [Play'e otomatik yükleme](api-yukleme.md).
 3. Kademeli yayınla başla (ör. %20), sorun yoksa %100'e çıkar (oranı `play-oran.yml` ile de artırabilirsin).
 
