@@ -417,7 +417,7 @@ Proje sahibi bilgisayarı formatladı, projeyi `D:\Projeler\KeyKey`'e taşıdı,
 - [x] İkinci tur: arayüz incelemesi (DeepSeek V4.1 Flash) ile veri kaybı ve yerel kod denetimi (Opus 5.6). Düzenlemenin senkronu ezmesi (dört kayıt türü), yükleme düşünce eski kalan liste, ekran kapanınca yarım kalan geri yükleme/katılma/içe aktarma, bozuk kayıt varken silinen eski yedekler kapandı.
 - [x] 1.24.2 yayını: Play kapalı test ve GitHub (2026-12-22). Mozilla onayı beklenirken bağlantı koptuğu için eklenti taslağa girmedi; zincir artık imzalı dosyayı Mozilla'dan ayrıca alıyor, `eklenti-ekle.yml` taslağa sonradan ekliyor (PR #85).
 - [x] Tanıtım sitesi yenilendi: kaydırınca açılan kasa kadranı ([plan](planlar/2026-12-22-site-kadran.md), PR #84).
-- [ ] Proje sahibi: telefonda 1.24.2 ile Chrome, uygulama ve kart doldurma denemesi; Microsoft Store'a 1.24.2 gönderimi.
+- [ ] Proje sahibi: telefonda Chrome'da doldurma denemesi; Microsoft Store'a son sürümün gönderimi.
 - [ ] İçe aktarma işlemi sürerken başka yoldan 2FA'ya dokunulursa işlem ile 2FA sırası birbirini bekleyebiliyor (yeniden başlatınca düzelir). 2FA sırası işlemin dışından başlatılmalı.
 - [ ] İçe aktarmada alınmayan alanlar (Bitwarden parola geçmişi, bağlı özel alanlar) önizlemede söylensin.
 - [ ] Ayarlar: yazım işlem içinde ve kasa kimliği denetlenerek yapılsın; açılışta ayar okunamazsa "yeniden dene" gösterilsin.
@@ -435,6 +435,18 @@ Proje sahibi: "firefox extension da ekleyebilirdik". Zen eklentisi zaten Firefox
 - [x] Yayın: `1.25.0` GitHub'da, Mozilla imzalı eklentiyle; Play'de yalnızca iç testte, kapalı test 1.24.2'de kaldı (2026-12-22).
 - [ ] Firefox'ta elle: Ctrl+Shift+L, kilitliyken öneriler, gerçek siteler, imzalı eklentiyi kurma.
 - [ ] İsteğe bağlı: eklentiyi Mozilla'nın mağazasında listelemek.
+
+### Bakım — Adsız kart formları (2026-12-22)
+
+Proje sahibi: "kart doldurma olmadı hiçbir zaman kart tarafında oto öneri sunmadı" (Migros Yemek). Kutularının adını bildirmeyen formlar dizilişten tanınıyor; düzeltme tek uygulamaya özel değil ([kart doldurma](docs/kart-doldurma.md)). Sürüm `1.25.1`, PR #88.
+
+- [x] CVV parola sanılmıyor; isim, numara ve CVV iki soruyla tek seferde doluyor; elle "Otomatik doldur" menüyü kutunun yanında açıyor.
+- [x] Telefonda (Android 13) deneme derlemesiyle Migros'un kart ekleme ekranı ve sepeti; emülatörde (API 37) adsız form ve elle istek.
+- [x] 1.25.1 yayını: Play iç test ve kapalı test, GitHub (2026-12-22).
+- [ ] Play'den gelen 1.25.1 ile telefonda bir kart doldurma.
+- [ ] Doldurma sırasında köprü çağrısı hata verirse pencere boş kalıyor (`_fill`, kasa önceden kilitleniyor); hata yakalanıp pencere kapatılsın.
+- [ ] Sırada, yeni sohbette (proje sahibi): derinlemesine hata ayıklama ve repo düzeni.
+- Sınır: kart formunu `RecyclerView` içine koyan uygulamalarda (Migros sepeti) öneri kendiliğinden çıkmıyor, yalnızca elle istekte.
 
 ## Riskler
 
