@@ -1,8 +1,8 @@
 # Üretim erişimi başvurusu
 
-Play Console → Pano → **Üretime erişim için başvur** formuna girilecek yanıtlar. Adımlar [test belgesinde](test.md#6-üretim-erişimi). Köşeli parantezli yer başvurudan önce doldurulur.
+Play Console → Pano → **Üretime erişim için başvur** formu için hazırlanan yanıtlar. Adımlar [test belgesinde](test.md#6-üretim-erişimi).
 
-**Durum (2026-12-22):** başvuru açıldı, henüz gönderilmedi.
+**Durum (2026-12-22):** başvuru gönderildi (proje sahibi), Google'ın incelemesi bekleniyor. Sonuç hesap sahibine e-postayla gelir; genelde 7 gün ya da daha kısa sürer. Sonuç gelene kadar kapalı test açık kalır.
 
 ## 1. Kapalı test
 
@@ -14,7 +14,7 @@ Play Console → Pano → **Üretime erişim için başvur** formuna girilecek y
 
 **Geri bildirim özeti ve nasıl toplandığı**
 
-> Geri bildirimleri doğrudan arkadaşlarımdan aldım ([WhatsApp / yüz yüze]). Genel izlenim olumluydu, uygulama beğenildi.
+> Geri bildirimleri doğrudan arkadaşlarımdan aldım. Genel izlenim olumluydu, uygulama beğenildi.
 
 ## 2. Uygulama
 
