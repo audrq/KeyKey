@@ -432,7 +432,7 @@ Proje sahibi: "firefox extension da ekleyebilirdik". Zen eklentisi zaten Firefox
 - [x] Uçtan uca deneme geçici profilli gerçek Firefox 162'de ve Zen'de, kurulu KeyKey açıkken (`KEYKEY_TEST_INSTANCE=1` ayrı boru açar): bağlantı, öneri, köken reddi, doldurma, kaydetme sorusu.
 - [x] İki tarayıcı bağlıysa kısayol yalnızca öndekine sorar.
 - [x] Metinler ve belgeler Zen ile Firefox'u birlikte anlatır.
-- [ ] Yayın: `1.25.0` GitHub'da.
+- [x] Yayın: `1.25.0` GitHub'da, Mozilla imzalı eklentiyle; Play'de yalnızca iç testte, kapalı test 1.24.2'de kaldı (2026-12-22).
 - [ ] Firefox'ta elle: Ctrl+Shift+L, kilitliyken öneriler, gerçek siteler, imzalı eklentiyi kurma.
 - [ ] İsteğe bağlı: eklentiyi Mozilla'nın mağazasında listelemek.
 
