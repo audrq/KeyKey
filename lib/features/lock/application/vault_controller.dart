@@ -64,6 +64,11 @@ class VaultController extends Notifier<VaultStatus> {
   /// işlem sonradan bitse bile kasa açılmasın diye karşılaştırılır.
   int _lockGeneration = 0;
 
+  /// Her kurulum başlangıcında ya da iptalinde artar. Argon2id sürerken
+  /// `cancelSetup` veya yeni bir `prepareVault` çağrılırsa eski sonuç
+  /// bellekte kalmasın diye karşılaştırılır.
+  int _setupGeneration = 0;
+
   PendingVault? _pending;
 
   /// Açık oturum. `onDispose` içinde `state` okunamadığı için ayrıca tutulur.
@@ -116,9 +121,23 @@ class VaultController extends Notifier<VaultStatus> {
   }
 
   /// Kasayı bellekte oluşturur ve gösterilecek kurtarma anahtarını döndürür.
-  Future<String> prepareVault(String password) async {
+  ///
+  /// İşlem sürerken [cancelSetup] ya da yeni bir [prepareVault] çağrılırsa
+  /// oluşan kasa silinir ve `null` döner.
+  Future<String?> prepareVault(String password) async {
     cancelSetup();
-    final pending = await _service.prepareVault(password);
+    final generation = _setupGeneration;
+    final PendingVault pending;
+    try {
+      pending = await _service.prepareVault(password);
+    } on Object {
+      if (generation == _setupGeneration) rethrow;
+      return null;
+    }
+    if (generation != _setupGeneration) {
+      pending.dispose();
+      return null;
+    }
     _pending = pending;
     return pending.recoveryKeyText;
   }
@@ -151,6 +170,7 @@ class VaultController extends Notifier<VaultStatus> {
 
   /// Kullanıcı kurulumdan vazgeçti. Diskte zaten bir şey yok.
   void cancelSetup() {
+    _setupGeneration++;
     _pending?.dispose();
     _pending = null;
   }

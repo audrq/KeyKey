@@ -198,12 +198,19 @@ void CALLBACK WindowsClipboard::OnTimer(HWND, UINT, UINT_PTR id, DWORD) {
 void WindowsClipboard::ClearIfOurs() {
   if (sequence_ == 0) return;
   // Kullanıcı bu arada başka bir şey kopyaladıysa ona dokunulmaz.
-  if (GetClipboardSequenceNumber() == sequence_ &&
-      OpenClipboardWithRetry(window_)) {
+  if (GetClipboardSequenceNumber() != sequence_) {
+    sequence_ = 0;
+    return;
+  }
+  if (OpenClipboardWithRetry(window_)) {
     EmptyClipboard();
     CloseClipboard();
+    sequence_ = 0;
+    return;
   }
-  sequence_ = 0;
+  // Pano başka uygulamada açık; birazdan yeniden denenir.
+  if (timer_ != 0) KillTimer(nullptr, timer_);
+  timer_ = SetTimer(nullptr, 0, 1000, &WindowsClipboard::OnTimer);
 }
 
 ErrorOr<std::optional<std::vector<uint8_t>>> WindowsClipboard::ReadImagePng() {

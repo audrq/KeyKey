@@ -251,6 +251,28 @@ void main() {
       expect(attempts.failedAttempts, 2);
     });
 
+    test('sayaç sıfırlanırken hata olursa açılan anahtar siliniyor', () async {
+      final (session, _) = await createVault();
+      await database.customStatement(
+        'CREATE TRIGGER fail_reset BEFORE DELETE ON unlock_state '
+        "BEGIN SELECT RAISE(ABORT, 'reset-hata'); END;",
+      );
+      final tracking = _TrackingSodium(sodium);
+      final tracked = VaultService(
+        sodium: tracking,
+        store: store,
+        clock: () => now,
+      );
+
+      await expectLater(
+        tracked.unlockWithPassword(session.header, password),
+        throwsException,
+      );
+
+      expect(tracking.createdKeys, hasLength(1));
+      expect(tracking.createdKeys.single.disposed, isTrue);
+    });
+
     // Argon2id hata döndürürse (örneğin bellek ayrılamazsa) parola denenmemiş
     // olur: anlaşılır bir hata döner ve deneme sayılmaz.
     group('Argon2id hata verirse', () {
@@ -734,4 +756,48 @@ void main() {
       );
     });
   });
+}
+
+final class _TrackingSecureKey implements SecureKey {
+  new(this._inner);
+
+  final SecureKey _inner;
+  bool disposed = false;
+
+  @override
+  void dispose() {
+    disposed = true;
+    _inner.dispose();
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+final class _TrackingSodium implements SodiumSumo {
+  new(this._inner);
+
+  final SodiumSumo _inner;
+  final List<_TrackingSecureKey> createdKeys = [];
+
+  @override
+  SecureKey secureCopy(Uint8List data) {
+    final key = _TrackingSecureKey(_inner.secureCopy(data));
+    createdKeys.add(key);
+    return key;
+  }
+
+  @override
+  CryptoSumo get crypto => _inner.crypto;
+
+  @override
+  Future<T> runIsolated<T>(
+    SodiumIsolateCallback<T> callback, {
+    List<SecureKey> secureKeys = const [],
+    List<KeyPair> keyPairs = const [],
+  }) =>
+      _inner.runIsolated(callback, secureKeys: secureKeys, keyPairs: keyPairs);
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }

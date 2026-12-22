@@ -66,7 +66,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     });
     try {
       final text = await _controller.prepareVault(_password.text);
-      if (!mounted) return;
+      if (!mounted || text == null) return;
       _password.clear();
       _confirmation.clear();
       setState(() {

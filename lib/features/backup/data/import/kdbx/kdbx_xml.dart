@@ -157,16 +157,17 @@ Map<XmlElement, String> _decryptProtected(
   for (final element in document.descendantElements) {
     if (element.getAttribute('Protected')?.toLowerCase() != 'true') continue;
     final plain = stream.apply(_base64(element.innerText.trim()));
-    // Yalnızca metin alanları kullanılır; ekler akıştan pay alıp atılır.
-    if (element.name.local == 'Value' &&
-        element.parentElement?.name.local == 'String') {
-      try {
+    try {
+      // Yalnızca metin alanları kullanılır; ekler akıştan pay alıp atılır.
+      if (element.name.local == 'Value' &&
+          element.parentElement?.name.local == 'String') {
         values[element] = utf8.decode(plain);
-      } on FormatException {
-        throw const KdbxCorrupt();
       }
+    } on FormatException {
+      throw const KdbxCorrupt();
+    } finally {
+      plain.fillRange(0, plain.length, 0);
     }
-    plain.fillRange(0, plain.length, 0);
   }
   return values;
 }
