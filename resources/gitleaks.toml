@@ -58,6 +58,8 @@ regexes = [
   # KeePass içe aktarma testlerinin herkese açık deneme TOTP anahtarı
   # (RFC 4226'daki "12345678901234567890"ın ilk 10 baytı, Base32).
   '''^GEZDGNBVGY3TQOJQ$''',
+  # Mozilla API testlerindeki uydurma imza anahtarı (imzali-al.test.mjs).
+  '''^deneme-gizli-anahtar-0123456789abcdef$''',
 ]
 
 # SQLite'ın değiştirilmemiş kaynağı. "sqlite3_api->xxx" ve "iKey==xxx" gibi C
