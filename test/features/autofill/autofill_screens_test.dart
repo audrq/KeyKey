@@ -1128,6 +1128,230 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.textContaining('sahte'), findsWidgets);
     });
+
+    String approvingFor(String packageName, String certHex) => jsonEncode([
+      {
+        'relation': ['delegate_permission/common.get_login_creds'],
+        'target': {
+          'namespace': 'android_app',
+          'package_name': packageName,
+          'sha256_cert_fingerprints': [
+            [
+              for (var i = 0; i < certHex.length; i += 2)
+                certHex.substring(i, i + 2).toUpperCase(),
+            ].join(':'),
+          ],
+        },
+      },
+    ]);
+
+    testWidgets(
+      'kardeş alt alan adında liste açılır, kullanıcı seçince bağlanır',
+      (tester) async {
+        const uniApp = AutofillTarget(
+          packageName: 'edu.uni.ogrenci',
+          appLabel: 'Öğrenci',
+          certsSha256: [githubCert],
+        );
+        logins.items.add(
+          FakeLoginRepository.item(
+            const LoginContent(
+              name: 'Üniversite Portal',
+              username: 'ogrenci1',
+              password: 'portal-parolasi',
+              urls: ['https://portal.uni.edu'],
+            ),
+            id: 30,
+          ),
+        );
+        final bridge = await pumpAutofill(
+          tester,
+          status: VaultOpen(service.newSession()),
+          target: uniApp,
+          domains: [AppDomain(host: 'ogrenci.uni.edu', verified: true)],
+        );
+
+        // Doğrudan dolmaz; liste açılır ve kayıt eşleşme olarak görünür.
+        expect(bridge.filled, isNull);
+        expect(find.text('Üniversite Portal'), findsOneWidget);
+
+        await tester.tap(find.text('Üniversite Portal'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Doldurmadan önce'), findsNothing);
+        expect(bridge.filled?.password, 'portal-parolasi');
+        final portal = logins.items.firstWhere(
+          (i) => i.content.name == 'Üniversite Portal',
+        );
+        expect(portal.content.apps.single.packageName, 'edu.uni.ogrenci');
+        expect(portal.content.apps.single.certsSha256, [githubCert]);
+      },
+    );
+
+    testWidgets('doğrulanan adın üst alan adında liste açılır', (tester) async {
+      const ornekApp = AutofillTarget(
+        packageName: 'com.ornek.app',
+        appLabel: 'Örnek',
+        certsSha256: [githubCert],
+      );
+      logins.items.add(
+        FakeLoginRepository.item(
+          const LoginContent(
+            name: 'Örnek Site',
+            username: 'u',
+            password: 'p-ornek',
+            urls: ['https://ornek.com'],
+          ),
+          id: 31,
+        ),
+      );
+      final bridge = await pumpAutofill(
+        tester,
+        status: VaultOpen(service.newSession()),
+        target: ornekApp,
+        domains: [AppDomain(host: 'login.ornek.com', verified: true)],
+      );
+      expect(bridge.filled, isNull);
+      expect(find.text('Örnek Site'), findsOneWidget);
+    });
+
+    testWidgets('www doğrulanmış adıyla kök alan adı doğrudan dolar', (
+      tester,
+    ) async {
+      const ornekApp = AutofillTarget(
+        packageName: 'com.ornek.app',
+        appLabel: 'Örnek',
+        certsSha256: [githubCert],
+      );
+      logins.items.add(
+        FakeLoginRepository.item(
+          const LoginContent(
+            name: 'Örnek Site',
+            username: 'u',
+            password: 'p-ornek',
+            urls: ['https://ornek.com'],
+          ),
+          id: 31,
+        ),
+      );
+      final bridge = await pumpAutofill(
+        tester,
+        status: VaultOpen(service.newSession()),
+        target: ornekApp,
+        domains: [AppDomain(host: 'www.ornek.com', verified: true)],
+      );
+      expect(bridge.filled?.password, 'p-ornek');
+    });
+
+    testWidgets('joker doğrulanmış adla alt alan adı doğrudan dolar', (
+      tester,
+    ) async {
+      const ornekApp = AutofillTarget(
+        packageName: 'com.ornek.app',
+        appLabel: 'Örnek',
+        certsSha256: [githubCert],
+      );
+      logins.items.add(
+        FakeLoginRepository.item(
+          const LoginContent(
+            name: 'Örnek Giriş',
+            username: 'u',
+            password: 'p-giris',
+            urls: ['https://giris.ornek.com'],
+          ),
+          id: 34,
+        ),
+      );
+      final bridge = await pumpAutofill(
+        tester,
+        status: VaultOpen(service.newSession()),
+        target: ornekApp,
+        domains: [AppDomain(host: '*.ornek.com', verified: true)],
+      );
+      expect(bridge.filled?.password, 'p-giris');
+    });
+
+    testWidgets('çevrimiçi onaylanan kardeş alt alan adında liste açılır, '
+        'seçince bağlanır', (tester) async {
+      settings.settings = verifyOnline();
+      const uniApp = AutofillTarget(
+        packageName: 'edu.uni.ogrenci',
+        appLabel: 'Öğrenci',
+        certsSha256: [githubCert],
+      );
+      final links = FakeAssetLinks({
+        'ogrenci.uni.edu': approvingFor('edu.uni.ogrenci', githubCert),
+      });
+      logins.items.add(
+        FakeLoginRepository.item(
+          const LoginContent(
+            name: 'Üniversite Portal',
+            username: 'ogrenci1',
+            password: 'portal-parolasi',
+            urls: ['https://portal.uni.edu'],
+          ),
+          id: 32,
+        ),
+      );
+
+      final bridge = await pumpAutofill(
+        tester,
+        status: VaultOpen(service.newSession()),
+        target: uniApp,
+        domains: [AppDomain(host: 'ogrenci.uni.edu', verified: false)],
+        assetLinks: links,
+      );
+      expect(links.asked, ['ogrenci.uni.edu']);
+      expect(bridge.filled, isNull);
+      expect(find.text('Üniversite Portal'), findsOneWidget);
+
+      await tester.tap(find.text('Üniversite Portal'));
+      await tester.pumpAndSettle();
+      expect(find.text('Doldurmadan önce'), findsNothing);
+      expect(bridge.filled?.password, 'portal-parolasi');
+      final portal = logins.items.firstWhere(
+        (i) => i.content.name == 'Üniversite Portal',
+      );
+      expect(portal.content.apps.single.packageName, 'edu.uni.ogrenci');
+    });
+
+    testWidgets('çevrimiçi onaylanan adın alt alan adı doğrudan dolar', (
+      tester,
+    ) async {
+      settings.settings = verifyOnline();
+      const uniApp = AutofillTarget(
+        packageName: 'edu.uni.ogrenci',
+        appLabel: 'Öğrenci',
+        certsSha256: [githubCert],
+      );
+      logins.items.add(
+        FakeLoginRepository.item(
+          const LoginContent(
+            name: 'Öğrenci Giriş',
+            username: 'ogrenci2',
+            password: 'ogrenci-parolasi',
+            urls: ['https://giris.ogrenci.uni.edu'],
+          ),
+          id: 33,
+        ),
+      );
+      final links = FakeAssetLinks({
+        'ogrenci.uni.edu': approvingFor('edu.uni.ogrenci', githubCert),
+      });
+      final bridge = await pumpAutofill(
+        tester,
+        status: VaultOpen(service.newSession()),
+        target: uniApp,
+        domains: [AppDomain(host: 'ogrenci.uni.edu', verified: false)],
+        assetLinks: links,
+      );
+      expect(links.asked, ['ogrenci.uni.edu']);
+      expect(bridge.filled?.password, 'ogrenci-parolasi');
+      final sub = logins.items.firstWhere(
+        (i) => i.content.name == 'Öğrenci Giriş',
+      );
+      expect(sub.content.apps.single.packageName, 'edu.uni.ogrenci');
+    });
   });
 
   group('uyarılar', () {
