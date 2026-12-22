@@ -128,8 +128,8 @@ jobs:
           KEYKEY_IMZASIZ: "1"
         run: |
           source resources/scripts/yeniden-dene.sh
-          # 429'da 5 deneme, aralarında 120 sn (Maven'in sınırı dakikalar içinde açılıyor).
-          yeniden_dene_429 5 120 flutter build appbundle --release
+          # Geçici indirme hatasında 5 deneme, aralarında 120 sn (Maven'in sınırı dakikalar içinde açılıyor).
+          yeniden_dene_indirme 5 120 flutter build appbundle --release
           mkdir out
           cp build/app/outputs/bundle/release/app-release.aab out/imzasiz.aab
           cp build/app/outputs/mapping/release/mapping.txt out/mapping.txt

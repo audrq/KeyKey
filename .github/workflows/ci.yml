@@ -87,14 +87,18 @@ jobs:
           key: hooks-android-${{ env.FLUTTER_VERSION }}-${{ hashFiles('pubspec.lock') }}
       - run: flutter pub get
       - name: Yayın APK'sı
-        run: flutter build apk --release --target-platform android-arm64,android-x64
+        run: |
+          source resources/scripts/yeniden-dene.sh
+          yeniden_dene_indirme 3 60 flutter build apk --release --target-platform android-arm64,android-x64
       - name: APK güvenlik denetimi
         run: bash resources/scripts/check-release-apk.sh
       # Otomatik doldurmanın saf Kotlin kısımları. Gradle ayarlarını bir önceki
       # flutter build adımı hazırlar.
       - name: Kotlin birim testleri
         working-directory: android
-        run: ./gradlew :app:testDebugUnitTest --console=plain
+        run: |
+          source ../resources/scripts/yeniden-dene.sh
+          yeniden_dene_indirme 3 60 ./gradlew :app:testDebugUnitTest --console=plain
 
   # Biçim ve analiz platformdan bağımsız, "Kod kalitesi"nde koşar. Burada
   # Windows'ta birim testleri, yayın derlemesi, paket denetimi ve Windows'ta
