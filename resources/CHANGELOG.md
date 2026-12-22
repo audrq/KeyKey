@@ -2,6 +2,14 @@
 
 KeyKey'deki kullanıcıya görünen değişiklikler. Sürüm numaraları [anlamsal sürümlemeye](https://semver.org/lang/tr/) uyar. Yayımlanmamış değişiklikler "Yayımlanmamış" başlığı altında birikir; yayında başlık sürümün adını alır ([yayın](docs/yayin.md)).
 
+## 1.24.2
+
+### Güvenlik
+
+- **Uygulamalarda da kardeş alt alan adında sormadan doldurma yok (Android):** Bir uygulama yalnızca `ogrenci.uni.edu`'nun sahibi olduğunu kanıtladıysa, `portal.uni.edu` kaydın artık sormadan dolmuyor; liste açılıyor ve kaydı sen seçiyorsun. Aynı adreste ya da onun altındaki adreslerde eskisi gibi doğrudan doluyor.
+- **Kopyalanan parola panoda kalmıyor (Windows):** 30 saniye dolduğunda başka bir program panoyu kullanıyorsa KeyKey artık vazgeçmiyor, temizleyene kadar her saniye yeniden deniyor.
+- **Zen eklentisi yalıtılmış çerçevelerde çalışmıyor:** Bir sitenin güvenmediği içeriği gösterdiği yalıtılmış (`sandbox`) çerçevelerde öneri, doldurma ve kaydetme yok.
+
 ## 1.24.1
 
 ### Düzeltilenler

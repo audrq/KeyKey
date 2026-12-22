@@ -75,10 +75,10 @@ Hesapsız parola yöneticisi ve 2FA. Telefonundaki KeyKey'le isteğe bağlı, u�
 
 ## Bu sürümdeki yenilikler (en çok 1500 karakter)
 
-Partner Center → Mağaza listelemeleri → Türkçe → "Bu sürümdeki yenilikler". Her gönderimde güncellenir; 1.24.1 için (Store'a son gönderilen 1.24.0):
+Partner Center → Mağaza listelemeleri → Türkçe → "Bu sürümdeki yenilikler". Her gönderimde güncellenir; 1.24.2 için (Store'a son gönderilen 1.24.1):
 
 ```text
-• Bağlantılar yeniden açılıyor: Ayarlar'daki site, gizlilik bildirimi ve kullanım koşulları bağlantıları projenin yeni adresine (audrq.github.io/KeyKey) gidiyor.
+• Kopyaladığın parola panoda kalmıyor: 30 saniye dolduğunda başka bir program panoyu kullanıyorsa KeyKey artık vazgeçmiyor, temizleyene kadar yeniden deniyor.
 ```
 
 ## Telif hakkı

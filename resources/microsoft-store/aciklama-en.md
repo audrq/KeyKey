@@ -75,10 +75,10 @@ Password manager and 2FA with no account. Optional end-to-end encrypted sync wit
 
 ## What's new in this version (up to 1500 characters)
 
-Partner Center → Store listings → English → "What's new in this version". Updated with every submission; for 1.24.1 (last submitted to the Store: 1.24.0):
+Partner Center → Store listings → English → "What's new in this version". Updated with every submission; for 1.24.2 (last submitted to the Store: 1.24.1):
 
 ```text
-• Links work again: the website, privacy notice and terms links in Settings now go to the project's new address (audrq.github.io/KeyKey).
+• Copied passwords don't linger: if another program is using the clipboard when the 30 seconds are up, KeyKey now keeps trying until your password is cleared.
 ```
 
 ## Copyright

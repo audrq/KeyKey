@@ -1,0 +1,1 @@
+• Daha güvenli doldurma: Bir uygulama, kaydındaki adresin sahibi olduğunu tam olarak kanıtlayamıyorsa KeyKey parolanı artık sormadan doldurmuyor; liste açılıyor, kaydı sen seçiyorsun. Kendi adresinde her şey eskisi gibi tek dokunuşla.

@@ -1,7 +1,7 @@
 name: keykey
 description: "Android için parola yöneticisi ve 2FA doğrulama uygulaması."
 publish_to: "none"
-version: 1.24.1+38
+version: 1.24.2+39
 
 environment:
   sdk: ^3.13.7

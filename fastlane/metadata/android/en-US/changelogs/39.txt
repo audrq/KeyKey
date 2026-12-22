@@ -1,0 +1,1 @@
+• Safer autofill: when an app can't fully prove it owns the address in your record, KeyKey no longer fills your password without asking; a list opens and you pick the record. On its own address, everything still works with a single tap.
