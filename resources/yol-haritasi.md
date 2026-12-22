@@ -389,7 +389,7 @@ Proje sahibi (2026-12-11): "tarayıcıdan bir şifre giriyorsam kaydetmiyor, sad
 - [ ] Başarım: büyük kasada listeler tembel kurulsun (arama sonuçları, klasör, favoriler, parola raporu, doldurma seçicisi; `SliverList.builder`).
 - [ ] Başarım: kilit açılışında kayıtların toplu şifre çözümü, JSON ve yedek kodlaması ana izolattan çıksın.
 - [ ] Başarım: tek kayıt değişince bütün kasanın yeniden indekslenmesi ve parola raporunun baştan hesaplanması azaltılsın; `AppShell`/`KasaScreen`/`VaultScreen` sağlayıcıları `select` ile izlesin.
-- [ ] Başarım: içe aktarmada kayıtlar tek işlemde yazılsın; `Records(type)` indeksi (şema göçü, K1).
+- [ ] Başarım: `Records(type)` indeksi (şema göçü, K1). İçe aktarma zaten tek işlemde.
 - [x] Güvenlik (düşük): parmak izi açılırken kilitlenen kasa, iptal edilen kurulum, hata yolunda anahtar temizliği ve Windows panosunun yeniden denenmesi 1.24.2'de; kalanlar aşağıda "Bakım — Son kontrol" bölümünde.
 - Bilerek kabul edilen: Windows boru köprüsü tarayıcıyı dosya adıyla tanır; aynı kullanıcının zararlı yazılımı tehdit modelinin dışında (güvenlik tasarımı, bilinen sınır 16).
 
@@ -414,6 +414,10 @@ Proje sahibi bilgisayarı formatladı, projeyi `D:\Projeler\KeyKey`'e taşıdı,
 - [x] Windows panosu meşgulse temizlik yeniden deneniyor; kilitlenen oturumda parmak izi yuvası yazılmıyor; hata ve iptal yollarında anahtar siliniyor.
 - [x] Eski GitHub adı `aaudraa` organizasyon olarak geri alındı (proje sahibi): 1.19.0-1.24.0 güncellemeyi o adreste arıyor. Ad bırakılmaz, altında `KeyKey` adlı depo açılmaz.
 - [x] Sekiz bağımlılık güncellemesi tek seferde; Dependabot küçük güncellemeleri artık tek PR'da topluyor.
+- [x] İkinci tur: arayüz incelemesi (DeepSeek V4.1 Flash) ile veri kaybı ve yerel kod denetimi (Opus 5.6). Düzenlemenin senkronu ezmesi (dört kayıt türü), yükleme düşünce eski kalan liste, ekran kapanınca yarım kalan geri yükleme/katılma/içe aktarma, bozuk kayıt varken silinen eski yedekler kapandı.
+- [ ] İçe aktarma işlemi sürerken başka yoldan 2FA'ya dokunulursa işlem ile 2FA sırası birbirini bekleyebiliyor (yeniden başlatınca düzelir). 2FA sırası işlemin dışından başlatılmalı.
+- [ ] İçe aktarmada alınmayan alanlar (Bitwarden parola geçmişi, bağlı özel alanlar) önizlemede söylensin.
+- [ ] Ayarlar: yazım işlem içinde ve kasa kimliği denetlenerek yapılsın; açılışta ayar okunamazsa "yeniden dene" gösterilsin.
 - [ ] Yalıtılmış çerçeve denetimi gerçek Zen'de tek sayfalık bir denemeyle doğrulansın (birim testi var).
 - [ ] Senkron istemcilerinde sıkıştırılmış yanıt: boyut sınırı var ama parça açıldıktan sonra bakılıyor. Düzeltme (`Accept-Encoding: identity`) gerçek bir WebDAV sunucusuyla denenmeden alınmadı.
 - Bilerek kabul edilen: Android 11'de yalnızca dokunulan noktayı örten pencere engellenir (güvenlik tasarımı, tapjacking satırları); kısmi örtmeyi de engellemek yüzen pencereler açıkken KeyKey'i kullanılmaz yapardı.

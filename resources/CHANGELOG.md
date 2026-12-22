@@ -10,6 +10,14 @@ KeyKey'deki kullanıcıya görünen değişiklikler. Sürüm numaraları [anlams
 - **Kopyalanan parola panoda kalmıyor (Windows):** 30 saniye dolduğunda başka bir program panoyu kullanıyorsa KeyKey artık vazgeçmiyor, temizleyene kadar her saniye yeniden deniyor.
 - **Zen eklentisi yalıtılmış çerçevelerde çalışmıyor:** Bir sitenin güvenmediği içeriği gösterdiği yalıtılmış (`sandbox`) çerçevelerde öneri, doldurma ve kaydetme yok.
 
+### Düzeltilenler
+
+- **Aynı anda yapılan değişiklikler birbirini silmiyor:** Bir parolayı, kartı, notu ya da 2FA hesabını düzenlerken öteki cihazından o kaydın yeni hali gelirse, yalnızca senin değiştirdiğin alanlar yazılıyor. Öteki cihazda yenilediğin 2FA anahtarı artık eskisiyle ezilmiyor.
+- **Eşitlemede yükleme düşse de gelen kayıtlar hemen görünüyor.**
+- **Geri yükleme, senkrona katılma ve içe aktarma yarım kalmıyor:** İşlem sürerken ekran kapanırsa ya da kasa kilitlenirse uygulama eski haliyle açık kalmıyor; bu sırada geri tuşu ekranı kapatmıyor.
+- **Eski sağlam yedekler korunuyor:** Kasada okunamayan bir kayıt varsa otomatik yedek eskileri silmiyor. Android'de var olan bir dosyanın üstüne yedek yazılamazsa KeyKey o dosyayı silmiyor.
+- **Windows'ta açılamayan kasa ekranı** artık Windows'ta ne yapacağını anlatıyor.
+
 ## 1.24.1
 
 ### Düzeltilenler

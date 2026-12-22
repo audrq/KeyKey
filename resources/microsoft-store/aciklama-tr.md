@@ -79,6 +79,8 @@ Partner Center → Mağaza listelemeleri → Türkçe → "Bu sürümdeki yenili
 
 ```text
 • Kopyaladığın parola panoda kalmıyor: 30 saniye dolduğunda başka bir program panoyu kullanıyorsa KeyKey artık vazgeçmiyor, temizleyene kadar yeniden deniyor.
+• Değişikliklerin silinmiyor: Bir kaydı iki cihazda aynı anda düzenlesen de öteki cihazdaki yeni parola, kart, not ya da 2FA anahtarı korunuyor.
+• Yarım kalan işlem yok: Geri yükleme, senkrona katılma ve içe aktarma ekran kapansa da tamamlanıyor.
 ```
 
 ## Telif hakkı

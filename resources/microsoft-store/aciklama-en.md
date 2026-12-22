@@ -79,6 +79,8 @@ Partner Center → Store listings → English → "What's new in this version". 
 
 ```text
 • Copied passwords don't linger: if another program is using the clipboard when the 30 seconds are up, KeyKey now keeps trying until your password is cleared.
+• Your changes stay: edit a record on two devices at once and the new password, card, note or 2FA key from the other one is kept.
+• Nothing left half done: restoring, joining sync and importing finish even if the screen closes.
 ```
 
 ## Copyright

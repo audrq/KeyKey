@@ -1,1 +1,3 @@
-• Daha güvenli doldurma: Bir uygulama, kaydındaki adresin sahibi olduğunu tam olarak kanıtlayamıyorsa KeyKey parolanı artık sormadan doldurmuyor; liste açılıyor, kaydı sen seçiyorsun. Kendi adresinde her şey eskisi gibi tek dokunuşla.
+• Daha güvenli doldurma: Uygulama, kaydındaki adresin sahibi olduğunu tam kanıtlayamıyorsa parolan sormadan dolmuyor; kaydı sen seçiyorsun.
+• Değişikliklerin silinmiyor: Bir kaydı iki cihazda aynı anda düzenlesen de öteki cihazdaki yeni parola, kart, not ya da 2FA anahtarı korunuyor.
+• Yarım kalan işlem yok: Geri yükleme, senkrona katılma ve içe aktarma ekran kapansa da tamamlanıyor.
