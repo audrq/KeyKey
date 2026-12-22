@@ -30,6 +30,7 @@
   /* Dar ekran <details> menüsünü seçimde veya Esc ile kapat */
   var menu = document.querySelector('.bar-menu');
   if (menu) {
+    var menuSummary = menu.querySelector('summary');
     menu.addEventListener('click', function (e) {
       if (e.target.closest('a')) menu.removeAttribute('open');
     });
@@ -41,6 +42,7 @@
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape' && menu.hasAttribute('open')) {
         menu.removeAttribute('open');
+        if (menuSummary) menuSummary.focus();
       }
     });
   }
@@ -116,6 +118,14 @@
     var sy = window.scrollY || window.pageYOffset || 0;
     var stickyH = Math.max(320, m.vh - m.barH);
 
+    // data-scroll-in dönüşümleri sahne ve scrollHeight ölçümlerini bozmasın
+    var prevTransforms = [];
+    for (var p = 0; p < scrollItems.length; p++) {
+      var prevT = scrollItems[p].el.style.transform;
+      prevTransforms.push(prevT);
+      if (prevT) scrollItems[p].el.style.transform = '';
+    }
+
     if (vaultStage) {
       var vr = vaultStage.getBoundingClientRect();
       m.vaultTop = vr.top + sy - m.barH;
@@ -161,12 +171,12 @@
 
     for (var i = 0; i < scrollItems.length; i++) {
       var it = scrollItems[i];
-      // Mevcut transform ölçümü bozmasın diye offsetTop zinciri yerine anlık düzeltme
-      var prevT = it.el.style.transform;
-      if (prevT) it.el.style.transform = '';
       it.top = it.el.getBoundingClientRect().top + sy;
-      if (prevT) it.el.style.transform = prevT;
       it.lastP = -1;
+    }
+
+    for (var r = 0; r < scrollItems.length; r++) {
+      if (prevTransforms[r]) scrollItems[r].el.style.transform = prevTransforms[r];
     }
 
     lastVaultP = -1;
@@ -392,6 +402,10 @@
   }
 
   function clearAllInline() {
+    if (rafId) {
+      window.cancelAnimationFrame(rafId);
+      rafId = 0;
+    }
     var list = [
       heroIntro, vaultRig, vaultLeft, vaultRight, vaultSeam, vaultGlow,
       vaultPhone, capLeft, capRight, syncPhone, syncDesktop, syncFill,
@@ -403,8 +417,16 @@
     for (var r = 0; r < vaultRings.length; r++) vaultRings[r].removeAttribute('style');
     for (var k = 0; k < vaultKnobs.length; k++) vaultKnobs[k].removeAttribute('style');
     for (var e = 0; e < doorEdges.length; e++) doorEdges[e].removeAttribute('style');
-    for (var s = 0; s < scrollItems.length; s++) scrollItems[s].el.removeAttribute('style');
+    for (var d = 0; d < stepDots.length; d++) stepDots[d].classList.remove('is-lit');
+    for (var s = 0; s < scrollItems.length; s++) {
+      scrollItems[s].el.removeAttribute('style');
+      scrollItems[s].lastP = -1;
+    }
     if (syncStage) syncStage.classList.remove('is-arrived');
+    syncArrived = false;
+    lastVaultP = -1;
+    lastSyncS = -1;
+    lastCloseC = -1;
   }
 
   function tickScroll() {
@@ -459,13 +481,20 @@
     window.addEventListener('scroll', requestTick, { passive: true });
     window.addEventListener('resize', function () {
       measureAll();
-      requestTick();
+      if (!reducedMotion) {
+        if (rafId) {
+          window.cancelAnimationFrame(rafId);
+          rafId = 0;
+        }
+        tickScroll();
+      }
     }, { passive: true });
   }
 
   /* =========================================================
      2. CANLI 2FA KODLARI (GÖRÜNÜR DEĞİLKEN DURUR)
      ========================================================= */
+  var syncTotpRun = null;
   var demo2fa = document.querySelector('[data-demo-2fa]');
   if (demo2fa) {
     var sampleCodes = [
@@ -528,7 +557,7 @@
       totpRaf = window.requestAnimationFrame(loopTotp);
     }
 
-    function syncTotpRun() {
+    syncTotpRun = function () {
       if (totpVisible && !document.hidden && !reducedMotion) {
         if (!totpRaf) {
           lastTs = 0;
@@ -539,7 +568,7 @@
         totpRaf = 0;
         lastTs = 0;
       }
-    }
+    };
 
     paintTotp(PERIOD - elapsed);
 
@@ -560,6 +589,7 @@
   /* =========================================================
      3. OTOMATİK DOLDURMA DEMOSU (BİR KEZ, TIKLAYINCA TEKRAR)
      ========================================================= */
+  var settleFillOnReduce = null;
   var demoFill = document.querySelector('[data-demo-fill]');
   if (demoFill) {
     var fillTimers = [];
@@ -568,6 +598,11 @@
     function clearFillTimers() {
       while (fillTimers.length) window.clearTimeout(fillTimers.pop());
     }
+
+    settleFillOnReduce = function () {
+      clearFillTimers();
+      demoFill.className = 'demo-fill is-filled';
+    };
 
     function playAutofill() {
       clearFillTimers();
@@ -611,11 +646,23 @@
   /* =========================================================
      4. KASA SAĞLIĞI (100'E SAYAR, BİR KEZ)
      ========================================================= */
+  var settleHealthOnReduce = null;
   var demoHealth = document.querySelector('[data-demo-health]');
   if (demoHealth) {
     var scoreEl = demoHealth.querySelector('[data-health-score]');
     var barEl = demoHealth.querySelector('[data-health-bar]');
     var healthDone = false;
+    var healthRaf = 0;
+
+    settleHealthOnReduce = function () {
+      healthDone = true;
+      if (healthRaf) {
+        window.cancelAnimationFrame(healthRaf);
+        healthRaf = 0;
+      }
+      if (scoreEl) scoreEl.textContent = '100';
+      if (barEl) barEl.removeAttribute('style');
+    };
 
     if (scoreEl && barEl && !reducedMotion && 'IntersectionObserver' in window) {
       if (demoHealth.getBoundingClientRect().top > window.innerHeight * 0.92) {
@@ -626,21 +673,32 @@
         if (!entries[0].isIntersecting || healthDone) return;
         healthDone = true;
         obs.unobserve(demoHealth);
+        if (reducedMotion) {
+          scoreEl.textContent = '100';
+          barEl.removeAttribute('style');
+          return;
+        }
         var t0 = 0;
         var dur = 920;
         function stepHealth(ts) {
+          healthRaf = 0;
+          if (reducedMotion) {
+            scoreEl.textContent = '100';
+            barEl.removeAttribute('style');
+            return;
+          }
           if (!t0) t0 = ts;
           var p = easeOutCubic((ts - t0) / dur);
           scoreEl.textContent = String(Math.round(p * 100));
           barEl.style.transform = 'scaleX(' + p.toFixed(4) + ')';
           if (ts - t0 < dur) {
-            window.requestAnimationFrame(stepHealth);
+            healthRaf = window.requestAnimationFrame(stepHealth);
           } else {
             scoreEl.textContent = '100';
             barEl.style.transform = 'scaleX(1)';
           }
         }
-        window.requestAnimationFrame(stepHealth);
+        healthRaf = window.requestAnimationFrame(stepHealth);
       }, { threshold: 0.3 });
       healthObs.observe(demoHealth);
     }
@@ -736,10 +794,13 @@
       reducedMotion = e.matches;
       if (reducedMotion) {
         clearAllInline();
+        if (settleFillOnReduce) settleFillOnReduce();
+        if (settleHealthOnReduce) settleHealthOnReduce();
       } else {
         measureAll();
         requestTick();
       }
+      if (syncTotpRun) syncTotpRun();
     });
   }
 })();

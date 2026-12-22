@@ -77,7 +77,7 @@
   {%- assign dl_exe_sub = "Installer (.exe)" -%}
   {%- assign dl_play_sub = "Coming soon" -%}
   {%- assign dl_ext_sub = "Browser extension" -%}
-  {%- assign dl_ext_note = "Click the .xpi file on the release page in Zen, then choose Add. The extension works with KeyKey installed from the installer, not from the Microsoft Store." -%}
+  {%- assign dl_ext_note = "Click the .xpi file on the release page in Zen or Firefox, then choose Add. The extension works with KeyKey installed from the installer, not from the Microsoft Store." -%}
   {%- assign dl_note = 'The installer is unsigned: if Windows warns you, choose "More info", then "Run anyway". To update, download the new installer and run it; your vault stays in place.' -%}
 {%- else -%}
   {%- assign id_features = "ozellikler" -%}
@@ -157,7 +157,7 @@
   {%- assign dl_exe_sub = "Kurulum dosyası (.exe)" -%}
   {%- assign dl_play_sub = "Yakında" -%}
   {%- assign dl_ext_sub = "Tarayıcı eklentisi" -%}
-  {%- assign dl_ext_note = "Açılan sayfadaki .xpi dosyasına Zen'de tıkla, sonra Ekle'ye bas. Eklenti, Microsoft Store'dan değil kurulum dosyasıyla kurulan KeyKey ile çalışır." -%}
+  {%- assign dl_ext_note = "Açılan sayfadaki .xpi dosyasına Zen ya da Firefox'ta tıkla, sonra Ekle'ye bas. Eklenti, Microsoft Store'dan değil kurulum dosyasıyla kurulan KeyKey ile çalışır." -%}
   {%- assign dl_note = 'Kurulum dosyası imzasız: Windows uyarırsa "Ek bilgi"ye, sonra "Yine de çalıştır"a bas. Yeni sürümü kurmak için yeni dosyayı indirip çalıştırman yeter, kasan yerinde kalır.' -%}
 {%- endif -%}
 
@@ -516,7 +516,7 @@
           <span class="dl-sub">{{ dl_exe_sub }}</span>
         </a>
         <a class="dl-btn dl-btn--secondary" href="https://github.com/audrq/KeyKey/releases/latest">
-          <span class="dl-plat">Zen</span>
+          <span class="dl-plat">Zen, Firefox</span>
           <span class="dl-sub">{{ dl_ext_sub }}</span>
         </a>
         <span class="dl-btn dl-btn--disabled" aria-disabled="true">

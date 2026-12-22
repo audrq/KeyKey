@@ -78,7 +78,13 @@
   --font: "Figtree", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --radius: 24px;
   --bar-h: 62px;
-  --dial-size: min(78svh, 760px, 84vw);
+  --dial-size: min(78vh, 760px, 84vw);
+}
+
+@supports (height: 1svh) {
+  :root {
+    --dial-size: min(78svh, 760px, 84vw);
+  }
 }
 
 @media (prefers-color-scheme: dark) {
@@ -347,6 +353,7 @@ a:hover { text-decoration-thickness: 2px; }
 .vault-sticky {
   position: relative;
   width: 100%;
+  overflow-x: clip;
 }
 
 /* Ortalı açılış başlığı, kısa satır ve düğmeler */
@@ -465,6 +472,7 @@ a:hover { text-decoration-thickness: 2px; }
 
 /* Telefon çerçevesi (sade CSS) */
 .phone-frame {
+  width: min(272px, calc((100vh - 124px) * 0.435));
   width: min(272px, calc((100svh - 124px) * 0.435));
   padding: 7px;
   border-radius: 34px;
@@ -631,7 +639,9 @@ a:hover { text-decoration-thickness: 2px; }
   html.js .vault-sticky {
     position: sticky;
     top: var(--bar-h);
+    height: calc(100vh - var(--bar-h));
     height: calc(100svh - var(--bar-h));
+    overflow: hidden;
     overflow: clip;
   }
 
@@ -688,6 +698,7 @@ a:hover { text-decoration-thickness: 2px; }
   position: relative;
   z-index: 1;
   padding: 88px 0 0;
+  overflow-x: hidden;
   overflow-x: clip;
 }
 
@@ -1199,18 +1210,21 @@ a:hover { text-decoration-thickness: 2px; }
   font-size: 13px;
   font-weight: 700;
   box-shadow: var(--shadow-card);
-  opacity: 0;
-  transform: translate3d(0, -6px, 0) scale(0.94);
-  transition: opacity 280ms ease, transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
   pointer-events: none;
 }
 
-.sync-stage.is-arrived .win-badge {
-  opacity: 1;
-  transform: translate3d(0, 0, 0) scale(1);
-}
-
 @media (prefers-reduced-motion: no-preference) {
+  html.js .win-badge {
+    opacity: 0;
+    transform: translate3d(0, -6px, 0) scale(0.94);
+    transition: opacity 280ms ease, transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  html.js .sync-stage.is-arrived .win-badge {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+
   .sync-stage.is-arrived .win-ping {
     animation: kk-win-ping 760ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
   }
@@ -1538,7 +1552,10 @@ a:hover { text-decoration-thickness: 2px; }
 }
 
 @media (max-width: 960px) {
-  :root { --dial-size: min(70svh, 620px, 84vw); }
+  :root { --dial-size: min(70vh, 620px, 84vw); }
+  @supports (height: 1svh) {
+    :root { --dial-size: min(70svh, 620px, 84vw); }
+  }
 
   .tile-2fa { grid-column: span 6; }
   .tile-fill { grid-column: span 6; }
@@ -1578,6 +1595,7 @@ a:hover { text-decoration-thickness: 2px; }
   }
 
   .phone-frame {
+    width: min(216px, 55vw, calc((100vh - 220px) * 0.435));
     width: min(216px, 55vw, calc((100svh - 220px) * 0.435));
     border-radius: 28px;
     padding: 6px;
@@ -1625,7 +1643,12 @@ a:hover { text-decoration-thickness: 2px; }
 @media (max-width: 680px) {
   :root {
     --bar-h: 56px;
-    --dial-size: min(124vw, 496px, 64svh);
+    --dial-size: min(124vw, 496px, 64vh);
+  }
+  @supports (height: 1svh) {
+    :root {
+      --dial-size: min(124vw, 496px, 64svh);
+    }
   }
 
   .wrap, .bar-inner, .foot-inner { padding-left: 16px; padding-right: 16px; }
