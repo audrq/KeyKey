@@ -54,6 +54,7 @@ class FakeAutofillBridge implements AutofillBridge {
   int fillCount = 0;
   AutofillCard? card;
   CardFieldChoice? cardField;
+  int? cardOtherField;
   bool cancelled = false;
 
   /// "Bu uygulamada önerme" seçildi mi; [notice] bildirimi de kaydedilir.
@@ -93,9 +94,11 @@ class FakeAutofillBridge implements AutofillBridge {
     required AutofillCard card,
     required String notice,
     CardFieldChoice? field,
+    int? otherField,
   }) async {
     this.card = card;
     cardField = field;
+    cardOtherField = otherField;
     this.notice = notice;
     fillCount++;
   }
@@ -2170,7 +2173,16 @@ void main() {
         appLabel: 'Örnek Giriş',
         certsSha256: [cert],
         forCard: true,
-        askCardField: true,
+        cardFieldCount: 3,
+        tappedCardField: 2,
+      );
+      const twoBoxApp = AutofillTarget(
+        packageName: 'io.github.aaudraa.ornekgiris',
+        appLabel: 'Örnek Giriş',
+        certsSha256: [cert],
+        forCard: true,
+        cardFieldCount: 2,
+        tappedCardField: 0,
       );
       const insecureUnlabeled = AutofillTarget(
         packageName: 'com.android.chrome',
@@ -2178,10 +2190,11 @@ void main() {
         webDomain: 'odeme.example.com',
         webScheme: 'http',
         forCard: true,
-        askCardField: true,
+        cardFieldCount: 3,
+        tappedCardField: 2,
       );
 
-      testWidgets('askCardField kapalıysa soru çıkmıyor', (tester) async {
+      testWidgets('hedefsiz istekte soru çıkmıyor', (tester) async {
         final bridge = await pumpOpen(tester);
 
         await tester.tap(find.text('Örnek kart'));
@@ -2190,101 +2203,216 @@ void main() {
         expect(find.text('Dokunduğun kutu hangisi?'), findsNothing);
         expect(bridge.card, isNotNull);
         expect(bridge.cardField, isNull);
+        expect(bridge.cardOtherField, isNull);
       });
 
-      testWidgets('kart numarası seçimi doğru değeri yolluyor', (tester) async {
+      testWidgets(
+        'numara seçilince ikinci sorudan isim kutusu da dolduruluyor',
+        (tester) async {
+          final bridge = await pumpOpen(tester, target: unlabeledApp);
+
+          await tester.tap(find.text('Örnek kart'));
+          await tester.pumpAndSettle();
+
+          expect(find.text('Dokunduğun kutu hangisi?'), findsOneWidget);
+          expect(
+            find.text(
+              'Bu uygulama kutuların adını bildirmiyor. KeyKey yanlış yere '
+              'yazmasın diye soruyor.',
+            ),
+            findsOneWidget,
+          );
+          expect(find.text('Seçilen kart: Örnek kart'), findsOneWidget);
+          expect(bridge.card, isNull);
+
+          await tester.tap(find.text('Kart numarası'));
+          await tester.pumpAndSettle();
+
+          expect(
+            find.text('Kart üzerindeki isim hangi kutuda?'),
+            findsOneWidget,
+          );
+          expect(find.text('1. kutu'), findsOneWidget);
+          expect(find.text('2. kutu'), findsOneWidget);
+          expect(find.text('3. kutu'), findsNothing);
+          expect(find.text('Kart numarası'), findsOneWidget);
+          expect(find.text('Yalnızca bunu doldur'), findsOneWidget);
+          expect(find.bySemanticsLabel('3 kutudan 1. kutu'), findsOneWidget);
+          expect(find.bySemanticsLabel('3 kutudan 2. kutu'), findsOneWidget);
+          expect(
+            find.bySemanticsLabel('3 kutudan 3. kutu, Kart numarası'),
+            findsOneWidget,
+          );
+          expect(bridge.card, isNull);
+
+          // Dokunulan dolu kutuya basmak hiçbir şey yapmaz.
+          await tester.tap(find.text('Kart numarası'));
+          await tester.pumpAndSettle();
+          expect(bridge.card, isNull);
+
+          await tester.tap(find.text('2. kutu'));
+          await tester.pumpAndSettle();
+
+          expect(bridge.card!.number, '4111111111111111');
+          expect(bridge.card!.cardholder, 'DENEME KİŞİ');
+          expect(bridge.cardField, CardFieldChoice.number);
+          expect(bridge.cardOtherField, 1);
+          expect(bridge.notice, 'Örnek kart dolduruldu');
+          expect(vaultStatus(tester), isA<VaultLocked>());
+        },
+      );
+
+      testWidgets(
+        'isim seçilince ikinci sorudan numara kutusu da dolduruluyor',
+        (tester) async {
+          final bridge = await pumpOpen(tester, target: unlabeledApp);
+
+          await tester.tap(find.text('Örnek kart'));
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('Kart üzerindeki isim'));
+          await tester.pumpAndSettle();
+
+          expect(find.text('Kart numarası hangi kutuda?'), findsOneWidget);
+          expect(find.text('1. kutu'), findsOneWidget);
+          expect(find.text('2. kutu'), findsOneWidget);
+          expect(find.text('Kart üzerindeki isim'), findsOneWidget);
+          expect(
+            find.bySemanticsLabel('3 kutudan 3. kutu, Kart üzerindeki isim'),
+            findsOneWidget,
+          );
+          expect(bridge.card, isNull);
+
+          await tester.tap(find.text('1. kutu'));
+          await tester.pumpAndSettle();
+
+          expect(bridge.card!.cardholder, 'DENEME KİŞİ');
+          expect(bridge.card!.number, '4111111111111111');
+          expect(bridge.cardField, CardFieldChoice.holder);
+          expect(bridge.cardOtherField, 0);
+          expect(vaultStatus(tester), isA<VaultLocked>());
+        },
+      );
+
+      testWidgets('yalnızca bunu doldur öteki kutuyu boş bırakıyor', (
+        tester,
+      ) async {
         final bridge = await pumpOpen(tester, target: unlabeledApp);
 
         await tester.tap(find.text('Örnek kart'));
         await tester.pumpAndSettle();
-
-        expect(find.text('Dokunduğun kutu hangisi?'), findsOneWidget);
-        expect(
-          find.text(
-            'Bu uygulama kutuların adını bildirmiyor. KeyKey yanlış yere '
-            'yazmasın diye soruyor.',
-          ),
-          findsOneWidget,
-        );
-        expect(find.text('Seçilen kart: Örnek kart'), findsOneWidget);
-        expect(bridge.card, isNull);
-
         await tester.tap(find.text('Kart numarası'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Yalnızca bunu doldur'));
         await tester.pumpAndSettle();
 
         expect(bridge.card!.number, '4111111111111111');
         expect(bridge.cardField, CardFieldChoice.number);
-        expect(bridge.notice, 'Örnek kart dolduruldu');
+        expect(bridge.cardOtherField, isNull);
+        expect(bridge.fillCount, 1);
         expect(vaultStatus(tester), isA<VaultLocked>());
       });
 
-      testWidgets('kart üzerindeki isim seçimi doğru değeri yolluyor', (
+      testWidgets('iki geniş kutu olsa da ikinci soru soruluyor', (
         tester,
       ) async {
-        final bridge = await pumpOpen(tester, target: unlabeledApp);
+        final bridge = await pumpOpen(tester, target: twoBoxApp);
 
         await tester.tap(find.text('Örnek kart'));
         await tester.pumpAndSettle();
-        await tester.tap(find.text('Kart üzerindeki isim'));
-        await tester.pumpAndSettle();
-
-        expect(bridge.card!.cardholder, 'DENEME KİŞİ');
-        expect(bridge.cardField, CardFieldChoice.holder);
-        expect(vaultStatus(tester), isA<VaultLocked>());
-      });
-
-      testWidgets('geri düğmesi ve geri tuşu doldurmadan listeye döner', (
-        tester,
-      ) async {
-        final bridge = await pumpOpen(tester, target: unlabeledApp);
-
-        await tester.tap(find.text('Örnek kart'));
-        await tester.pumpAndSettle();
-        await tester.tap(find.text('Geri'));
-        await tester.pumpAndSettle();
-
-        expect(find.text('Dokunduğun kutu hangisi?'), findsNothing);
-        expect(find.text('Örnek kart'), findsOneWidget);
-        expect(bridge.card, isNull);
-        expect(bridge.cancelled, isFalse);
-        expect(vaultStatus(tester), isA<VaultOpen>());
-
-        await tester.tap(find.text('Örnek kart'));
-        await tester.pumpAndSettle();
-        await tester.binding.handlePopRoute();
-        await tester.pumpAndSettle();
-
-        expect(find.text('Dokunduğun kutu hangisi?'), findsNothing);
-        expect(find.text('Örnek kart'), findsOneWidget);
-        expect(bridge.card, isNull);
-        expect(bridge.cancelled, isFalse);
-        expect(vaultStatus(tester), isA<VaultOpen>());
-      });
-
-      testWidgets('kart sahibinin adı boşsa isim düğmesi kapalı', (
-        tester,
-      ) async {
-        final bridge = await pumpOpen(tester, target: unlabeledApp);
-
-        await tester.tap(find.text('Mastercard •••• 4444').first);
-        await tester.pumpAndSettle();
-
-        final holderButton = tester.widget<OutlinedButton>(
-          find.widgetWithText(OutlinedButton, 'Kart üzerindeki isim'),
-        );
-        expect(holderButton.onPressed, isNull);
-
-        await tester.tap(find.text('Kart üzerindeki isim'));
-        await tester.pumpAndSettle();
-        expect(bridge.card, isNull);
-
         await tester.tap(find.text('Kart numarası'));
         await tester.pumpAndSettle();
-        expect(bridge.card!.number, '5555555555554444');
+
+        expect(find.text('Kart üzerindeki isim hangi kutuda?'), findsOneWidget);
+        expect(find.text('1. kutu'), findsNothing);
+        expect(find.text('2. kutu'), findsOneWidget);
+        expect(find.bySemanticsLabel('2 kutudan 2. kutu'), findsOneWidget);
+        expect(bridge.card, isNull);
+
+        await tester.tap(find.text('2. kutu'));
+        await tester.pumpAndSettle();
+
         expect(bridge.cardField, CardFieldChoice.number);
+        expect(bridge.cardOtherField, 1);
       });
 
-      testWidgets('http uyarısı onaylandıktan sonra kutu sorusu çıkıyor', (
+      testWidgets('geri düğmesi ve geri tuşu ikinci sorudan birinciye, '
+          'oradan listeye döner', (tester) async {
+        final bridge = await pumpOpen(tester, target: unlabeledApp);
+
+        // Ekrandaki Geri düğmeleri: 2. soru -> 1. soru -> kart listesi.
+        await tester.tap(find.text('Örnek kart'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Kart numarası'));
+        await tester.pumpAndSettle();
+        expect(find.text('Kart üzerindeki isim hangi kutuda?'), findsOneWidget);
+
+        await tester.ensureVisible(find.text('Geri'));
+        await tester.tap(find.text('Geri'));
+        await tester.pumpAndSettle();
+        expect(find.text('Kart üzerindeki isim hangi kutuda?'), findsNothing);
+        expect(find.text('Dokunduğun kutu hangisi?'), findsOneWidget);
+        expect(bridge.card, isNull);
+        expect(bridge.cancelled, isFalse);
+
+        await tester.ensureVisible(find.text('Geri'));
+        await tester.tap(find.text('Geri'));
+        await tester.pumpAndSettle();
+        expect(find.text('Dokunduğun kutu hangisi?'), findsNothing);
+        expect(find.text('Örnek kart'), findsOneWidget);
+        expect(bridge.card, isNull);
+        expect(bridge.cancelled, isFalse);
+        expect(vaultStatus(tester), isA<VaultOpen>());
+
+        // Sistem geri tuşuyla zincir: 2. soru -> 1. soru -> kart listesi.
+        await tester.tap(find.text('Örnek kart'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Kart üzerindeki isim'));
+        await tester.pumpAndSettle();
+        expect(find.text('Kart numarası hangi kutuda?'), findsOneWidget);
+
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+        expect(find.text('Kart numarası hangi kutuda?'), findsNothing);
+        expect(find.text('Dokunduğun kutu hangisi?'), findsOneWidget);
+        expect(bridge.card, isNull);
+        expect(bridge.cancelled, isFalse);
+
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+        expect(find.text('Dokunduğun kutu hangisi?'), findsNothing);
+        expect(find.text('Örnek kart'), findsOneWidget);
+        expect(bridge.card, isNull);
+        expect(bridge.cancelled, isFalse);
+        expect(vaultStatus(tester), isA<VaultOpen>());
+      });
+
+      testWidgets(
+        'kart sahibinin adı boşsa isim düğmesi kapalı ve ikinci soru sorulmaz',
+        (tester) async {
+          final bridge = await pumpOpen(tester, target: unlabeledApp);
+
+          await tester.tap(find.text('Mastercard •••• 4444').first);
+          await tester.pumpAndSettle();
+
+          final holderButton = tester.widget<OutlinedButton>(
+            find.widgetWithText(OutlinedButton, 'Kart üzerindeki isim'),
+          );
+          expect(holderButton.onPressed, isNull);
+
+          await tester.tap(find.text('Kart üzerindeki isim'));
+          await tester.pumpAndSettle();
+          expect(bridge.card, isNull);
+
+          await tester.tap(find.text('Kart numarası'));
+          await tester.pumpAndSettle();
+          expect(find.text('Kart üzerindeki isim hangi kutuda?'), findsNothing);
+          expect(bridge.card!.number, '5555555555554444');
+          expect(bridge.cardField, CardFieldChoice.number);
+          expect(bridge.cardOtherField, isNull);
+        },
+      );
+
+      testWidgets('http uyarısı onaylandıktan sonra kutu soruları çıkıyor', (
         tester,
       ) async {
         final bridge = await pumpOpen(tester, target: insecureUnlabeled);
@@ -2302,13 +2430,148 @@ void main() {
 
         await tester.tap(find.text('Kart numarası'));
         await tester.pumpAndSettle();
+        expect(find.text('Kart üzerindeki isim hangi kutuda?'), findsOneWidget);
+        expect(bridge.card, isNull);
+
+        await tester.tap(find.text('2. kutu'));
+        await tester.pumpAndSettle();
         expect(bridge.card!.number, '4111111111111111');
         expect(bridge.cardField, CardFieldChoice.number);
+        expect(bridge.cardOtherField, 1);
         expect(vaultStatus(tester), isA<VaultLocked>());
       });
 
+      testWidgets('birinci soruda doldurma sürerken geri ve perde yok sayılır, '
+          'bir kez dolar', (tester) async {
+        final slow = SlowRecentRecordsStore();
+        recents = slow;
+        final bridge = await pumpOpen(tester, target: unlabeledApp);
+
+        // Adı boş kart birinci sorudan doğrudan doldurur.
+        await tester.tap(find.text('Mastercard •••• 4444').first);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Kart numarası'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 50));
+
+        // Doldurma sürerken soru düğmeleri ve Geri düğmesi pasif.
+        expect(
+          tester
+              .widget<FilledButton>(
+                find.widgetWithText(FilledButton, 'Kart numarası'),
+              )
+              .onPressed,
+          isNull,
+        );
+        expect(
+          tester
+              .widget<OutlinedButton>(
+                find.widgetWithText(OutlinedButton, 'Kart üzerindeki isim'),
+              )
+              .onPressed,
+          isNull,
+        );
+        expect(
+          tester
+              .widget<TextButton>(find.widgetWithText(TextButton, 'Geri'))
+              .onPressed,
+          isNull,
+        );
+
+        // Geri tuşu, ekrandaki Geri düğmesi ve perdeden kapatma yok sayılır.
+        await tester.binding.handlePopRoute();
+        await tester.pump();
+        await tester.tap(find.text('Geri'));
+        await tester.pump();
+        await tester.tapAt(const Offset(10, 10));
+        await tester.pump();
+
+        expect(find.text('Dokunduğun kutu hangisi?'), findsOneWidget);
+        expect(bridge.cancelled, isFalse);
+
+        slow.release();
+        await tester.pumpAndSettle();
+
+        expect(bridge.fillCount, 1);
+        expect(bridge.cancelled, isFalse);
+        expect(bridge.cardField, CardFieldChoice.number);
+        expect(bridge.cardOtherField, isNull);
+      });
+
+      testWidgets('ikinci soruda doldurma sürerken her şey pasif, '
+          'geri ve perde yok sayılır', (tester) async {
+        final slow = SlowRecentRecordsStore();
+        recents = slow;
+        final bridge = await pumpOpen(tester, target: unlabeledApp);
+
+        await tester.tap(find.text('Örnek kart'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Kart numarası'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('2. kutu'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 50));
+
+        // Kutu düğmeleri, Yalnızca bunu doldur ve Geri pasif.
+        expect(
+          tester
+              .widget<InkWell>(
+                find.ancestor(
+                  of: find.text('1. kutu'),
+                  matching: find.byType(InkWell),
+                ),
+              )
+              .onTap,
+          isNull,
+        );
+        expect(
+          tester
+              .widget<InkWell>(
+                find.ancestor(
+                  of: find.text('2. kutu'),
+                  matching: find.byType(InkWell),
+                ),
+              )
+              .onTap,
+          isNull,
+        );
+        expect(
+          tester
+              .widget<OutlinedButton>(
+                find.widgetWithText(OutlinedButton, 'Yalnızca bunu doldur'),
+              )
+              .onPressed,
+          isNull,
+        );
+        expect(
+          tester
+              .widget<TextButton>(find.widgetWithText(TextButton, 'Geri'))
+              .onPressed,
+          isNull,
+        );
+
+        await tester.binding.handlePopRoute();
+        await tester.pump();
+        await tester.ensureVisible(find.text('Geri'));
+        await tester.tap(find.text('Geri'));
+        await tester.pump();
+        await tester.tapAt(const Offset(10, 10));
+        await tester.pump();
+
+        expect(find.text('Kart üzerindeki isim hangi kutuda?'), findsOneWidget);
+        expect(bridge.cancelled, isFalse);
+
+        slow.release();
+        await tester.pumpAndSettle();
+
+        expect(bridge.fillCount, 1);
+        expect(bridge.cancelled, isFalse);
+        expect(bridge.cardField, CardFieldChoice.number);
+        expect(bridge.cardOtherField, 1);
+      });
+
       testWidgets(
-        'doldurma sürerken geri ve perde yok sayılır, bir kez dolar',
+        'ikinci soruda kutu düğmesine çift dokunma yalnızca bir kez doldurur',
         (tester) async {
           final slow = SlowRecentRecordsStore();
           recents = slow;
@@ -2317,43 +2580,14 @@ void main() {
           await tester.tap(find.text('Örnek kart'));
           await tester.pumpAndSettle();
           await tester.tap(find.text('Kart numarası'));
+          await tester.pumpAndSettle();
+
+          // İkinci dokunuş aynı karede, üçüncüsü pasif düğme çizildikten sonra.
+          await tester.tap(find.text('2. kutu'));
+          await tester.tap(find.text('1. kutu'));
           await tester.pump();
+          await tester.tap(find.text('2. kutu'));
           await tester.pump(const Duration(milliseconds: 50));
-
-          // Doldurma sürerken soru düğmeleri ve Geri düğmesi pasif.
-          expect(
-            tester
-                .widget<FilledButton>(
-                  find.widgetWithText(FilledButton, 'Kart numarası'),
-                )
-                .onPressed,
-            isNull,
-          );
-          expect(
-            tester
-                .widget<OutlinedButton>(
-                  find.widgetWithText(OutlinedButton, 'Kart üzerindeki isim'),
-                )
-                .onPressed,
-            isNull,
-          );
-          expect(
-            tester
-                .widget<TextButton>(find.widgetWithText(TextButton, 'Geri'))
-                .onPressed,
-            isNull,
-          );
-
-          // Geri tuşu, ekrandaki Geri düğmesi ve perdeden kapatma yok sayılır.
-          await tester.binding.handlePopRoute();
-          await tester.pump();
-          await tester.tap(find.text('Geri'));
-          await tester.pump();
-          await tester.tapAt(const Offset(10, 10));
-          await tester.pump();
-
-          expect(find.text('Dokunduğun kutu hangisi?'), findsOneWidget);
-          expect(bridge.cancelled, isFalse);
 
           slow.release();
           await tester.pumpAndSettle();
@@ -2361,33 +2595,100 @@ void main() {
           expect(bridge.fillCount, 1);
           expect(bridge.cancelled, isFalse);
           expect(bridge.cardField, CardFieldChoice.number);
+          expect(bridge.cardOtherField, 1);
         },
       );
 
-      testWidgets('soru düğmesine çift dokunma yalnızca bir kez doldurur', (
-        tester,
-      ) async {
-        final slow = SlowRecentRecordsStore();
-        recents = slow;
-        final bridge = await pumpOpen(tester, target: unlabeledApp);
+      testWidgets(
+        'yalnızca bunu doldur düğmesine çift dokunma yalnızca bir kez doldurur',
+        (tester) async {
+          final slow = SlowRecentRecordsStore();
+          recents = slow;
+          final bridge = await pumpOpen(tester, target: unlabeledApp);
 
-        await tester.tap(find.text('Örnek kart'));
-        await tester.pumpAndSettle();
+          await tester.tap(find.text('Örnek kart'));
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('Kart numarası'));
+          await tester.pumpAndSettle();
 
-        // İkinci dokunuş aynı karede, üçüncüsü pasif düğme çizildikten sonra.
-        await tester.tap(find.text('Kart numarası'));
-        await tester.tap(find.text('Kart numarası'));
-        await tester.pump();
-        await tester.tap(find.text('Kart numarası'));
-        await tester.pump(const Duration(milliseconds: 50));
+          await tester.tap(find.text('Yalnızca bunu doldur'));
+          await tester.tap(find.text('Yalnızca bunu doldur'));
+          await tester.pump();
+          await tester.tap(find.text('Yalnızca bunu doldur'));
+          await tester.pump(const Duration(milliseconds: 50));
 
-        slow.release();
-        await tester.pumpAndSettle();
+          slow.release();
+          await tester.pumpAndSettle();
 
-        expect(bridge.fillCount, 1);
-        expect(bridge.cancelled, isFalse);
-        expect(bridge.cardField, CardFieldChoice.number);
-      });
+          expect(bridge.fillCount, 1);
+          expect(bridge.cancelled, isFalse);
+          expect(bridge.cardField, CardFieldChoice.number);
+          expect(bridge.cardOtherField, isNull);
+        },
+      );
+
+      testWidgets(
+        'ikinci soru büyük yazıda ve koyu temada erişilebilir ve taşmaz',
+        (tester) async {
+          const fourBoxApp = AutofillTarget(
+            packageName: 'io.github.aaudraa.ornekgiris',
+            appLabel: 'Örnek Giriş',
+            certsSha256: [cert],
+            forCard: true,
+            cardFieldCount: 4,
+            tappedCardField: 2,
+          );
+          for (final (brightness, scale) in [
+            (Brightness.light, 1.0),
+            (Brightness.dark, 1.0),
+            (Brightness.light, 2.0),
+            (Brightness.dark, 2.0),
+          ]) {
+            tester.platformDispatcher
+              ..platformBrightnessTestValue = brightness
+              ..textScaleFactorTestValue = scale;
+            addTearDown(tester.platformDispatcher.clearAllTestValues);
+            tester.view
+              ..physicalSize = const Size(1080, 2400)
+              ..devicePixelRatio = 2.625;
+            addTearDown(tester.view.reset);
+
+            await pumpOpen(tester, target: fourBoxApp);
+            await tester.tap(find.text('Örnek kart'));
+            await tester.pumpAndSettle();
+
+            final handle = tester.ensureSemantics();
+            await expectLater(
+              tester,
+              meetsGuideline(androidTapTargetGuideline),
+            );
+            await expectLater(
+              tester,
+              meetsGuideline(labeledTapTargetGuideline),
+            );
+            await expectLater(tester, meetsGuideline(textContrastGuideline));
+
+            await tester.ensureVisible(find.text('Kart numarası'));
+            await tester.tap(find.text('Kart numarası'));
+            await tester.pumpAndSettle();
+            expect(
+              find.text('Kart üzerindeki isim hangi kutuda?'),
+              findsOneWidget,
+            );
+
+            await expectLater(
+              tester,
+              meetsGuideline(androidTapTargetGuideline),
+            );
+            await expectLater(
+              tester,
+              meetsGuideline(labeledTapTargetGuideline),
+            );
+            await expectLater(tester, meetsGuideline(textContrastGuideline));
+            handle.dispose();
+          }
+        },
+      );
     });
   });
 

@@ -11,7 +11,7 @@
         android:scaleX="0.64"
         android:scaleY="0.64">
         <path
-            android:fillColor="#F26B1D"
+            android:fillColor="@color/kk_brand_orange"
             android:pathData="M24 14h16v30l28-30h20L57 47l33 39H69L46 58l-6 6v22H24z" />
     </group>
 </vector>

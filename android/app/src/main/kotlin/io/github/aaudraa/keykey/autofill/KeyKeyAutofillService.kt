@@ -2,6 +2,7 @@ package io.github.aaudraa.keykey.autofill
 
 import android.app.PendingIntent
 import android.content.Intent
+import android.graphics.BlendMode
 import android.graphics.drawable.Icon
 import android.os.CancellationSignal
 import android.service.autofill.AutofillService
@@ -57,7 +58,14 @@ class KeyKeyAutofillService : AutofillService() {
             callback.onSuccess(null)
             return
         }
-        val inlineSpecs = request.inlineSuggestionsRequest?.inlinePresentationSpecs.orEmpty()
+        // Elle istekte (kutuya basılı tutup "Otomatik doldur") klavye kapalı
+        // olabildiği için satır içi görünüm verilmez; sistem o zaman kutunun
+        // yanındaki menüyü (RemoteViews) gösterir.
+        val inlineSpecs = if (InlineSuggestions.shouldOffer(request.flags)) {
+            request.inlineSuggestionsRequest?.inlinePresentationSpecs.orEmpty()
+        } else {
+            emptyList()
+        }
         callback.onSuccess(lockedResponse(request.id, parsed, inlineSpecs))
     }
 
@@ -264,9 +272,13 @@ class KeyKeyAutofillService : AutofillService() {
             AutofillBlockActivity.intent(this, targetPackage, web),
             PendingIntent.FLAG_IMMUTABLE,
         )
+        val icon = Icon.createWithResource(this, R.drawable.ic_inline_suggestion)
+            // Klavye simgeyi tek renge boyamasın; marka turuncusu hem açık
+            // hem koyu klavye şeridinde görünür kalsın.
+            .setTintBlendMode(BlendMode.DST)
         val content = InlineSuggestionUi.newContentBuilder(attribution)
             .setTitle(label)
-            .setStartIcon(Icon.createWithResource(this, R.drawable.ic_inline_suggestion))
+            .setStartIcon(icon)
             .build()
         return InlinePresentation(content.slice, spec, false)
     }

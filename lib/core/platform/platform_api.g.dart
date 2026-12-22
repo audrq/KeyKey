@@ -451,7 +451,8 @@ class AutofillRequestInfo {
     required this.hasUsernameField,
     required this.hasPasswordField,
     required this.forCard,
-    required this.askCardField,
+    required this.cardFieldCount,
+    this.tappedCardField,
     this.save,
   });
 
@@ -485,9 +486,12 @@ class AutofillRequestInfo {
   /// gösterilir, değerler [AutofillApi.fillCard] ile verilir.
   bool forCard;
 
-  /// Adsız kart formunda birden çok geniş kutu var; kart seçildikten sonra
-  /// dokunulan kutunun numara mı kart sahibi mi olduğu sorulur.
-  bool askCardField;
+  /// Adsız kart formundaki geniş kutu sayısı; adsız kart hedefi yoksa 0.
+  int cardFieldCount;
+
+  /// Adsız kart formunda kullanıcının dokunduğu geniş kutunun yukarıdan
+  /// 0'dan başlayan sırası; hedefsiz istekte `null`.
+  int? tappedCardField;
 
   /// Ekran kaydetmek için açıldıysa formdaki değerler; doldurmada `null`.
   AutofillSaveValues? save;
@@ -504,7 +508,8 @@ class AutofillRequestInfo {
       hasUsernameField,
       hasPasswordField,
       forCard,
-      askCardField,
+      cardFieldCount,
+      tappedCardField,
       save,
     ];
   }
@@ -526,8 +531,9 @@ class AutofillRequestInfo {
       hasUsernameField: result[7]! as bool,
       hasPasswordField: result[8]! as bool,
       forCard: result[9]! as bool,
-      askCardField: result[10]! as bool,
-      save: result[11] as AutofillSaveValues?,
+      cardFieldCount: result[10]! as int,
+      tappedCardField: result[11] as int?,
+      save: result[12] as AutofillSaveValues?,
     );
   }
 
@@ -550,7 +556,8 @@ class AutofillRequestInfo {
         _deepEquals(hasUsernameField, other.hasUsernameField) &&
         _deepEquals(hasPasswordField, other.hasPasswordField) &&
         _deepEquals(forCard, other.forCard) &&
-        _deepEquals(askCardField, other.askCardField) &&
+        _deepEquals(cardFieldCount, other.cardFieldCount) &&
+        _deepEquals(tappedCardField, other.tappedCardField) &&
         _deepEquals(save, other.save);
   }
 
@@ -560,7 +567,7 @@ class AutofillRequestInfo {
 
   @override
   String toString() {
-    return 'AutofillRequestInfo(packageName: $packageName, appLabel: $appLabel, certsSha256: $certsSha256, webDomain: $webDomain, webScheme: $webScheme, untrustedWebDomain: $untrustedWebDomain, inWebView: $inWebView, hasUsernameField: $hasUsernameField, hasPasswordField: $hasPasswordField, forCard: $forCard, askCardField: $askCardField, save: $save)';
+    return 'AutofillRequestInfo(packageName: $packageName, appLabel: $appLabel, certsSha256: $certsSha256, webDomain: $webDomain, webScheme: $webScheme, untrustedWebDomain: $untrustedWebDomain, inWebView: $inWebView, hasUsernameField: $hasUsernameField, hasPasswordField: $hasPasswordField, forCard: $forCard, cardFieldCount: $cardFieldCount, tappedCardField: $tappedCardField, save: $save)';
   }
 }
 
@@ -1791,11 +1798,15 @@ class AutofillApi {
   /// Kart değerlerini her alanın türüne göre biçimleyip forma verir,
   /// [notice] bildirimini gösterir ve ekranı kapatır. Ekran kart isteğiyle
   /// açılmadıysa ya da doldurulacak alan kalmadıysa hiçbir şey doldurmadan
-  /// kapanır. Hedefli adsız kart isteğinde [field] seçimi zorunludur.
+  /// kapanır. Hedefli adsız kart isteğinde [field] seçimi zorunludur;
+  /// [otherField] verilirse öteki değer (numara seçildiyse kart sahibi, isim
+  /// seçildiyse numara) o 0'dan başlayan geniş kutu sırasına da yazılır,
+  /// `null` ise yalnızca dokunulan kutu dolar.
   Future<void> fillCard(
     CardFillValues values,
     String notice,
     CardFieldChoice? field,
+    int? otherField,
   ) async {
     final pigeonVar_channelName =
         'dev.flutter.pigeon.keykey.AutofillApi.fillCard$pigeonVar_messageChannelSuffix';
@@ -1805,7 +1816,7 @@ class AutofillApi {
       binaryMessenger: pigeonVar_binaryMessenger,
     );
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
-      <Object?>[values, notice, field],
+      <Object?>[values, notice, field, otherField],
     );
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     _extractReplyValueOrThrow(

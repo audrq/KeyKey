@@ -154,7 +154,8 @@ class AutofillRequestInfo {
     required this.hasUsernameField,
     required this.hasPasswordField,
     required this.forCard,
-    required this.askCardField,
+    required this.cardFieldCount,
+    this.tappedCardField,
     this.save,
   });
 
@@ -185,9 +186,12 @@ class AutofillRequestInfo {
   /// gösterilir, değerler [AutofillApi.fillCard] ile verilir.
   bool forCard;
 
-  /// Adsız kart formunda birden çok geniş kutu var; kart seçildikten sonra
-  /// dokunulan kutunun numara mı kart sahibi mi olduğu sorulur.
-  bool askCardField;
+  /// Adsız kart formundaki geniş kutu sayısı; adsız kart hedefi yoksa 0.
+  int cardFieldCount;
+
+  /// Adsız kart formunda kullanıcının dokunduğu geniş kutunun yukarıdan
+  /// 0'dan başlayan sırası; hedefsiz istekte `null`.
+  int? tappedCardField;
 
   /// Ekran kaydetmek için açıldıysa formdaki değerler; doldurmada `null`.
   AutofillSaveValues? save;
@@ -234,8 +238,16 @@ abstract class AutofillApi {
   /// Kart değerlerini her alanın türüne göre biçimleyip forma verir,
   /// [notice] bildirimini gösterir ve ekranı kapatır. Ekran kart isteğiyle
   /// açılmadıysa ya da doldurulacak alan kalmadıysa hiçbir şey doldurmadan
-  /// kapanır. Hedefli adsız kart isteğinde [field] seçimi zorunludur.
-  void fillCard(CardFillValues values, String notice, CardFieldChoice? field);
+  /// kapanır. Hedefli adsız kart isteğinde [field] seçimi zorunludur;
+  /// [otherField] verilirse öteki değer (numara seçildiyse kart sahibi, isim
+  /// seçildiyse numara) o 0'dan başlayan geniş kutu sırasına da yazılır,
+  /// `null` ise yalnızca dokunulan kutu dolar.
+  void fillCard(
+    CardFillValues values,
+    String notice,
+    CardFieldChoice? field,
+    int? otherField,
+  );
 
   /// Hiçbir şey doldurmadan ekranı kapatır. Kaydetme bitince de kullanılır.
   void cancel();

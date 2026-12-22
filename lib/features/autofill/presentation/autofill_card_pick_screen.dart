@@ -4,7 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:keykey/app/secret_field.dart';
 import 'package:keykey/app/ui/kk_card.dart';
+import 'package:keykey/app/ui/kk_glass.dart';
 import 'package:keykey/app/ui/kk_group.dart';
+import 'package:keykey/app/ui/kk_metrics.dart';
 import 'package:keykey/app/ui/record_avatar.dart';
 import 'package:keykey/features/autofill/application/autofill_bridge.dart';
 import 'package:keykey/features/autofill/presentation/autofill_app.dart';
@@ -52,6 +54,10 @@ class _AutofillCardPickScreenState
   /// yerine soru çizilir.
   CardItem? _askingField;
 
+  /// Birinci sorunun yanıtı; doluyken ikinci soru (öteki değerin kutusu)
+  /// gösterilir.
+  CardFieldChoice? _chosenField;
+
   @override
   void dispose() {
     _query.dispose();
@@ -71,7 +77,10 @@ class _AutofillCardPickScreenState
     }
     if (widget.target.askCardField) {
       FocusManager.instance.primaryFocus?.unfocus();
-      setState(() => _askingField = item);
+      setState(() {
+        _askingField = item;
+        _chosenField = null;
+      });
       return;
     }
     unawaited(_fill(item));
@@ -83,15 +92,35 @@ class _AutofillCardPickScreenState
       setState(() {
         _confirming = null;
         _askingField = item;
+        _chosenField = null;
       });
       return;
     }
     unawaited(_fill(item));
   }
 
+  void _chooseFirstField(CardItem item, CardFieldChoice choice) {
+    if (_busy) return;
+    // Kart sahibi adı boş olan kartta ikinci soru sorulmaz (isim yok);
+    // isim seçildiyse numara varsa ikinci soru sorulur.
+    final hasOther = switch (choice) {
+      CardFieldChoice.number => item.content.cardholder.trim().isNotEmpty,
+      CardFieldChoice.holder => item.content.number.trim().isNotEmpty,
+    };
+    if (!hasOther) {
+      unawaited(_fill(item, field: choice));
+      return;
+    }
+    setState(() => _chosenField = choice);
+  }
+
   /// Değerleri alır, kasayı kilitler ve forma verir. Kilit önce gelir:
   /// anahtarlar silindikten sonra yalnızca seçilen kartın değerleri kalır.
-  Future<void> _fill(CardItem item, {CardFieldChoice? field}) async {
+  Future<void> _fill(
+    CardItem item, {
+    CardFieldChoice? field,
+    int? otherField,
+  }) async {
     if (_busy) return;
     setState(() => _busy = true);
     try {
@@ -110,7 +139,12 @@ class _AutofillCardPickScreenState
       await markUsedBeforeLock(ref, item.id);
       done.markDone();
       vault.lock();
-      await bridge.fillCard(card: card, notice: notice, field: field);
+      await bridge.fillCard(
+        card: card,
+        notice: notice,
+        field: field,
+        otherField: otherField,
+      );
     } finally {
       if (mounted) {
         setState(() => _busy = false);
@@ -131,21 +165,27 @@ class _AutofillCardPickScreenState
 
     final confirming = _confirming;
     final asking = _askingField;
+    final chosen = _chosenField;
     final showingPrompt = confirming != null || asking != null;
     final ready = state is RecordsLoaded<CardContent>;
     final expanded =
         ready &&
         !showingPrompt &&
         (_searchFocused || _query.text.trim().isNotEmpty);
-    // Doldurma sürerken geri tuşu hiçbir şey yapmaz; uyarı ya da kutu
-    // sorusu açıkken yalnızca listeye döner; listedeyken pencere kapanır.
+    // Doldurma sürerken geri tuşu hiçbir şey yapmaz; ikinci sorudan birinci
+    // soruya, birinci sorudan ya da uyarıdan listeye döner; listedeyken
+    // pencere kapanır.
     return PopScope(
       canPop: !_busy && !showingPrompt,
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop && !_busy) {
           setState(() {
-            _confirming = null;
-            _askingField = null;
+            if (_chosenField != null) {
+              _chosenField = null;
+            } else {
+              _confirming = null;
+              _askingField = null;
+            }
           });
         }
       },
@@ -162,14 +202,30 @@ class _AutofillCardPickScreenState
             },
             onConfirm: () => _confirmInsecure(confirming),
           ),
+          _ when asking != null && chosen != null => _CardOtherFieldAsk(
+            chosen: chosen,
+            fieldCount: widget.target.cardFieldCount,
+            tappedField: widget.target.tappedCardField!,
+            busy: _busy,
+            onBack: () {
+              if (_busy) return;
+              setState(() => _chosenField = null);
+            },
+            onOnlyThis: () => unawaited(_fill(asking, field: chosen)),
+            onChooseOther: (other) =>
+                unawaited(_fill(asking, field: chosen, otherField: other)),
+          ),
           _ when asking != null => _CardFieldAsk(
             item: asking,
             busy: _busy,
             onBack: () {
               if (_busy) return;
-              setState(() => _askingField = null);
+              setState(() {
+                _askingField = null;
+                _chosenField = null;
+              });
             },
-            onChoose: (choice) => unawaited(_fill(asking, field: choice)),
+            onChoose: (choice) => _chooseFirstField(asking, choice),
           ),
           RecordsLoaded<CardContent>(:final items) => _picker(
             context,
@@ -444,6 +500,267 @@ class _CardFieldAsk extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Adsız kart formunda ikinci soru: birinci sorunun ardından öteki değerin
+/// (kart üzerindeki isim ya da kart numarası) hangi geniş kutuya yazılacağını
+/// yukarıdan aşağıya form çizimiyle sorar.
+class _CardOtherFieldAsk extends StatelessWidget {
+  const new({
+    required this.chosen,
+    required this.fieldCount,
+    required this.tappedField,
+    required this.busy,
+    required this.onBack,
+    required this.onOnlyThis,
+    required this.onChooseOther,
+  });
+
+  final CardFieldChoice chosen;
+  final int fieldCount;
+  final int tappedField;
+  final bool busy;
+  final VoidCallback onBack;
+  final VoidCallback onOnlyThis;
+  final ValueChanged<int> onChooseOther;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final glass = KkGlass.of(context);
+    final title = switch (chosen) {
+      CardFieldChoice.number => l10n.autofillCardOtherHolderTitle,
+      CardFieldChoice.holder => l10n.autofillCardOtherNumberTitle,
+    };
+    final chosenLabel = switch (chosen) {
+      CardFieldChoice.number => l10n.autofillCardFieldNumber,
+      CardFieldChoice.holder => l10n.autofillCardFieldHolder,
+    };
+    return SingleChildScrollView(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+            child: Row(
+              children: [
+                const Icon(Icons.credit_card_rounded),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Semantics(
+                    header: true,
+                    child: Text(title, style: theme.textTheme.titleLarge),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            child: Text(
+              l10n.autofillCardOtherBody,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: glass.fill,
+                borderRadius: BorderRadius.circular(KkMetrics.tileRadius),
+                border: Border.all(color: glass.border),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(10),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (var i = 0; i < fieldCount; i++) ...[
+                      if (i > 0) const SizedBox(height: 6),
+                      if (i == tappedField)
+                        _TappedFieldBox(
+                          label: chosenLabel,
+                          semanticLabel: l10n
+                              .autofillCardOtherBoxSelectedSemantic(
+                                i + 1,
+                                fieldCount,
+                                chosenLabel,
+                              ),
+                        )
+                      else
+                        _SelectableFieldBox(
+                          label: l10n.autofillCardOtherBox(i + 1),
+                          semanticLabel: l10n.autofillCardOtherBoxSemantic(
+                            i + 1,
+                            fieldCount,
+                          ),
+                          busy: busy,
+                          onTap: () => onChooseOther(i),
+                        ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                OutlinedButton(
+                  onPressed: busy ? null : onOnlyThis,
+                  child: Text(l10n.autofillCardOtherOnlyThis),
+                ),
+                const SizedBox(height: 4),
+                Align(
+                  alignment: AlignmentDirectional.centerEnd,
+                  child: TextButton(
+                    onPressed: busy ? null : onBack,
+                    child: Text(l10n.addBack),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Form çiziminde kullanıcının dokunduğu, dolu/pasif gösterilen kutu.
+class _TappedFieldBox extends StatelessWidget {
+  const new({required this.label, required this.semanticLabel});
+
+  final String label;
+  final String semanticLabel;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final glass = KkGlass.of(context);
+    return Semantics(
+      container: true,
+      label: semanticLabel,
+      child: ExcludeSemantics(
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: glass.surface2,
+            borderRadius: BorderRadius.circular(KkMetrics.fieldRadius),
+            border: Border.all(color: glass.hairline),
+          ),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: KkMetrics.minTouch),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              child: Row(
+                children: [
+                  Icon(
+                    Icons.check_rounded,
+                    size: 18,
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      label,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Form çiziminde öteki değer için dokunulabilen geniş kutu düğmesi.
+class _SelectableFieldBox extends StatelessWidget {
+  const new({
+    required this.label,
+    required this.semanticLabel,
+    required this.busy,
+    required this.onTap,
+  });
+
+  final String label;
+  final String semanticLabel;
+  final bool busy;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final glass = KkGlass.of(context);
+    final radius = BorderRadius.circular(KkMetrics.fieldRadius);
+    final foreground = busy
+        ? theme.colorScheme.onSurface.withValues(alpha: 0.38)
+        : theme.colorScheme.onSurface;
+    final borderColor = busy ? glass.hairline : theme.colorScheme.outline;
+    return Semantics(
+      button: true,
+      enabled: !busy,
+      container: true,
+      label: semanticLabel,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: glass.fill,
+          borderRadius: radius,
+          border: Border.all(color: borderColor),
+        ),
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            borderRadius: radius,
+            onTap: busy ? null : onTap,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: KkMetrics.minTouch),
+              child: ExcludeSemantics(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 12,
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          label,
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: foreground,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                      Icon(
+                        Icons.chevron_right_rounded,
+                        size: 20,
+                        color: busy
+                            ? foreground
+                            : theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }

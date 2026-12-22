@@ -7,7 +7,8 @@ KeyKey'deki kullanıcıya görünen değişiklikler. Sürüm numaraları [anlams
 ### Düzeltilenler
 
 - **Bazı uygulamalarda güvenlik kodunun parola sanılması (Android):** Kutularına ad ya da ipucu vermeyen ödeme formlarında gizli CVV kutusu artık parola sayılmıyor; parola önerisi ve parola kaydetme önerisi çıkmıyor.
-- **Kutularını adlandırmayan kart formlarında kart önerisi (Android):** KeyKey bu tür formları kutuların dizilişinden tanıyıp **KeyKey ile kart doldur** öneriyor; birden çok adsız kutu varsa yanlış yere yazmamak için doldurmadan önce dokunduğun kutunun kart numarası mı kart üzerindeki isim mi olduğunu soruyor.
+- **Kutularını adlandırmayan kart formlarında tek seferde doldurma (Android):** KeyKey bu tür formları kutuların dizilişinden tanıyıp **KeyKey ile kart doldur** öneriyor; birden çok adsız kutu varsa yanlış yere yazmamak için önce dokunduğun kutunun kart numarası mı kart üzerindeki isim mi olduğunu, ardından öteki bilginin hangi kutuda olduğunu sorup ikisini aynı anda dolduruyor (istersen **Yalnızca bunu doldur** diyebilirsin).
+- **Elle "Otomatik doldur" menüsü ve koyu klavye simgesi (Android):** Öneri kendiliğinden çıkmadığında kutuya basılı tutup **Otomatik doldur**'a dokununca öneri artık kutunun yanında menü olarak görünüyor. Klavye şeridindeki KeyKey simgesi marka turuncusuyla çizildiği için koyu klavyede de görünür kalıyor.
 
 ## 1.25.0
 

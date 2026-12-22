@@ -149,6 +149,7 @@ KeyKey, uygulamalardaki ve Chrome'daki giriş formlarını ve ödeme formlarınd
 **Kullanırken:**
 
 - Bir giriş kutusuna dokununca klavyenin üstünde ya da kutunun altında **KeyKey ile doldur** önerisi çıkar. Dokunursun, KeyKey'i parmak izi ya da ana parolayla açarsın.
+- Öneri kendiliğinden çıkmazsa kutuya basılı tut ve açılan menüden (gerekirse üç nokta altından) **Otomatik doldur**'a dokun; öneri kutunun yanında açılır.
 - O uygulamaya ya da siteye ait tek bir kayıt varsa hemen doldurulur ve "… dolduruldu" bildirimi çıkar. Birden fazla varsa listeden seçersin.
 - **Uyarılar:** KeyKey bir şeyden emin olmadığında doldurmadan önce sorar. Örneğin kayıt bu uygulamaya bağlı değilse, sayfa şifresiz (`http`) bağlantıyla açılmışsa ya da uygulamanın imzası kayıttakinden farklıysa (sahte uygulama olabilir). Uyarıyı okumadan geçme.
 - İlk kez bir uygulamada doldururken kaydı o uygulamaya bağlayabilirsin; sonraki seferler kendiliğinden eşleşir. Bağlama, uygulamanın imza sertifikasıyla yapılır, yani aynı adı taşıyan sahte bir uygulama eşleşmez.
@@ -159,8 +160,8 @@ KeyKey, uygulamalardaki ve Chrome'daki giriş formlarını ve ödeme formlarınd
 
 **Kart doldurma:**
 
-- Ödeme formunda kart numarası, son kullanma ya da güvenlik kodu kutusuna dokununca **KeyKey ile kart doldur** önerisi çıkar. KeyKey'i açarsın, kartlarının listesinden birini seçersin; numara, kart sahibi, son kullanma ve güvenlik kodu birlikte dolar. PIN hiçbir yere doldurulmaz.
-- Bazı uygulamalar kutularının adını sisteme bildirmez; böyle bir kart formunda KeyKey yanlış kutuya yazmamak için kartı seçtikten sonra dokunduğun kutunun **Kart numarası** mı **Kart üzerindeki isim** mi olduğunu sorar.
+- Ödeme formunda kart numarası, kart sahibi, son kullanma ya da güvenlik kodu kutusuna dokununca **KeyKey ile kart doldur** önerisi çıkar. KeyKey'i açarsın, kartlarının listesinden birini seçersin; numara, kart sahibi, son kullanma ve güvenlik kodu birlikte dolar. PIN hiçbir yere doldurulmaz.
+- Bazı uygulamalar kutularının adını sisteme bildirmez; böyle bir kart formunda KeyKey yanlış kutuya yazmamak için kartı seçtikten sonra önce dokunduğun kutunun **Kart numarası** mı **Kart üzerindeki isim** mi olduğunu, ardından kartında varsa öteki bilginin hangi kutuda olduğunu sorar. İstersen ikisini tek seferde, istersen **Yalnızca bunu doldur** ile yalnızca dokunduğun kutuyu doldurursun.
 - Bazı uygulamalarda ay ve yıl gibi açılır kutular dışarıdan doldurmaya kapalıdır; KeyKey doldurabildiği kutuları doldurur, o kutuları kendin seçersin.
 - Kart hiçbir siteye ya da uygulamaya bağlı değildir, bu yüzden her seferinde listeden seçersin. Listenin başlığında kartın gideceği site ya da uygulama yazar; seçmeden önce ona bak.
 - Sayfa şifresiz (`http`) bağlantıyla açılmışsa KeyKey doldurmadan önce uyarır.

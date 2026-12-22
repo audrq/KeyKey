@@ -306,4 +306,171 @@ class CardFillTest {
             untargeted,
         )
     }
+
+    @Test
+    fun ikiGenişKutuTekSeferdeDolarÜçüncüyeDokunulmaz() {
+        val editText = "android.widget.EditText"
+        val fields = listOf(
+            FieldInfo(left = 42, top = 289, width = 996, height = 168, className = editText),
+            FieldInfo(left = 42, top = 478, width = 996, height = 168, className = editText),
+            FieldInfo(left = 42, top = 667, width = 996, height = 168, className = editText),
+            FieldInfo(left = 734, top = 856, width = 304, height = 168, className = editText, inputType = 0x81),
+            FieldInfo(left = 388, top = 856, width = 304, height = 168, className = editText),
+            FieldInfo(left = 42, top = 856, width = 304, height = 168, className = editText),
+        )
+        val form = FormParser.parse(fields)
+
+        // Numara + öteki kutuya kart sahibi; 0. kutuya dokunulmaz.
+        val numberAndHolder = CardFill.values(
+            fields,
+            form,
+            card,
+            targetField = 2,
+            targetKind = FieldKind.CARD_NUMBER,
+            otherField = 1,
+        )
+        assertEquals(
+            mapOf(
+                1 to text("DENEME KİŞİ YILMAZ"),
+                2 to text("4111111111111111"),
+                3 to text("123"),
+                4 to text("2028"),
+                5 to text("12"),
+            ),
+            numberAndHolder,
+        )
+        assertFalse(numberAndHolder.containsKey(0))
+
+        // Kart sahibi + öteki kutuya numara; 0. kutuya dokunulmaz.
+        val holderAndNumber = CardFill.values(
+            fields,
+            form,
+            card,
+            targetField = 1,
+            targetKind = FieldKind.CARD_HOLDER,
+            otherField = 2,
+        )
+        assertEquals(
+            mapOf(
+                1 to text("DENEME KİŞİ YILMAZ"),
+                2 to text("4111111111111111"),
+                3 to text("123"),
+                4 to text("2028"),
+                5 to text("12"),
+            ),
+            holderAndNumber,
+        )
+        assertFalse(holderAndNumber.containsKey(0))
+
+        // otherField null ise yalnızca hedef kutu + CVV/son kullanma dolar.
+        val onlyTarget = CardFill.values(
+            fields,
+            form,
+            card,
+            targetField = 2,
+            targetKind = FieldKind.CARD_NUMBER,
+            otherField = null,
+        )
+        assertEquals(
+            mapOf(
+                2 to text("4111111111111111"),
+                3 to text("123"),
+                4 to text("2028"),
+                5 to text("12"),
+            ),
+            onlyTarget,
+        )
+        assertFalse(onlyTarget.containsKey(0))
+        assertFalse(onlyTarget.containsKey(1))
+
+        // Hedefle aynı ya da geçersiz otherField verilirse hiçbir şey doldurulmaz.
+        assertTrue(
+            CardFill.values(
+                fields,
+                form,
+                card,
+                targetField = 2,
+                targetKind = FieldKind.CARD_NUMBER,
+                otherField = 2,
+            ).isEmpty(),
+        )
+        assertTrue(
+            CardFill.values(
+                fields,
+                form,
+                card,
+                targetField = 2,
+                targetKind = FieldKind.CARD_NUMBER,
+                otherField = 3,
+            ).isEmpty(),
+        )
+        assertTrue(
+            CardFill.values(
+                fields,
+                form,
+                card,
+                targetField = 2,
+                targetKind = FieldKind.CARD_NUMBER,
+                otherField = -1,
+            ).isEmpty(),
+        )
+        assertTrue(
+            CardFill.values(
+                fields,
+                form,
+                card,
+                targetField = 2,
+                targetKind = FieldKind.CARD_NUMBER,
+                otherField = 99,
+            ).isEmpty(),
+        )
+
+        // Hedefsiz istekte otherField gelirse yok sayılır; CVV ve son kullanma dolar.
+        val untargetedWithOther = CardFill.values(fields, form, card, otherField = 1)
+        assertEquals(
+            mapOf(
+                3 to text("123"),
+                4 to text("2028"),
+                5 to text("12"),
+            ),
+            untargetedWithOther,
+        )
+    }
+
+    @Test
+    fun ötekiGenişKutuSırasıGörselSıradanÇevrilirVeDoğrulanır() {
+        // Yapıdaki dizin sırası ekrandaki yukarıdan aşağıya sıradan farklı.
+        val form = ParsedForm(
+            fields = mapOf(FieldKind.CARD_SECURITY_CODE to listOf(3)),
+            unlabeledWide = listOf(2, 0, 1),
+        )
+
+        assertEquals(0, CardFill.widePositionOf(form, 2))
+        assertEquals(1, CardFill.widePositionOf(form, 0))
+        assertEquals(2, CardFill.widePositionOf(form, 1))
+        assertEquals(null, CardFill.widePositionOf(form, 3))
+
+        // null: öteki kutu seçilmedi.
+        assertEquals(CardOtherTarget.None, CardFill.resolveOtherWidePosition(form, targetField = 0, position = null))
+        // Geçerli görsel sıra (0 -> alan 2, 2 -> alan 1).
+        assertEquals(
+            CardOtherTarget.WideField(2),
+            CardFill.resolveOtherWidePosition(form, targetField = 0, position = 0L),
+        )
+        assertEquals(
+            CardOtherTarget.WideField(1),
+            CardFill.resolveOtherWidePosition(form, targetField = 0, position = 2L),
+        )
+        // Hedefle aynı kutu (sıra 1 -> alan 0): geçersiz.
+        assertEquals(CardOtherTarget.Invalid, CardFill.resolveOtherWidePosition(form, targetField = 0, position = 1L))
+        // Sınır dışı ve taşan değerler: geçersiz.
+        assertEquals(CardOtherTarget.Invalid, CardFill.resolveOtherWidePosition(form, targetField = 0, position = -1L))
+        assertEquals(CardOtherTarget.Invalid, CardFill.resolveOtherWidePosition(form, targetField = 0, position = 3L))
+        assertEquals(
+            CardOtherTarget.Invalid,
+            CardFill.resolveOtherWidePosition(form, targetField = 0, position = Int.MAX_VALUE.toLong() + 1L),
+        )
+        // Hedef unlabeledWide dışındaysa geçersiz.
+        assertEquals(CardOtherTarget.Invalid, CardFill.resolveOtherWidePosition(form, targetField = 3, position = 0L))
+    }
 }

@@ -103,7 +103,7 @@ Bazı Jetpack Compose ödeme ekranları sisteme kutuların hiçbir adını, ipuc
 
 Sağdaki gizli alan güvenlik kodu (`CARD_SECURITY_CODE`), 3'lü satırda soldaki ay, ortadaki yıl; 2'li satırda soldaki son kullanma alanı olur. Son kullanma kutularından `className`'i `EditText` olmayanlar dışarıdan yazmayı kabul etmeyen açılır kutu sayılır ve doldurulmaz. Üstteki geniş alan tekse doğrudan kart numarası (`CARD_NUMBER`) olur; birden çoksa hangisinin kart takma adı, kart sahibi ya da kart numarası olduğu bilinemez — bu alanlara tür atanmaz, yukarıdan aşağıya `unlabeledWide` listesine konur. Gruptaki hiçbir alan giriş türü alamaz; dolayısıyla parola önerisi ve `SaveInfo` kurulmaz.
 
-**Neden sorulur.** Birden çok adsız geniş kutu varsa KeyKey yanlış kutuya (ör. kart takma adına ya da kart sahibine) numara yazmamak için her geniş kutuya ayrı bir "KeyKey ile kart doldur" önerisi kurar ve kutunun sırasını niyetin `identifier` alanına yazar (Android önceki yanıtı yeniden kullandığı için `isFocused` bayat olabilir; CVV ve son kullanma kutuları ayrı, `identifier`'sız tek bir öneridedir). Ekran niyetteki sırayı `unlabeledWide` içinde doğrular; doğrulanamazsa isteği hiç kurmadan reddeder, geçerliyse kart seçildikten (ve varsa `http` uyarısı onaylandıktan) sonra aynı pencerede "Dokunduğun kutu hangisi?" diye sorar ("Kart numarası" ya da "Kart üzerindeki isim"; kart sahibinin adı boşsa isim düğmesi kapalıdır). Yalnızca dokunulan geniş kutu seçilen değerle, yanında CVV ve yazılabilir son kullanma kutuları dolar; öteki geniş kutulara dokunulmaz. Öneri doğrudan CVV'den başlatıldıysa soru sorulmaz, yalnızca CVV ve yazılabilir son kullanma dolar.
+**Neden sorulur.** Birden çok adsız geniş kutu varsa KeyKey yanlış kutuya (ör. kart takma adına ya da kart sahibine) numara yazmamak için her geniş kutuya ayrı bir "KeyKey ile kart doldur" önerisi kurar ve kutunun sırasını niyetin `identifier` alanına yazar (Android önceki yanıtı yeniden kullandığı için `isFocused` bayat olabilir; CVV ve son kullanma kutuları ayrı, `identifier`'sız tek bir öneridedir). Ekran niyetteki sırayı `unlabeledWide` içinde doğrular; doğrulanamazsa isteği hiç kurmadan reddeder, geçerliyse geniş kutu sayısını ve dokunulan kutunun yukarıdan sırasını Flutter'a iletir. Kart seçildikten (ve varsa `http` uyarısı onaylandıktan) sonra aynı pencerede önce "Dokunduğun kutu hangisi?" diye sorulur ("Kart numarası" ya da "Kart üzerindeki isim"; kart sahibinin adı boşsa isim düğmesi kapalıdır). Kartta öteki değer de varsa (kart sahibi adı boş olan kartta isim olmadığı için ikinci soru sorulmaz) aynı pencerede ikinci bir soru açılır: numara seçildiyse "Kart üzerindeki isim hangi kutuda?", isim seçildiyse "Kart numarası hangi kutuda?". Formdaki geniş kutular yukarıdan aşağıya küçük bir çizim olarak listelenir; dokunulan kutu seçilen adıyla dolu ve pasif, ötekiler "1. kutu", "2. kutu"… olarak dokunulabilir durumdadır. İki geniş kutu olsa da sorulur, kendiliğinden varsayılmaz. Kullanıcı öteki kutuyu seçerse iki geniş kutu ile CVV ve yazılabilir son kullanma kutuları tek seferde dolar; "Yalnızca bunu doldur" seçilirse yalnızca dokunulan kutu ile CVV ve yazılabilir son kullanma dolar. Belirtilmeyen geniş kutulara asla dokunulmaz. Birden çok geniş kutulu formda öneri doğrudan CVV'den başlatıldıysa soru sorulmaz, yalnızca CVV ve yazılabilir son kullanma dolar.
 
 **Sınırlar.** Kural bilerek dardır: aynı grupta bir kutu bile ad/ipucu taşıyorsa, satırın altında başka bir metin kutusu varsa, HTML alanları söz konusuysa ya da kutular farklı görünüm gruplarına bölünmüşse çalışmaz ve mevcut sınıflandırıcı aynen devrede kalır. Dışarıdan doldurmayı reddeden (`EditText` olmayan) ay ve yıl açılır kutuları doldurulmaz; kullanıcı onları kendisi seçer. Alt satırdaki sıra soldan sağa Ay | Yıl | CVV ya da Son kullanma | CVV varsayılır. Giriş kanıtı taşımayan (e-posta türü, ipucu ya da kimliği olmayan) ve aynı dizilişteki bir giriş formu bu kuralca ayırt edilemez.
 
@@ -111,7 +111,9 @@ Sağdaki gizli alan güvenlik kodu (`CARD_SECURITY_CODE`), 3'lü satırda soldak
 
 Servis yine kasaya dokunmaz. Formda giriş alanı varsa bugünkü "KeyKey ile doldur" önerisi giriş alanlarını, kart alanı varsa "KeyKey ile kart doldur" önerisi kart alanlarını kapsar. İkisi de değer taşımaz ve kimlik doğrulama ister. İki önerinin niyetleri eylemleriyle ayrılır (`…FILL_LOGIN`, `…FILL_CARD`); Android, yalnızca ek verisi farklı iki `PendingIntent`'i aynı sayar ve ikincisi birincisini iptal ederdi.
 
-Satır içi öneride (klavye şeridi) her öneri sıradaki görünüm biçimini, biçimler biterse sonuncusunu kullanır.
+Satır içi öneride (klavye şeridi) her öneri sıradaki görünüm biçimini, biçimler biterse sonuncusunu kullanır. Şeritteki simge marka turuncusudur ve `Icon.setTintBlendMode(BlendMode.DST)` ile klavyenin yeniden boyaması kapatılır; böylece simgeyi renklendirmeyen Samsung klavyesinin koyu şeridinde de görünür kalır.
+
+Kullanıcı bir kutuya basılı tutup elle "Otomatik doldur" istediğinde (`FillRequest.FLAG_MANUAL_REQUEST`) klavye çoğu zaman kapalıdır. Yanıtta satır içi görünüm verilirse sistem kutunun yanındaki menüyü göstermez ve ekranda hiçbir şey görünmez (Samsung, Android 13'te ölçüldü). Bu yüzden elle isteklerde hem giriş hem kart önerileri için satır içi görünüm hiç verilmez; sistem öneriyi kutunun yanındaki menüde (`RemoteViews`) gösterir.
 
 Kaydetme önerisi (`SaveInfo`) yalnızca giriş alanlarından kurulur; kart alanları kaydetmeye girmez.
 
@@ -142,8 +144,8 @@ Biçimleme Kotlin'de yapılır, çünkü alanın türünü, uzunluk sınırını
 
 ### Kotlin ve Flutter arasındaki köprü
 
-- `AutofillRequestInfo`'ya `forCard` eklenir: ekran kart isteğiyle mi açıldı.
-- Yeni `AutofillApi.fillCard(CardFillValues values, String notice)`. `CardFillValues`: numara, kart sahibi, son kullanma ayı ve yılı (boş olabilir), güvenlik kodu. PIN köprüden hiç geçmez.
+- `AutofillRequestInfo`'ya `forCard`, `cardFieldCount` ve `tappedCardField` eklenir: ekran kart isteğiyle mi açıldı, adsız kart formunda kaç geniş kutu var ve dokunulan kutu yukarıdan kaçıncı (0'dan, hedefsizse `null`).
+- Yeni `AutofillApi.fillCard(CardFillValues values, String notice, CardFieldChoice? field, int? otherField)`. `CardFillValues`: numara, kart sahibi, son kullanma ayı ve yılı (boş olabilir), güvenlik kodu. PIN köprüden hiç geçmez. Hedefli adsız kart isteğinde `field` dokunulan kutunun türü, `otherField` öteki değerin yazılacağı geniş kutunun 0'dan sırasıdır (`null` ise yalnızca dokunulan kutu dolar); `otherField` geçersiz ya da hedefle aynıysa hiçbir şey doldurulmadan kapanır, hedefsiz istekte yok sayılır.
 - Kotlin her çağrıyı isteğin türüne göre denetler: kart isteğinde `fill`, giriş isteğinde `fillCard` hiçbir şey doldurmadan ekranı kapatır.
 
 ### Testler
@@ -156,6 +158,10 @@ Biçimleme Kotlin'de yapılır, çünkü alanın türünü, uzunluk sınırını
 ### Belgeler
 
 Güvenlik tasarımının "Otomatik doldurma" bölümüne "Kart doldurma" alt bölümü; kılavuza kart doldurma; değişiklik günlüğü; mağaza açıklamasında doldurmanın kartları da kapsadığı.
+
+## Bilinen sınırlar
+
+- **RecyclerView içindeki ödeme formları (Migros sepetinde ölçüldü, 2026-12-22):** Ödeme formunu `RecyclerView` içine koyan uygulamalar kutuları kendiliğinden isteklerde doldurma hizmetine hiç bildirmiyor; bu yüzden öneri kendiliğinden çıkmaz. Kutuya basılı tutup (gerekirse üç nokta menüsünden) **Otomatik doldur** seçildiğinde Android elle istek gönderir ve KeyKey öneriyi kutunun yanındaki menüde gösterir.
 
 ## Uygulayana kalanlar
 

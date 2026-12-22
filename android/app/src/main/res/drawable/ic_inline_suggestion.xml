@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Klavyedeki "KeyKey ile doldur" önerisinin simgesi: yalnızca K. Klavye
-     simgeyi tek renge boyar; beyaz zeminli uygulama simgesi orada dolu bir
-     daireye dönüşüyordu. Yol resources/design/keykey-simge.svg ile aynı. -->
+<!-- Klavyedeki "KeyKey ile doldur" önerisinin simgesi: yalnızca K. Samsung
+     klavyesi simgeyi renklendirmediği için siyah K koyu şeritte görünmüyordu;
+     marka turuncusu kullanılır ve yeniden boyama BlendMode.DST ile kapatılır.
+     Yol resources/design/keykey-simge.svg ile aynı. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
@@ -11,7 +12,7 @@
         android:translateX="-17"
         android:translateY="-10">
         <path
-            android:fillColor="#FF000000"
+            android:fillColor="@color/kk_brand_orange"
             android:pathData="M24 14h16v30l28-30h20L57 47l33 39H69L46 58l-6 6v22H24z" />
     </group>
 </vector>

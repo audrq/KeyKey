@@ -120,10 +120,19 @@ class AutofillActivity : FlutterFragmentActivity(), AutofillApi {
         } else {
             null
         }
+        val tappedWide = target?.let { CardFill.widePositionOf(form.form, it) }
+        if (target != null && tappedWide == null) return
+        val wideCount = if (tappedWide != null) form.form.unlabeledWide.size else 0
         parsed = form
         forCard = card
         targetCardField = target
-        request = AutofillRequests.of(this, form, forCard = card, askCardField = target != null)
+        request = AutofillRequests.of(
+            this,
+            form,
+            forCard = card,
+            cardFieldCount = wideCount,
+            tappedCardField = tappedWide,
+        )
     }
 
     override fun currentRequest(): AutofillRequestInfo? = request
@@ -167,7 +176,12 @@ class AutofillActivity : FlutterFragmentActivity(), AutofillApi {
         finishWith(builder.build(), notice)
     }
 
-    override fun fillCard(values: CardFillValues, notice: String, field: CardFieldChoice?) {
+    override fun fillCard(
+        values: CardFillValues,
+        notice: String,
+        field: CardFieldChoice?,
+        otherField: Long?,
+    ) {
         val form = parsed
         // Giriş isteğine kart değerleri doldurulmaz.
         if (form == null || !forCard) {
@@ -188,6 +202,21 @@ class AutofillActivity : FlutterFragmentActivity(), AutofillApi {
         } else {
             null
         }
+        // Hedefsiz istekte otherField gelirse yok sayılır. Hedefli istekte
+        // verildiyse unlabeledWide içinde geçerli ve hedeften farklı olmalı;
+        // geçersizse hiçbir şey doldurulmaz.
+        val resolvedOther = if (target != null) {
+            when (val resolved = CardFill.resolveOtherWidePosition(form.form, target, otherField)) {
+                CardOtherTarget.None -> null
+                is CardOtherTarget.WideField -> resolved.index
+                CardOtherTarget.Invalid -> {
+                    cancel()
+                    return
+                }
+            }
+        } else {
+            null
+        }
         val card = CardValues(
             number = values.number,
             cardholder = values.cardholder,
@@ -201,6 +230,7 @@ class AutofillActivity : FlutterFragmentActivity(), AutofillApi {
             card,
             targetField = target,
             targetKind = targetKind,
+            otherField = resolvedOther,
         )
         if (fill.isEmpty()) {
             cancel()

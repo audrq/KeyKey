@@ -42,6 +42,18 @@ sealed interface CardTarget {
     data object Invalid : CardTarget
 }
 
+/** Adsız kart formunda öteki geniş kutu seçiminin çözüm sonucu. */
+sealed interface CardOtherTarget {
+    /** Öteki kutu seçilmedi; yalnızca dokunulan kutu dolar. */
+    data object None : CardOtherTarget
+
+    /** Seçilen sıra formun adsız geniş kutularında doğrulandı ve hedeften farklı. */
+    data class WideField(val index: Int) : CardOtherTarget
+
+    /** Sıra sınır dışı ya da hedefle aynı; hiçbir şey doldurulmaz. */
+    data object Invalid : CardOtherTarget
+}
+
 /**
  * Kart değerlerini alanın türüne, uzunluk sınırına ve ipucu metnine göre
  * biçimler. Kurallar `resources/docs/kart-doldurma.md` belgesinin "Değerlerin
@@ -93,12 +105,41 @@ object CardFill {
     }
 
     /**
+     * Ayrıştırılmış formdaki [fieldIndex] alanının [ParsedForm.unlabeledWide]
+     * içindeki yukarıdan 0'dan başlayan sırası; listede yoksa `null`.
+     */
+    fun widePositionOf(form: ParsedForm, fieldIndex: Int): Int? =
+        form.unlabeledWide.indexOf(fieldIndex).takeIf { it >= 0 }
+
+    /**
+     * İkinci soruda seçilen 0'dan başlayan geniş kutu sırasını ([position])
+     * doğrular ve formdaki alan sırasına çevirir.
+     *
+     * [position] `null` ise [CardOtherTarget.None] döner. [targetField]
+     * [ParsedForm.unlabeledWide] içinde değilse, [position] sınır dışındaysa
+     * ya da [targetField] ile aynı kutuyu gösteriyorsa [CardOtherTarget.Invalid]
+     * döner.
+     */
+    fun resolveOtherWidePosition(form: ParsedForm, targetField: Int, position: Long?): CardOtherTarget {
+        if (position == null) return CardOtherTarget.None
+        if (targetField !in form.unlabeledWide) return CardOtherTarget.Invalid
+        if (position !in 0L until form.unlabeledWide.size.toLong()) return CardOtherTarget.Invalid
+        val index = form.unlabeledWide[position.toInt()]
+        return if (index == targetField) CardOtherTarget.Invalid else CardOtherTarget.WideField(index)
+    }
+
+    /**
      * Alanın [fields] içindeki sırasından değerine. Değeri olmayan alan girmez.
      *
      * Hedefli adsız kart isteğinde [targetField] kullanıcının dokunduğu geniş
      * kutunun sırası, [targetKind] ise kullanıcının seçimi (`CARD_NUMBER` ya
-     * da `CARD_HOLDER`) olur. Hedefli istekte seçim `null` (ya da bu ikisi
-     * dışında) ise hiçbir şey doldurulmaz; öteki geniş alanlara dokunulmaz.
+     * da `CARD_HOLDER`) olur. [otherField] verilirse öteki değer (`CARD_NUMBER`
+     * seçildiyse kart sahibi, `CARD_HOLDER` seçildiyse numara) o geniş kutuya
+     * da yazılır. Hedefli istekte seçim `null` (ya da bu ikisi dışında) ise,
+     * ya da [otherField] [ParsedForm.unlabeledWide] içinde geçerli ve
+     * [targetField]'dan farklı değilse hiçbir şey doldurulmaz; belirtilmeyen
+     * geniş alanlara asla dokunulmaz. Hedefsiz istekte ([targetField] `null`)
+     * [otherField] yok sayılır.
      */
     fun values(
         fields: List<FieldInfo>,
@@ -106,6 +147,7 @@ object CardFill {
         card: CardValues,
         targetField: Int? = null,
         targetKind: FieldKind? = null,
+        otherField: Int? = null,
     ): Map<Int, FillValue> {
         val result = mutableMapOf<Int, FillValue>()
         fun put(index: Int, value: FillValue?) {
@@ -116,11 +158,16 @@ object CardFill {
         val holder = card.cardholder.trim()
         if (targetField != null) {
             if (targetField !in form.unlabeledWide) return emptyMap()
-            when (targetKind) {
-                FieldKind.CARD_NUMBER -> put(targetField, FillValue.Text(digits))
-                FieldKind.CARD_HOLDER -> put(targetField, FillValue.Text(holder))
+            if (otherField != null && (otherField !in form.unlabeledWide || otherField == targetField)) {
+                return emptyMap()
+            }
+            val (targetValue, otherValue) = when (targetKind) {
+                FieldKind.CARD_NUMBER -> digits to holder
+                FieldKind.CARD_HOLDER -> holder to digits
                 else -> return emptyMap()
             }
+            put(targetField, FillValue.Text(targetValue))
+            if (otherField != null) put(otherField, FillValue.Text(otherValue))
         }
 
         numbers(fields, form.of(FieldKind.CARD_NUMBER), digits)

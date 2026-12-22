@@ -623,11 +623,13 @@ data class AutofillRequestInfo (
    * gösterilir, değerler [AutofillApi.fillCard] ile verilir.
    */
   val forCard: Boolean,
+  /** Adsız kart formundaki geniş kutu sayısı; adsız kart hedefi yoksa 0. */
+  val cardFieldCount: Long,
   /**
-   * Adsız kart formunda birden çok geniş kutu var; kart seçildikten sonra
-   * dokunulan kutunun numara mı kart sahibi mi olduğu sorulur.
+   * Adsız kart formunda kullanıcının dokunduğu geniş kutunun yukarıdan
+   * 0'dan başlayan sırası; hedefsiz istekte `null`.
    */
-  val askCardField: Boolean,
+  val tappedCardField: Long? = null,
   /** Ekran kaydetmek için açıldıysa formdaki değerler; doldurmada `null`. */
   val save: AutofillSaveValues? = null
 )
@@ -644,9 +646,10 @@ data class AutofillRequestInfo (
       val hasUsernameField = pigeonVar_list[7] as Boolean
       val hasPasswordField = pigeonVar_list[8] as Boolean
       val forCard = pigeonVar_list[9] as Boolean
-      val askCardField = pigeonVar_list[10] as Boolean
-      val save = pigeonVar_list[11] as AutofillSaveValues?
-      return AutofillRequestInfo(packageName, appLabel, certsSha256, webDomain, webScheme, untrustedWebDomain, inWebView, hasUsernameField, hasPasswordField, forCard, askCardField, save)
+      val cardFieldCount = pigeonVar_list[10] as Long
+      val tappedCardField = pigeonVar_list[11] as Long?
+      val save = pigeonVar_list[12] as AutofillSaveValues?
+      return AutofillRequestInfo(packageName, appLabel, certsSha256, webDomain, webScheme, untrustedWebDomain, inWebView, hasUsernameField, hasPasswordField, forCard, cardFieldCount, tappedCardField, save)
     }
   }
   fun toList(): List<Any?> {
@@ -661,7 +664,8 @@ data class AutofillRequestInfo (
       hasUsernameField,
       hasPasswordField,
       forCard,
-      askCardField,
+      cardFieldCount,
+      tappedCardField,
       save,
     )
   }
@@ -673,7 +677,7 @@ data class AutofillRequestInfo (
       return true
     }
     val other = other as AutofillRequestInfo
-    return PlatformApiPigeonUtils.deepEquals(this.packageName, other.packageName) && PlatformApiPigeonUtils.deepEquals(this.appLabel, other.appLabel) && PlatformApiPigeonUtils.deepEquals(this.certsSha256, other.certsSha256) && PlatformApiPigeonUtils.deepEquals(this.webDomain, other.webDomain) && PlatformApiPigeonUtils.deepEquals(this.webScheme, other.webScheme) && PlatformApiPigeonUtils.deepEquals(this.untrustedWebDomain, other.untrustedWebDomain) && PlatformApiPigeonUtils.deepEquals(this.inWebView, other.inWebView) && PlatformApiPigeonUtils.deepEquals(this.hasUsernameField, other.hasUsernameField) && PlatformApiPigeonUtils.deepEquals(this.hasPasswordField, other.hasPasswordField) && PlatformApiPigeonUtils.deepEquals(this.forCard, other.forCard) && PlatformApiPigeonUtils.deepEquals(this.askCardField, other.askCardField) && PlatformApiPigeonUtils.deepEquals(this.save, other.save)
+    return PlatformApiPigeonUtils.deepEquals(this.packageName, other.packageName) && PlatformApiPigeonUtils.deepEquals(this.appLabel, other.appLabel) && PlatformApiPigeonUtils.deepEquals(this.certsSha256, other.certsSha256) && PlatformApiPigeonUtils.deepEquals(this.webDomain, other.webDomain) && PlatformApiPigeonUtils.deepEquals(this.webScheme, other.webScheme) && PlatformApiPigeonUtils.deepEquals(this.untrustedWebDomain, other.untrustedWebDomain) && PlatformApiPigeonUtils.deepEquals(this.inWebView, other.inWebView) && PlatformApiPigeonUtils.deepEquals(this.hasUsernameField, other.hasUsernameField) && PlatformApiPigeonUtils.deepEquals(this.hasPasswordField, other.hasPasswordField) && PlatformApiPigeonUtils.deepEquals(this.forCard, other.forCard) && PlatformApiPigeonUtils.deepEquals(this.cardFieldCount, other.cardFieldCount) && PlatformApiPigeonUtils.deepEquals(this.tappedCardField, other.tappedCardField) && PlatformApiPigeonUtils.deepEquals(this.save, other.save)
   }
 
   override fun hashCode(): Int {
@@ -688,12 +692,13 @@ data class AutofillRequestInfo (
     result = 31 * result + PlatformApiPigeonUtils.deepHash(this.hasUsernameField)
     result = 31 * result + PlatformApiPigeonUtils.deepHash(this.hasPasswordField)
     result = 31 * result + PlatformApiPigeonUtils.deepHash(this.forCard)
-    result = 31 * result + PlatformApiPigeonUtils.deepHash(this.askCardField)
+    result = 31 * result + PlatformApiPigeonUtils.deepHash(this.cardFieldCount)
+    result = 31 * result + PlatformApiPigeonUtils.deepHash(this.tappedCardField)
     result = 31 * result + PlatformApiPigeonUtils.deepHash(this.save)
     return result
   }
   override fun toString(): String {
-    return "AutofillRequestInfo(packageName=$packageName, appLabel=$appLabel, certsSha256=$certsSha256, webDomain=$webDomain, webScheme=$webScheme, untrustedWebDomain=$untrustedWebDomain, inWebView=$inWebView, hasUsernameField=$hasUsernameField, hasPasswordField=$hasPasswordField, forCard=$forCard, askCardField=$askCardField, save=$save)"
+    return "AutofillRequestInfo(packageName=$packageName, appLabel=$appLabel, certsSha256=$certsSha256, webDomain=$webDomain, webScheme=$webScheme, untrustedWebDomain=$untrustedWebDomain, inWebView=$inWebView, hasUsernameField=$hasUsernameField, hasPasswordField=$hasPasswordField, forCard=$forCard, cardFieldCount=$cardFieldCount, tappedCardField=$tappedCardField, save=$save)"
   }
 }
 
@@ -1846,9 +1851,12 @@ interface AutofillApi {
    * Kart değerlerini her alanın türüne göre biçimleyip forma verir,
    * [notice] bildirimini gösterir ve ekranı kapatır. Ekran kart isteğiyle
    * açılmadıysa ya da doldurulacak alan kalmadıysa hiçbir şey doldurmadan
-   * kapanır. Hedefli adsız kart isteğinde [field] seçimi zorunludur.
+   * kapanır. Hedefli adsız kart isteğinde [field] seçimi zorunludur;
+   * [otherField] verilirse öteki değer (numara seçildiyse kart sahibi, isim
+   * seçildiyse numara) o 0'dan başlayan geniş kutu sırasına da yazılır,
+   * `null` ise yalnızca dokunulan kutu dolar.
    */
-  fun fillCard(values: CardFillValues, notice: String, field: CardFieldChoice?)
+  fun fillCard(values: CardFillValues, notice: String, field: CardFieldChoice?, otherField: Long?)
   /** Hiçbir şey doldurmadan ekranı kapatır. Kaydetme bitince de kullanılır. */
   fun cancel()
   /**
@@ -1945,8 +1953,9 @@ interface AutofillApi {
             val valuesArg = args[0] as CardFillValues
             val noticeArg = args[1] as String
             val fieldArg = args[2] as CardFieldChoice?
+            val otherFieldArg = args[3] as Long?
             val wrapped: List<Any?> = try {
-              api.fillCard(valuesArg, noticeArg, fieldArg)
+              api.fillCard(valuesArg, noticeArg, fieldArg, otherFieldArg)
               listOf(null)
             } catch (exception: Throwable) {
               PlatformApiPigeonUtils.wrapError(exception)

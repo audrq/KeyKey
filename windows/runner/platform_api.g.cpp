@@ -746,14 +746,14 @@ AutofillRequestInfo::AutofillRequestInfo(
   bool has_username_field,
   bool has_password_field,
   bool for_card,
-  bool ask_card_field)
+  int64_t card_field_count)
  : package_name_(package_name),
     certs_sha256_(certs_sha256),
     in_web_view_(in_web_view),
     has_username_field_(has_username_field),
     has_password_field_(has_password_field),
     for_card_(for_card),
-    ask_card_field_(ask_card_field) {}
+    card_field_count_(card_field_count) {}
 
 AutofillRequestInfo::AutofillRequestInfo(
   const std::string& package_name,
@@ -766,7 +766,8 @@ AutofillRequestInfo::AutofillRequestInfo(
   bool has_username_field,
   bool has_password_field,
   bool for_card,
-  bool ask_card_field,
+  int64_t card_field_count,
+  const int64_t* tapped_card_field,
   const AutofillSaveValues* save)
  : package_name_(package_name),
     app_label_(app_label ? std::optional<std::string>(*app_label) : std::nullopt),
@@ -778,7 +779,8 @@ AutofillRequestInfo::AutofillRequestInfo(
     has_username_field_(has_username_field),
     has_password_field_(has_password_field),
     for_card_(for_card),
-    ask_card_field_(ask_card_field),
+    card_field_count_(card_field_count),
+    tapped_card_field_(tapped_card_field ? std::optional<int64_t>(*tapped_card_field) : std::nullopt),
     save_(save ? std::make_unique<AutofillSaveValues>(*save) : nullptr) {}
 
 AutofillRequestInfo::AutofillRequestInfo(const AutofillRequestInfo& other)
@@ -792,7 +794,8 @@ AutofillRequestInfo::AutofillRequestInfo(const AutofillRequestInfo& other)
     has_username_field_(other.has_username_field_),
     has_password_field_(other.has_password_field_),
     for_card_(other.for_card_),
-    ask_card_field_(other.ask_card_field_),
+    card_field_count_(other.card_field_count_),
+    tapped_card_field_(other.tapped_card_field_ ? std::optional<int64_t>(*other.tapped_card_field_) : std::nullopt),
     save_(other.save_ ? std::make_unique<AutofillSaveValues>(*other.save_) : nullptr) {}
 
 AutofillRequestInfo& AutofillRequestInfo::operator=(const AutofillRequestInfo& other) {
@@ -806,7 +809,8 @@ AutofillRequestInfo& AutofillRequestInfo::operator=(const AutofillRequestInfo& o
   has_username_field_ = other.has_username_field_;
   has_password_field_ = other.has_password_field_;
   for_card_ = other.for_card_;
-  ask_card_field_ = other.ask_card_field_;
+  card_field_count_ = other.card_field_count_;
+  tapped_card_field_ = other.tapped_card_field_;
   save_ = other.save_ ? std::make_unique<AutofillSaveValues>(*other.save_) : nullptr;
   return *this;
 }
@@ -917,12 +921,25 @@ void AutofillRequestInfo::set_for_card(bool value_arg) {
 }
 
 
-bool AutofillRequestInfo::ask_card_field() const {
-  return ask_card_field_;
+int64_t AutofillRequestInfo::card_field_count() const {
+  return card_field_count_;
 }
 
-void AutofillRequestInfo::set_ask_card_field(bool value_arg) {
-  ask_card_field_ = value_arg;
+void AutofillRequestInfo::set_card_field_count(int64_t value_arg) {
+  card_field_count_ = value_arg;
+}
+
+
+const int64_t* AutofillRequestInfo::tapped_card_field() const {
+  return tapped_card_field_ ? &(*tapped_card_field_) : nullptr;
+}
+
+void AutofillRequestInfo::set_tapped_card_field(const int64_t* value_arg) {
+  tapped_card_field_ = value_arg ? std::optional<int64_t>(*value_arg) : std::nullopt;
+}
+
+void AutofillRequestInfo::set_tapped_card_field(int64_t value_arg) {
+  tapped_card_field_ = value_arg;
 }
 
 
@@ -941,7 +958,7 @@ void AutofillRequestInfo::set_save(const AutofillSaveValues& value_arg) {
 
 EncodableList AutofillRequestInfo::ToEncodableList() const {
   EncodableList list;
-  list.reserve(12);
+  list.reserve(13);
   list.push_back(EncodableValue(package_name_));
   list.push_back(app_label_ ? EncodableValue(*app_label_) : EncodableValue());
   list.push_back(EncodableValue(certs_sha256_));
@@ -952,7 +969,8 @@ EncodableList AutofillRequestInfo::ToEncodableList() const {
   list.push_back(EncodableValue(has_username_field_));
   list.push_back(EncodableValue(has_password_field_));
   list.push_back(EncodableValue(for_card_));
-  list.push_back(EncodableValue(ask_card_field_));
+  list.push_back(EncodableValue(card_field_count_));
+  list.push_back(tapped_card_field_ ? EncodableValue(*tapped_card_field_) : EncodableValue());
   list.push_back(save_ ? CustomEncodableValue(*save_) : EncodableValue());
   return list;
 }
@@ -965,7 +983,7 @@ AutofillRequestInfo AutofillRequestInfo::FromEncodableList(const EncodableList& 
     std::get<bool>(list[7]),
     std::get<bool>(list[8]),
     std::get<bool>(list[9]),
-    std::get<bool>(list[10]));
+    std::get<int64_t>(list[10]));
   auto& encodable_app_label = list[1];
   if (!encodable_app_label.IsNull()) {
     decoded.set_app_label(std::get<std::string>(encodable_app_label));
@@ -982,7 +1000,11 @@ AutofillRequestInfo AutofillRequestInfo::FromEncodableList(const EncodableList& 
   if (!encodable_untrusted_web_domain.IsNull()) {
     decoded.set_untrusted_web_domain(std::get<std::string>(encodable_untrusted_web_domain));
   }
-  auto& encodable_save = list[11];
+  auto& encodable_tapped_card_field = list[11];
+  if (!encodable_tapped_card_field.IsNull()) {
+    decoded.set_tapped_card_field(std::get<int64_t>(encodable_tapped_card_field));
+  }
+  auto& encodable_save = list[12];
   if (!encodable_save.IsNull()) {
     decoded.set_save(std::any_cast<const AutofillSaveValues&>(std::get<CustomEncodableValue>(encodable_save)));
   }
@@ -990,7 +1012,7 @@ AutofillRequestInfo AutofillRequestInfo::FromEncodableList(const EncodableList& 
 }
 
 bool AutofillRequestInfo::operator==(const AutofillRequestInfo& other) const {
-  return PigeonInternalDeepEquals(package_name_, other.package_name_) && PigeonInternalDeepEquals(app_label_, other.app_label_) && PigeonInternalDeepEquals(certs_sha256_, other.certs_sha256_) && PigeonInternalDeepEquals(web_domain_, other.web_domain_) && PigeonInternalDeepEquals(web_scheme_, other.web_scheme_) && PigeonInternalDeepEquals(untrusted_web_domain_, other.untrusted_web_domain_) && PigeonInternalDeepEquals(in_web_view_, other.in_web_view_) && PigeonInternalDeepEquals(has_username_field_, other.has_username_field_) && PigeonInternalDeepEquals(has_password_field_, other.has_password_field_) && PigeonInternalDeepEquals(for_card_, other.for_card_) && PigeonInternalDeepEquals(ask_card_field_, other.ask_card_field_) && PigeonInternalDeepEquals(save_, other.save_);
+  return PigeonInternalDeepEquals(package_name_, other.package_name_) && PigeonInternalDeepEquals(app_label_, other.app_label_) && PigeonInternalDeepEquals(certs_sha256_, other.certs_sha256_) && PigeonInternalDeepEquals(web_domain_, other.web_domain_) && PigeonInternalDeepEquals(web_scheme_, other.web_scheme_) && PigeonInternalDeepEquals(untrusted_web_domain_, other.untrusted_web_domain_) && PigeonInternalDeepEquals(in_web_view_, other.in_web_view_) && PigeonInternalDeepEquals(has_username_field_, other.has_username_field_) && PigeonInternalDeepEquals(has_password_field_, other.has_password_field_) && PigeonInternalDeepEquals(for_card_, other.for_card_) && PigeonInternalDeepEquals(card_field_count_, other.card_field_count_) && PigeonInternalDeepEquals(tapped_card_field_, other.tapped_card_field_) && PigeonInternalDeepEquals(save_, other.save_);
 }
 
 bool AutofillRequestInfo::operator!=(const AutofillRequestInfo& other) const {
@@ -1009,7 +1031,8 @@ size_t AutofillRequestInfo::Hash() const {
   result = result * 31 + PigeonInternalDeepHash(has_username_field_);
   result = result * 31 + PigeonInternalDeepHash(has_password_field_);
   result = result * 31 + PigeonInternalDeepHash(for_card_);
-  result = result * 31 + PigeonInternalDeepHash(ask_card_field_);
+  result = result * 31 + PigeonInternalDeepHash(card_field_count_);
+  result = result * 31 + PigeonInternalDeepHash(tapped_card_field_);
   result = result * 31 + PigeonInternalDeepHash(save_);
   return result;
 }
@@ -1058,8 +1081,15 @@ std::ostream& operator<<(
   os << PigeonInternalToString(obj.has_password_field_);
   os << ", for_card: ";
   os << PigeonInternalToString(obj.for_card_);
-  os << ", ask_card_field: ";
-  os << PigeonInternalToString(obj.ask_card_field_);
+  os << ", card_field_count: ";
+  os << PigeonInternalToString(obj.card_field_count_);
+  os << ", tapped_card_field: ";
+  if (obj.tapped_card_field_) {
+    os << PigeonInternalToString(*obj.tapped_card_field_);
+  }
+  else {
+    os << "null";
+  }
   os << ", save: ";
   if (obj.save_) {
     os << *obj.save_;
@@ -3226,7 +3256,9 @@ void AutofillApi::SetUp(
             field_arg_value = std::any_cast<const CardFieldChoice&>(std::get<CustomEncodableValue>(encodable_field_arg));
             field_arg = &field_arg_value;
           }
-          std::optional<FlutterError> output = api->FillCard(values_arg, notice_arg, field_arg ? &(*field_arg) : nullptr);
+          const auto& encodable_other_field_arg = args.at(3);
+          const auto* other_field_arg = std::get_if<int64_t>(&encodable_other_field_arg);
+          std::optional<FlutterError> output = api->FillCard(values_arg, notice_arg, field_arg ? &(*field_arg) : nullptr, other_field_arg);
           if (output.has_value()) {
             reply(WrapError(output.value()));
             return;
