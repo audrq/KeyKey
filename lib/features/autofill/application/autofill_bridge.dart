@@ -3,7 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:keykey/core/platform/platform_api.g.dart';
 import 'package:keykey/features/vault/data/card_content.dart';
 
-export 'package:keykey/core/platform/platform_api.g.dart' show AppDomain;
+export 'package:keykey/core/platform/platform_api.g.dart'
+    show AppDomain, CardFieldChoice;
 
 /// Kullanıcının forma yazıp kaydetmeyi onayladığı değerler.
 @immutable
@@ -64,6 +65,8 @@ final class AutofillTarget {
     this.hasUsernameField = true,
     this.hasPasswordField = true,
     this.forCard = false,
+    this.cardFieldCount = 0,
+    this.tappedCardField,
     this.save,
   });
 
@@ -94,6 +97,20 @@ final class AutofillTarget {
   /// gösterilir.
   final bool forCard;
 
+  /// Adsız kart formundaki geniş kutu sayısı; adsız kart hedefi yoksa 0.
+  final int cardFieldCount;
+
+  /// Adsız kart formunda kullanıcının dokunduğu geniş kutunun yukarıdan
+  /// 0'dan başlayan sırası; hedefsiz istekte `null`.
+  final int? tappedCardField;
+
+  /// Adsız kart formunda dokunulan kutunun türü sorulacak mı.
+  bool get askCardField =>
+      tappedCardField != null &&
+      cardFieldCount >= 2 &&
+      tappedCardField! >= 0 &&
+      tappedCardField! < cardFieldCount;
+
   /// Ekran kaydetmek için açıldıysa formdaki değerler; doldurmada `null`.
   final AutofillSave? save;
 
@@ -122,8 +139,15 @@ abstract interface class AutofillBridge {
 
   /// Kartı forma verir; Android [notice] bildirimini gösterir ve ekranı
   /// kapatır. Bildirim yalnızca kartın adını ya da marka ve son dört haneyi
-  /// taşır.
-  Future<void> fillCard({required AutofillCard card, required String notice});
+  /// taşır. Hedefli adsız kart isteğinde [field] kullanıcının seçimini,
+  /// [otherField] ise öteki değerin yazılacağı 0'dan başlayan geniş kutu
+  /// sırasını taşır (`null` ise yalnızca dokunulan kutu dolar).
+  Future<void> fillCard({
+    required AutofillCard card,
+    required String notice,
+    CardFieldChoice? field,
+    int? otherField,
+  });
 
   /// Hiçbir şey doldurmadan kapatır. Kaydetme bitince de kullanılır.
   Future<void> cancel();
@@ -151,6 +175,8 @@ final class PigeonAutofillBridge implements AutofillBridge {
       hasUsernameField: request.hasUsernameField,
       hasPasswordField: request.hasPasswordField,
       forCard: request.forCard,
+      cardFieldCount: request.cardFieldCount,
+      tappedCardField: request.tappedCardField,
       save: switch (request.save) {
         final save? => AutofillSave(
           username: save.username,
@@ -177,17 +203,23 @@ final class PigeonAutofillBridge implements AutofillBridge {
   }) => _api.fill(username, password, notice);
 
   @override
-  Future<void> fillCard({required AutofillCard card, required String notice}) =>
-      _api.fillCard(
-        CardFillValues(
-          number: card.number,
-          cardholder: card.cardholder,
-          expMonth: card.expMonth,
-          expYear: card.expYear,
-          securityCode: card.securityCode,
-        ),
-        notice,
-      );
+  Future<void> fillCard({
+    required AutofillCard card,
+    required String notice,
+    CardFieldChoice? field,
+    int? otherField,
+  }) => _api.fillCard(
+    CardFillValues(
+      number: card.number,
+      cardholder: card.cardholder,
+      expMonth: card.expMonth,
+      expYear: card.expYear,
+      securityCode: card.securityCode,
+    ),
+    notice,
+    field,
+    otherField,
+  );
 
   @override
   Future<void> cancel() => _api.cancel();

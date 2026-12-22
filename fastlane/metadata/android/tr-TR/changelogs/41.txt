@@ -1,0 +1,3 @@
+• Güvenlik kodu artık parola sanılmıyor: Adı olmayan ödeme formlarında CVV kutusunda parola önerisi ve kaydetme çıkmıyor.
+• Adsız kart formları tek seferde doluyor: KeyKey dokunduğun kutunun ardından öteki bilginin hangi kutuda olduğunu da soruyor, ikisi aynı anda doluyor.
+• Elle "Otomatik doldur" çalışıyor: Öneri kendiliğinden çıkmadığında kutuya basılı tutup "Otomatik doldur" deyince öneri kutunun yanında açılıyor; koyu klavyede simge artık görünür.

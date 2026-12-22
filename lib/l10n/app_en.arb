@@ -2213,6 +2213,74 @@
   "@autofillCardFilledUnnamed": {
     "description": "Short system notice after a card without a name or number was filled."
   },
+  "autofillCardFieldTitle": "Which box did you tap?",
+  "@autofillCardFieldTitle": {
+    "description": "Heading of the prompt shown when an app does not label its card form fields."
+  },
+  "autofillCardFieldBody": "This app doesn't tell KeyKey what its boxes are for. KeyKey asks so it doesn't fill the wrong one.",
+  "@autofillCardFieldBody": {
+    "description": "Explains why KeyKey asks which card box the user tapped."
+  },
+  "autofillCardFieldNumber": "Card number",
+  "@autofillCardFieldNumber": {
+    "description": "Button to fill the tapped box with the card number."
+  },
+  "autofillCardFieldHolder": "Name on card",
+  "@autofillCardFieldHolder": {
+    "description": "Button to fill the tapped box with the cardholder name."
+  },
+  "autofillCardOtherHolderTitle": "Which box is the name on card?",
+  "@autofillCardOtherHolderTitle": {
+    "description": "Heading of the second step when the user chose card number for the tapped box and can also pick the box for the cardholder name."
+  },
+  "autofillCardOtherNumberTitle": "Which box is the card number?",
+  "@autofillCardOtherNumberTitle": {
+    "description": "Heading of the second step when the user chose name on card for the tapped box and can also pick the box for the card number."
+  },
+  "autofillCardOtherBody": "Boxes on the form, from top to bottom.",
+  "@autofillCardOtherBody": {
+    "description": "Short caption above the schematic list of unlabeled wide boxes on the card form."
+  },
+  "autofillCardOtherBox": "Box {number}",
+  "@autofillCardOtherBox": {
+    "description": "Label of a selectable wide box in the unlabeled card form diagram, numbered from the top starting at 1.",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "autofillCardOtherBoxSemantic": "Box {number} of {total}",
+  "@autofillCardOtherBoxSemantic": {
+    "description": "Screen reader label for a selectable wide box button in the unlabeled card form diagram.",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "autofillCardOtherBoxSelectedSemantic": "Box {number} of {total}, {field}",
+  "@autofillCardOtherBoxSelectedSemantic": {
+    "description": "Screen reader label for the already chosen tapped box in the unlabeled card form diagram.",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      },
+      "field": {
+        "type": "String"
+      }
+    }
+  },
+  "autofillCardOtherOnlyThis": "Fill this one only",
+  "@autofillCardOtherOnlyThis": {
+    "description": "Button to fill only the tapped box without filling a second wide box."
+  },
   "autofillWarnWebViewUnknown": "This app shows a web page inside it. KeyKey cannot verify who the page belongs to, and the app can read the password that is filled.",
   "@autofillWarnWebViewUnknown": {
     "description": "WebView warning when the page did not report its address."

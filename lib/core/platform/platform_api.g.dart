@@ -117,6 +117,9 @@ enum BiometricAvailability { available, noHardware, notEnrolled, unavailable }
 /// Parmak izi işleminin sonucu.
 enum BiometricStatus { success, cancelled, lockedOut, invalidated, failed }
 
+/// Adsız kart formunda kullanıcının dokunduğu kutu için seçimi.
+enum CardFieldChoice { number, holder }
+
 /// Belge kaydetmenin veya açmanın sonucu.
 enum DocumentStatus {
   /// İşlem tamamlandı.
@@ -448,6 +451,8 @@ class AutofillRequestInfo {
     required this.hasUsernameField,
     required this.hasPasswordField,
     required this.forCard,
+    required this.cardFieldCount,
+    this.tappedCardField,
     this.save,
   });
 
@@ -481,6 +486,13 @@ class AutofillRequestInfo {
   /// gösterilir, değerler [AutofillApi.fillCard] ile verilir.
   bool forCard;
 
+  /// Adsız kart formundaki geniş kutu sayısı; adsız kart hedefi yoksa 0.
+  int cardFieldCount;
+
+  /// Adsız kart formunda kullanıcının dokunduğu geniş kutunun yukarıdan
+  /// 0'dan başlayan sırası; hedefsiz istekte `null`.
+  int? tappedCardField;
+
   /// Ekran kaydetmek için açıldıysa formdaki değerler; doldurmada `null`.
   AutofillSaveValues? save;
 
@@ -496,6 +508,8 @@ class AutofillRequestInfo {
       hasUsernameField,
       hasPasswordField,
       forCard,
+      cardFieldCount,
+      tappedCardField,
       save,
     ];
   }
@@ -517,7 +531,9 @@ class AutofillRequestInfo {
       hasUsernameField: result[7]! as bool,
       hasPasswordField: result[8]! as bool,
       forCard: result[9]! as bool,
-      save: result[10] as AutofillSaveValues?,
+      cardFieldCount: result[10]! as int,
+      tappedCardField: result[11] as int?,
+      save: result[12] as AutofillSaveValues?,
     );
   }
 
@@ -540,6 +556,8 @@ class AutofillRequestInfo {
         _deepEquals(hasUsernameField, other.hasUsernameField) &&
         _deepEquals(hasPasswordField, other.hasPasswordField) &&
         _deepEquals(forCard, other.forCard) &&
+        _deepEquals(cardFieldCount, other.cardFieldCount) &&
+        _deepEquals(tappedCardField, other.tappedCardField) &&
         _deepEquals(save, other.save);
   }
 
@@ -549,7 +567,7 @@ class AutofillRequestInfo {
 
   @override
   String toString() {
-    return 'AutofillRequestInfo(packageName: $packageName, appLabel: $appLabel, certsSha256: $certsSha256, webDomain: $webDomain, webScheme: $webScheme, untrustedWebDomain: $untrustedWebDomain, inWebView: $inWebView, hasUsernameField: $hasUsernameField, hasPasswordField: $hasPasswordField, forCard: $forCard, save: $save)';
+    return 'AutofillRequestInfo(packageName: $packageName, appLabel: $appLabel, certsSha256: $certsSha256, webDomain: $webDomain, webScheme: $webScheme, untrustedWebDomain: $untrustedWebDomain, inWebView: $inWebView, hasUsernameField: $hasUsernameField, hasPasswordField: $hasPasswordField, forCard: $forCard, cardFieldCount: $cardFieldCount, tappedCardField: $tappedCardField, save: $save)';
   }
 }
 
@@ -1221,74 +1239,77 @@ class _PigeonCodec extends StandardMessageCodec {
     } else if (value is BiometricStatus) {
       buffer.putUint8(130);
       writeValue(buffer, value.index);
-    } else if (value is DocumentStatus) {
+    } else if (value is CardFieldChoice) {
       buffer.putUint8(131);
       writeValue(buffer, value.index);
-    } else if (value is FolderPickStatus) {
+    } else if (value is DocumentStatus) {
       buffer.putUint8(132);
       writeValue(buffer, value.index);
-    } else if (value is DriveAuthStatus) {
+    } else if (value is FolderPickStatus) {
       buffer.putUint8(133);
       writeValue(buffer, value.index);
-    } else if (value is QuickFillField) {
+    } else if (value is DriveAuthStatus) {
       buffer.putUint8(134);
       writeValue(buffer, value.index);
-    } else if (value is TypeResult) {
+    } else if (value is QuickFillField) {
       buffer.putUint8(135);
       writeValue(buffer, value.index);
-    } else if (value is QuickFillStep) {
+    } else if (value is TypeResult) {
       buffer.putUint8(136);
       writeValue(buffer, value.index);
-    } else if (value is BiometricPromptTexts) {
+    } else if (value is QuickFillStep) {
       buffer.putUint8(137);
-      writeValue(buffer, value.encode());
-    } else if (value is BiometricWrapResult) {
+      writeValue(buffer, value.index);
+    } else if (value is BiometricPromptTexts) {
       buffer.putUint8(138);
       writeValue(buffer, value.encode());
-    } else if (value is BiometricUnwrapResult) {
+    } else if (value is BiometricWrapResult) {
       buffer.putUint8(139);
       writeValue(buffer, value.encode());
-    } else if (value is AppDomain) {
+    } else if (value is BiometricUnwrapResult) {
       buffer.putUint8(140);
       writeValue(buffer, value.encode());
-    } else if (value is AutofillSaveValues) {
+    } else if (value is AppDomain) {
       buffer.putUint8(141);
       writeValue(buffer, value.encode());
-    } else if (value is AutofillRequestInfo) {
+    } else if (value is AutofillSaveValues) {
       buffer.putUint8(142);
       writeValue(buffer, value.encode());
-    } else if (value is CardFillValues) {
+    } else if (value is AutofillRequestInfo) {
       buffer.putUint8(143);
       writeValue(buffer, value.encode());
-    } else if (value is AutofillSetupStatus) {
+    } else if (value is CardFillValues) {
       buffer.putUint8(144);
       writeValue(buffer, value.encode());
-    } else if (value is BlockedApp) {
+    } else if (value is AutofillSetupStatus) {
       buffer.putUint8(145);
       writeValue(buffer, value.encode());
-    } else if (value is DocumentResult) {
+    } else if (value is BlockedApp) {
       buffer.putUint8(146);
       writeValue(buffer, value.encode());
-    } else if (value is FolderPickResult) {
+    } else if (value is DocumentResult) {
       buffer.putUint8(147);
       writeValue(buffer, value.encode());
-    } else if (value is PasskeyKeyPair) {
+    } else if (value is FolderPickResult) {
       buffer.putUint8(148);
       writeValue(buffer, value.encode());
-    } else if (value is PasskeyRequestInfo) {
+    } else if (value is PasskeyKeyPair) {
       buffer.putUint8(149);
       writeValue(buffer, value.encode());
-    } else if (value is PasskeyAssertion) {
+    } else if (value is PasskeyRequestInfo) {
       buffer.putUint8(150);
       writeValue(buffer, value.encode());
-    } else if (value is DriveAuthResult) {
+    } else if (value is PasskeyAssertion) {
       buffer.putUint8(151);
       writeValue(buffer, value.encode());
-    } else if (value is QuickFillTargetInfo) {
+    } else if (value is DriveAuthResult) {
       buffer.putUint8(152);
       writeValue(buffer, value.encode());
-    } else if (value is TypeRequest) {
+    } else if (value is QuickFillTargetInfo) {
       buffer.putUint8(153);
+      writeValue(buffer, value.encode());
+    } else if (value is TypeRequest) {
+      buffer.putUint8(154);
       writeValue(buffer, value.encode());
     } else {
       super.writeValue(buffer, value);
@@ -1306,55 +1327,58 @@ class _PigeonCodec extends StandardMessageCodec {
         return value == null ? null : BiometricStatus.values[value];
       case 131:
         final value = readValue(buffer) as int?;
-        return value == null ? null : DocumentStatus.values[value];
+        return value == null ? null : CardFieldChoice.values[value];
       case 132:
         final value = readValue(buffer) as int?;
-        return value == null ? null : FolderPickStatus.values[value];
+        return value == null ? null : DocumentStatus.values[value];
       case 133:
         final value = readValue(buffer) as int?;
-        return value == null ? null : DriveAuthStatus.values[value];
+        return value == null ? null : FolderPickStatus.values[value];
       case 134:
         final value = readValue(buffer) as int?;
-        return value == null ? null : QuickFillField.values[value];
+        return value == null ? null : DriveAuthStatus.values[value];
       case 135:
         final value = readValue(buffer) as int?;
-        return value == null ? null : TypeResult.values[value];
+        return value == null ? null : QuickFillField.values[value];
       case 136:
         final value = readValue(buffer) as int?;
-        return value == null ? null : QuickFillStep.values[value];
+        return value == null ? null : TypeResult.values[value];
       case 137:
-        return BiometricPromptTexts.decode(readValue(buffer)!);
+        final value = readValue(buffer) as int?;
+        return value == null ? null : QuickFillStep.values[value];
       case 138:
-        return BiometricWrapResult.decode(readValue(buffer)!);
+        return BiometricPromptTexts.decode(readValue(buffer)!);
       case 139:
-        return BiometricUnwrapResult.decode(readValue(buffer)!);
+        return BiometricWrapResult.decode(readValue(buffer)!);
       case 140:
-        return AppDomain.decode(readValue(buffer)!);
+        return BiometricUnwrapResult.decode(readValue(buffer)!);
       case 141:
-        return AutofillSaveValues.decode(readValue(buffer)!);
+        return AppDomain.decode(readValue(buffer)!);
       case 142:
-        return AutofillRequestInfo.decode(readValue(buffer)!);
+        return AutofillSaveValues.decode(readValue(buffer)!);
       case 143:
-        return CardFillValues.decode(readValue(buffer)!);
+        return AutofillRequestInfo.decode(readValue(buffer)!);
       case 144:
-        return AutofillSetupStatus.decode(readValue(buffer)!);
+        return CardFillValues.decode(readValue(buffer)!);
       case 145:
-        return BlockedApp.decode(readValue(buffer)!);
+        return AutofillSetupStatus.decode(readValue(buffer)!);
       case 146:
-        return DocumentResult.decode(readValue(buffer)!);
+        return BlockedApp.decode(readValue(buffer)!);
       case 147:
-        return FolderPickResult.decode(readValue(buffer)!);
+        return DocumentResult.decode(readValue(buffer)!);
       case 148:
-        return PasskeyKeyPair.decode(readValue(buffer)!);
+        return FolderPickResult.decode(readValue(buffer)!);
       case 149:
-        return PasskeyRequestInfo.decode(readValue(buffer)!);
+        return PasskeyKeyPair.decode(readValue(buffer)!);
       case 150:
-        return PasskeyAssertion.decode(readValue(buffer)!);
+        return PasskeyRequestInfo.decode(readValue(buffer)!);
       case 151:
-        return DriveAuthResult.decode(readValue(buffer)!);
+        return PasskeyAssertion.decode(readValue(buffer)!);
       case 152:
-        return QuickFillTargetInfo.decode(readValue(buffer)!);
+        return DriveAuthResult.decode(readValue(buffer)!);
       case 153:
+        return QuickFillTargetInfo.decode(readValue(buffer)!);
+      case 154:
         return TypeRequest.decode(readValue(buffer)!);
       default:
         return super.readValueOfType(type, buffer);
@@ -1774,8 +1798,16 @@ class AutofillApi {
   /// Kart değerlerini her alanın türüne göre biçimleyip forma verir,
   /// [notice] bildirimini gösterir ve ekranı kapatır. Ekran kart isteğiyle
   /// açılmadıysa ya da doldurulacak alan kalmadıysa hiçbir şey doldurmadan
-  /// kapanır.
-  Future<void> fillCard(CardFillValues values, String notice) async {
+  /// kapanır. Hedefli adsız kart isteğinde [field] seçimi zorunludur;
+  /// [otherField] verilirse öteki değer (numara seçildiyse kart sahibi, isim
+  /// seçildiyse numara) o 0'dan başlayan geniş kutu sırasına da yazılır,
+  /// `null` ise yalnızca dokunulan kutu dolar.
+  Future<void> fillCard(
+    CardFillValues values,
+    String notice,
+    CardFieldChoice? field,
+    int? otherField,
+  ) async {
     final pigeonVar_channelName =
         'dev.flutter.pigeon.keykey.AutofillApi.fillCard$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
@@ -1784,7 +1816,7 @@ class AutofillApi {
       binaryMessenger: pigeonVar_binaryMessenger,
     );
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
-      <Object?>[values, notice],
+      <Object?>[values, notice, field, otherField],
     );
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     _extractReplyValueOrThrow(

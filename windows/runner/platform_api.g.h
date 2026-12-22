@@ -91,6 +91,12 @@ enum class BiometricStatus {
   kFailed = 4
 };
 
+// Adsız kart formunda kullanıcının dokunduğu kutu için seçimi.
+enum class CardFieldChoice {
+  kNumber = 0,
+  kHolder = 1
+};
+
 // Belge kaydetmenin veya açmanın sonucu.
 enum class DocumentStatus {
   // İşlem tamamlandı.
@@ -432,7 +438,8 @@ class AutofillRequestInfo {
     bool in_web_view,
     bool has_username_field,
     bool has_password_field,
-    bool for_card);
+    bool for_card,
+    int64_t card_field_count);
 
   // Constructs an object setting all fields.
   explicit AutofillRequestInfo(
@@ -446,6 +453,8 @@ class AutofillRequestInfo {
     bool has_username_field,
     bool has_password_field,
     bool for_card,
+    int64_t card_field_count,
+    const int64_t* tapped_card_field,
     const AutofillSaveValues* save);
 
   ~AutofillRequestInfo() = default;
@@ -497,6 +506,16 @@ class AutofillRequestInfo {
   bool for_card() const;
   void set_for_card(bool value_arg);
 
+  // Adsız kart formundaki geniş kutu sayısı; adsız kart hedefi yoksa 0.
+  int64_t card_field_count() const;
+  void set_card_field_count(int64_t value_arg);
+
+  // Adsız kart formunda kullanıcının dokunduğu geniş kutunun yukarıdan
+  // 0'dan başlayan sırası; hedefsiz istekte `null`.
+  const int64_t* tapped_card_field() const;
+  void set_tapped_card_field(const int64_t* value_arg);
+  void set_tapped_card_field(int64_t value_arg);
+
   // Ekran kaydetmek için açıldıysa formdaki değerler; doldurmada `null`.
   const AutofillSaveValues* save() const;
   void set_save(const AutofillSaveValues* value_arg);
@@ -540,6 +559,8 @@ class AutofillRequestInfo {
   bool has_username_field_;
   bool has_password_field_;
   bool for_card_;
+  int64_t card_field_count_;
+  std::optional<int64_t> tapped_card_field_;
   std::unique_ptr<AutofillSaveValues> save_;
 };
 
@@ -1413,10 +1434,15 @@ class AutofillApi {
   // Kart değerlerini her alanın türüne göre biçimleyip forma verir,
   // [notice] bildirimini gösterir ve ekranı kapatır. Ekran kart isteğiyle
   // açılmadıysa ya da doldurulacak alan kalmadıysa hiçbir şey doldurmadan
-  // kapanır.
+  // kapanır. Hedefli adsız kart isteğinde [field] seçimi zorunludur;
+  // [otherField] verilirse öteki değer (numara seçildiyse kart sahibi, isim
+  // seçildiyse numara) o 0'dan başlayan geniş kutu sırasına da yazılır,
+  // `null` ise yalnızca dokunulan kutu dolar.
   virtual std::optional<FlutterError> FillCard(
     const CardFillValues& values,
-    const std::string& notice) = 0;
+    const std::string& notice,
+    const CardFieldChoice* field,
+    const int64_t* other_field) = 0;
   // Hiçbir şey doldurmadan ekranı kapatır. Kaydetme bitince de kullanılır.
   virtual std::optional<FlutterError> Cancel() = 0;
   // İsteğin uygulamasını "önerilmeyen uygulamalar" listesine ekler, [notice]

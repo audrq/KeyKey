@@ -1,0 +1,3 @@
+• Security code is no longer mistaken for a password: CVV boxes in unlabeled payment forms no longer trigger password fill or save prompts.
+• Unlabeled card forms fill in one pass: after asking what the tapped box is, KeyKey also lets you pick the box for the other value so both fill together.
+• Manual Autofill menu and dark keyboard icon: long-pressing a box and tapping Autofill now shows KeyKey's menu next to the box, and the keyboard strip icon stays visible on dark keyboards.
