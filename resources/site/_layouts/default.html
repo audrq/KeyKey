@@ -1,52 +1,122 @@
 <!doctype html>
 {%- assign en = false -%}{%- if page.lang == "en" -%}{%- assign en = true -%}{%- endif -%}
+{%- assign page_desc = site.description -%}{%- if en -%}{%- assign page_desc = site.description_en -%}{%- endif -%}
+{%- assign full_title = site.title -%}{%- if page.title and page.title != site.title -%}{%- assign full_title = page.title | append: " · " | append: site.title -%}{%- endif -%}
+{%- assign og_img = '/assets/img/paylasim-tr.png' -%}{%- if en -%}{%- assign og_img = '/assets/img/paylasim-en.png' -%}{%- endif -%}
 <html lang="{{ page.lang | default: site.lang }}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% if page.title and page.title != site.title %}{{ page.title }} · {% endif %}{{ site.title }}</title>
-  <meta name="description" content="{% if en %}{{ site.description_en }}{% else %}{{ site.description }}{% endif %}">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; font-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>{{ full_title }}</title>
+  <meta name="description" content="{{ page_desc }}">
   <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#F7F6F3" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#121214" media="(prefers-color-scheme: dark)">
+  <link rel="canonical" href="{{ page.url | absolute_url }}">
+  <link rel="alternate" hreflang="{{ page.lang | default: site.lang }}" href="{{ page.url | absolute_url }}">
+  {%- if page.other %}
+  <link rel="alternate" hreflang="{% if en %}tr{% else %}en{% endif %}" href="{{ page.other | absolute_url }}">
+  {%- endif %}
+  {%- if page.main_class == "home" %}
+  <link rel="alternate" hreflang="x-default" href="{{ '/' | absolute_url }}">
+  {%- endif %}
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="{{ site.title }}">
+  <meta property="og:title" content="{{ full_title }}">
+  <meta property="og:description" content="{{ page_desc }}">
+  <meta property="og:url" content="{{ page.url | absolute_url }}">
+  <meta property="og:locale" content="{% if en %}en_US{% else %}tr_TR{% endif %}">
+  <meta property="og:image" content="{{ og_img | absolute_url }}">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="{% if en %}KeyKey vault dial and password manager overview{% else %}KeyKey kasa kadranı ve parola yöneticisi tanıtımı{% endif %}">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="{{ full_title }}">
+  <meta name="twitter:description" content="{{ page_desc }}">
+  <meta name="twitter:image" content="{{ og_img | absolute_url }}">
   <link rel="icon" href="{{ '/assets/img/simge.svg' | relative_url }}" type="image/svg+xml">
   <link rel="stylesheet" href="{{ '/assets/site.css' | relative_url }}">
+  <script src="{{ '/assets/site.js' | relative_url }}" defer></script>
 </head>
-<body>
+<body class="{% if page.main_class == 'home' %}is-home{% else %}is-doc{% endif %}">
+  <a class="skip" href="#main">{% if en %}Skip to content{% else %}İçeriğe atla{% endif %}</a>
+
+  <div class="ambient-glow" aria-hidden="true"></div>
+
   <header class="bar">
-    <a class="brand" href="{% if en %}{{ '/en/' | relative_url }}{% else %}{{ '/' | relative_url }}{% endif %}">
-      <img src="{{ '/assets/img/simge.svg' | relative_url }}" alt="" width="32" height="32">
-      <span>KeyKey</span>
-    </a>
-    <nav aria-label="{% if en %}Site{% else %}Site{% endif %}">
-      {%- if en %}
-      <a href="{{ '/privacy/' | relative_url }}">Privacy</a>
-      <a href="{{ '/terms/' | relative_url }}">Terms</a>
-      <a href="{{ page.other | default: '/' | relative_url }}" lang="tr" hreflang="tr">Türkçe</a>
-      {%- else %}
-      <a href="{{ '/gizlilik/' | relative_url }}">Gizlilik</a>
-      <a href="{{ '/kosullar/' | relative_url }}">Koşullar</a>
-      <a href="{{ page.other | default: '/en/' | relative_url }}" lang="en" hreflang="en">English</a>
-      {%- endif %}
-    </nav>
+    <div class="bar-inner">
+      <a class="brand" href="{% if en %}{{ '/en/' | relative_url }}{% else %}{{ '/' | relative_url }}{% endif %}">
+        <svg class="brand-k" viewBox="0 0 100 100" width="26" height="26" aria-hidden="true">
+          <path d="M24 14h16v30l28-30h20L57 47l33 39H69L46 58l-6 6v22H24z" transform="translate(50 50) scale(1.25) translate(-57 -50)"/>
+        </svg>
+        <span>KeyKey</span>
+      </a>
+
+      <nav class="bar-nav" aria-label="{% if en %}Main navigation{% else %}Ana gezinme{% endif %}">
+        {%- if en %}
+        <a href="{{ '/en/#features' | relative_url }}">Features</a>
+        <a href="{{ '/en/#security' | relative_url }}">Security</a>
+        <a href="{{ '/en/#download' | relative_url }}">Download</a>
+        <a class="lang-link" href="{{ page.other | default: '/' | relative_url }}" lang="tr" hreflang="tr">Türkçe</a>
+        {%- else %}
+        <a href="{{ '/#ozellikler' | relative_url }}">Özellikler</a>
+        <a href="{{ '/#guvenlik' | relative_url }}">Güvenlik</a>
+        <a href="{{ '/#indir' | relative_url }}">İndir</a>
+        <a class="lang-link" href="{{ page.other | default: '/en/' | relative_url }}" lang="en" hreflang="en">English</a>
+        {%- endif %}
+      </nav>
+
+      <details class="bar-menu">
+        <summary aria-label="{% if en %}Open menu{% else %}Menüyü aç{% endif %}">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <path d="M4 7h16M4 12h16M4 17h16"/>
+          </svg>
+        </summary>
+        <nav class="bar-drawer" aria-label="{% if en %}Mobile navigation{% else %}Mobil gezinme{% endif %}">
+          {%- if en %}
+          <a href="{{ '/en/#features' | relative_url }}">Features</a>
+          <a href="{{ '/en/#security' | relative_url }}">Security</a>
+          <a href="{{ '/en/#download' | relative_url }}">Download</a>
+          <a href="{{ page.other | default: '/' | relative_url }}" lang="tr" hreflang="tr">Türkçe</a>
+          {%- else %}
+          <a href="{{ '/#ozellikler' | relative_url }}">Özellikler</a>
+          <a href="{{ '/#guvenlik' | relative_url }}">Güvenlik</a>
+          <a href="{{ '/#indir' | relative_url }}">İndir</a>
+          <a href="{{ page.other | default: '/en/' | relative_url }}" lang="en" hreflang="en">English</a>
+          {%- endif %}
+        </nav>
+      </details>
+    </div>
   </header>
 
-  <main class="{{ page.main_class | default: 'doc' }}">
+  <main id="main" class="{{ page.main_class | default: 'doc' }}">
     {{ content }}
   </main>
 
   <footer class="foot">
-    <p>
-      {%- if en %}
-      KeyKey is free and open source (GPL-3.0).
-      <a href="https://github.com/audrq/KeyKey">Source code</a> ·
-      <a href="{{ '/privacy/' | relative_url }}">Privacy</a> ·
-      <a href="{{ '/terms/' | relative_url }}">Terms</a>
-      {%- else %}
-      KeyKey ücretsiz ve açık kaynak (GPL-3.0).
-      <a href="https://github.com/audrq/KeyKey">Kaynak kod</a> ·
-      <a href="{{ '/gizlilik/' | relative_url }}">Gizlilik</a> ·
-      <a href="{{ '/kosullar/' | relative_url }}">Koşullar</a>
-      {%- endif %}
-    </p>
+    <div class="foot-inner">
+      <p class="foot-copy">
+        {%- if en %}
+        KeyKey is free and open source (GPL-3.0).
+        {%- else %}
+        KeyKey ücretsiz ve açık kaynak (GPL-3.0).
+        {%- endif %}
+      </p>
+      <nav class="foot-links" aria-label="{% if en %}Legal and source{% else %}Yasal ve kaynak{% endif %}">
+        {%- if en %}
+        <a href="https://github.com/audrq/KeyKey">Source code</a>
+        <a href="{{ '/privacy/' | relative_url }}">Privacy</a>
+        <a href="{{ '/terms/' | relative_url }}">Terms</a>
+        <a href="{{ page.other | default: '/' | relative_url }}" lang="tr" hreflang="tr">Türkçe</a>
+        {%- else %}
+        <a href="https://github.com/audrq/KeyKey">Kaynak kod</a>
+        <a href="{{ '/gizlilik/' | relative_url }}">Gizlilik</a>
+        <a href="{{ '/kosullar/' | relative_url }}">Koşullar</a>
+        <a href="{{ page.other | default: '/en/' | relative_url }}" lang="en" hreflang="en">English</a>
+        {%- endif %}
+      </nav>
+    </div>
   </footer>
 </body>
 </html>

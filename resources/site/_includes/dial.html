@@ -1,0 +1,67 @@
+<!-- Kasa kadranı ortak SVG tanımları (lock_dial.dart ile aynı oranlar) -->
+<svg class="svg-defs" width="0" height="0" aria-hidden="true" focusable="false">
+  <defs>
+    <linearGradient id="kk-knob-grad" x1="15%" y1="10%" x2="85%" y2="90%">
+      <stop offset="0%" stop-color="var(--dial-knob-top)"/>
+      <stop offset="100%" stop-color="var(--dial-knob-bot)"/>
+    </linearGradient>
+    <radialGradient id="kk-k-glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="var(--brand)" stop-opacity="var(--dial-k-glow)"/>
+      <stop offset="100%" stop-color="var(--brand)" stop-opacity="0"/>
+    </radialGradient>
+    <g id="kk-dial-ring-geo">
+      <circle cx="160" cy="160" r="156" class="dial-ring-bg"/>
+      <circle cx="160" cy="160" r="155.4" class="dial-ring-edge"/>
+      <path class="dial-ticks-minor" d="M171.8 24.6L172.5 17.1M183.6 26.2L184.9 18.8M195.2 28.8L197.1 21.5M206.5 32.3L209.1 25.2M217.4 36.9L220.6 30.0M237.9 48.7L242.3 42.5M247.3 55.9L252.2 50.1M256.1 63.9L261.4 58.6M264.1 72.7L269.9 67.8M271.3 82.1L277.5 77.7M283.1 102.6L290.0 99.4M287.7 113.5L294.8 110.9M291.2 124.8L298.5 122.9M293.8 136.4L301.2 135.1M295.4 148.2L302.9 147.5M295.4 171.8L302.9 172.5M293.8 183.6L301.2 184.9M291.2 195.2L298.5 197.1M287.7 206.5L294.8 209.1M283.1 217.4L290.0 220.6M271.3 237.9L277.5 242.3M264.1 247.3L269.9 252.2M256.1 256.1L261.4 261.4M247.3 264.1L252.2 269.9M237.9 271.3L242.3 277.5M217.4 283.1L220.6 290.0M206.5 287.7L209.1 294.8M195.2 291.2L197.1 298.5M183.6 293.8L184.9 301.2M171.8 295.4L172.5 302.9M148.2 295.4L147.5 302.9M136.4 293.8L135.1 301.2M124.8 291.2L122.9 298.5M113.5 287.7L110.9 294.8M102.6 283.1L99.4 290.0M82.1 271.3L77.7 277.5M72.7 264.1L67.8 269.9M63.9 256.1L58.6 261.4M55.9 247.3L50.1 252.2M48.7 237.9L42.5 242.3M36.9 217.4L30.0 220.6M32.3 206.5L25.2 209.1M28.8 195.2L21.5 197.1M26.2 183.6L18.8 184.9M24.6 171.8L17.1 172.5M24.6 148.2L17.1 147.5M26.2 136.4L18.8 135.1M28.8 124.8L21.5 122.9M32.3 113.5L25.2 110.9M36.9 102.6L30.0 99.4M48.7 82.1L42.5 77.7M55.9 72.7L50.1 67.8M63.9 63.9L58.6 58.6M72.7 55.9L67.8 50.1M82.1 48.7L77.7 42.5M102.6 36.9L99.4 30.0M113.5 32.3L110.9 25.2M124.8 28.8L122.9 21.5M136.4 26.2L135.1 18.8M148.2 24.6L147.5 17.1"/>
+      <path class="dial-ticks-major" d="M160.0 31.7L160.0 16.6M224.2 48.9L231.7 35.8M271.1 95.8L284.2 88.3M288.3 160.0L303.4 160.0M271.1 224.2L284.2 231.7M224.2 271.1L231.7 284.2M160.0 288.3L160.0 303.4M95.8 271.1L88.3 284.2M48.9 224.2L35.8 231.7M31.7 160.0L16.6 160.0M48.9 95.8L35.8 88.3M95.8 48.9L88.3 35.8"/>
+    </g>
+    <g id="kk-dial-knob-geo">
+      <circle cx="160" cy="166" r="105.7" class="dial-knob-shadow"/>
+      <circle cx="160" cy="160" r="105.7" fill="url(#kk-knob-grad)" class="dial-knob-face"/>
+      <path class="dial-knurl" d="M257.2 160.0L263.9 160.0M257.0 166.4L263.7 166.8M256.4 172.7L263.0 173.6M255.4 179.0L261.9 180.3M253.9 185.2L260.3 186.9M252.1 191.3L258.4 193.4M249.8 197.2L256.0 199.8M247.2 203.0L253.2 205.9M244.2 208.6L250.0 211.9M240.8 214.0L246.4 217.7M237.1 219.2L242.4 223.2M233.1 224.1L238.1 228.5M228.7 228.7L233.5 233.5M224.1 233.1L228.5 238.1M219.2 237.1L223.2 242.4M214.0 240.8L217.7 246.4M208.6 244.2L211.9 250.0M203.0 247.2L205.9 253.2M197.2 249.8L199.8 256.0M191.3 252.1L193.4 258.4M185.2 253.9L186.9 260.3M179.0 255.4L180.3 261.9M172.7 256.4L173.6 263.0M166.4 257.0L166.8 263.7M160.0 257.2L160.0 263.9M153.6 257.0L153.2 263.7M147.3 256.4L146.4 263.0M141.0 255.4L139.7 261.9M134.8 253.9L133.1 260.3M128.7 252.1L126.6 258.4M122.8 249.8L120.2 256.0M117.0 247.2L114.1 253.2M111.4 244.2L108.1 250.0M106.0 240.8L102.3 246.4M100.8 237.1L96.8 242.4M95.9 233.1L91.5 238.1M91.3 228.7L86.5 233.5M86.9 224.1L81.9 228.5M82.9 219.2L77.6 223.2M79.2 214.0L73.6 217.7M75.8 208.6L70.0 211.9M72.8 203.0L66.8 205.9M70.2 197.2L64.0 199.8M67.9 191.3L61.6 193.4M66.1 185.2L59.7 186.9M64.6 179.0L58.1 180.3M63.6 172.7L57.0 173.6M63.0 166.4L56.3 166.8M62.8 160.0L56.1 160.0M63.0 153.6L56.3 153.2M63.6 147.3L57.0 146.4M64.6 141.0L58.1 139.7M66.1 134.8L59.7 133.1M67.9 128.7L61.6 126.6M70.2 122.8L64.0 120.2M72.8 117.0L66.8 114.1M75.8 111.4L70.0 108.1M79.2 106.0L73.6 102.3M82.9 100.8L77.6 96.8M86.9 95.9L81.9 91.5M91.3 91.3L86.5 86.5M95.9 86.9L91.5 81.9M100.8 82.9L96.8 77.6M106.0 79.2L102.3 73.6M111.4 75.8L108.1 70.0M117.0 72.8L114.1 66.8M122.8 70.2L120.2 64.0M128.7 67.9L126.6 61.6M134.8 66.1L133.1 59.7M141.0 64.6L139.7 58.1M147.3 63.6L146.4 57.0M153.6 63.0L153.2 56.3M160.0 62.8L160.0 56.1M166.4 63.0L166.8 56.3M172.7 63.6L173.6 57.0M179.0 64.6L180.3 58.1M185.2 66.1L186.9 59.7M191.3 67.9L193.4 61.6M197.2 70.2L199.8 64.0M203.0 72.8L205.9 66.8M208.6 75.8L211.9 70.0M214.0 79.2L217.7 73.6M219.2 82.9L223.2 77.6M224.1 86.9L228.5 81.9M228.7 91.3L233.5 86.5M233.1 95.9L238.1 91.5M237.1 100.8L242.4 96.8M240.8 106.0L246.4 102.3M244.2 111.4L250.0 108.1M247.2 117.0L253.2 114.1M249.8 122.8L256.0 120.2M252.1 128.7L258.4 126.6M253.9 134.8L260.3 133.1M255.4 141.0L261.9 139.7M256.4 147.3L263.0 146.4M257.0 153.6L263.7 153.2"/>
+      <circle cx="160" cy="160" r="66" fill="url(#kk-k-glow)"/>
+      <path class="dial-k" d="M24 14h16v30l28-30h20L57 47l33 39H69L46 58l-6 6v22H24z" transform="translate(160 160) scale(1.11) translate(-57 -50)"/>
+    </g>
+    <polygon id="kk-dial-marker-geo" class="dial-marker" points="152.2,6.5 167.8,6.5 160,18.8"/>
+  </defs>
+</svg>
+
+<div class="vault-dial-rig" data-vault-rig aria-hidden="true">
+  <div class="vault-seam" data-vault-seam></div>
+
+  <!-- Sol kapak: ayrı dönen halka + sabit topuz + kapı kenarı kalınlığı -->
+  <div class="vault-half vault-half--left" data-vault-left>
+    <div class="vault-half-inner">
+      <svg viewBox="0 0 320 320" class="dial-layer dial-ring" data-dial-ring>
+        <use href="#kk-dial-ring-geo"/>
+      </svg>
+      <svg viewBox="0 0 320 320" class="dial-layer dial-marker-layer">
+        <use href="#kk-dial-marker-geo"/>
+      </svg>
+      <svg viewBox="0 0 320 320" class="dial-layer dial-knob" data-dial-knob>
+        <use href="#kk-dial-knob-geo"/>
+      </svg>
+      <div class="door-edge-clip">
+        <span class="door-edge door-edge--left" data-door-edge></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sağ kapak -->
+  <div class="vault-half vault-half--right" data-vault-right>
+    <div class="vault-half-inner">
+      <svg viewBox="0 0 320 320" class="dial-layer dial-ring" data-dial-ring>
+        <use href="#kk-dial-ring-geo"/>
+      </svg>
+      <svg viewBox="0 0 320 320" class="dial-layer dial-marker-layer">
+        <use href="#kk-dial-marker-geo"/>
+      </svg>
+      <svg viewBox="0 0 320 320" class="dial-layer dial-knob" data-dial-knob>
+        <use href="#kk-dial-knob-geo"/>
+      </svg>
+      <div class="door-edge-clip">
+        <span class="door-edge door-edge--right" data-door-edge></span>
+      </div>
+    </div>
+  </div>
+</div>

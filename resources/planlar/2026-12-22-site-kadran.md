@@ -25,6 +25,6 @@
 
 ## Görevler
 
-- [ ] Şablon, stil, betik, varlıklar; iki dilde ana sayfa; yasal sayfalar yeni görünümde.
-- [ ] Telefon ve bilgisayar genişliğinde, açık ve koyu temada, hareket kapalıyken denetim.
+- [x] Şablon, stil, betik, varlıklar; iki dilde ana sayfa; yasal sayfalar yeni görünümde.
+- [x] Telefon ve bilgisayar genişliğinde, açık ve koyu temada, hareket kapalıyken denetim.
 - [ ] Proje sahibine gösterilir, beğenince birleştirilir; yayındaki sayfalar denetlenir.
