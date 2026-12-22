@@ -22,7 +22,7 @@ KeyKey GPL-3.0 ile yayımlanır. Bu yüzden içine giren her şeyin lisansı GPL
 | Paket | Sürüm | Lisans | Neden |
 |---|---|---|---|
 | `sodium` | 4.1.2+1 | BSD-3-Clause; içindeki libsodium 1.0.22 ISC | Bütün kriptografi: Argon2id, XChaCha20-Poly1305, rastgele sayı, korumalı bellek |
-| `sqlite3` | 3.9.2 | MIT; SQLite kamu malı | Veritabanı motoru |
+| `sqlite3` | 3.9.3 | MIT; SQLite kamu malı | Veritabanı motoru |
 | `drift` | 2.36.0 | MIT | Veritabanı şeması, sorgular ve göçler |
 | `crypto` | 3.0.8 | BSD-3-Clause | 2FA kodları için HMAC-SHA1/256/512; içe aktarmada anahtar türetme; sızıntı kontrolünde parolanın SHA-1 özeti; KeePass dosyalarında SHA-256, SHA-512 ve HMAC |
 | `pointycastle` | 4.0.0 | MIT | KeePass dosyalarının şifre çözmesi: AES-256-CBC, Twofish, ChaCha20, Salsa20 (1.9.0). Saf Dart, yerel kod ve bağımlılık getirmiyor, ağa çıkmıyor. Yalnızca kullanıcının verdiği dosyayı açmak için; kasanın şifrelemesinde kullanılmaz. Ağır anahtar türetme bunda değil, telefonun yerel kodunda (aşağıda, Argon2) |
@@ -34,7 +34,7 @@ KeyKey GPL-3.0 ile yayımlanır. Bu yüzden içine giren her şeyin lisansı GPL
 | `image_picker` | 1.2.4 | BSD-3-Clause, Apache-2.0 | QR kodunu galerideki görselden okuma |
 | `file_selector` | 1.1.0 | BSD-3-Clause | Yedek ve içe aktarma dosyası seçme, dışa aktarmayı kaydetme; Windows'ta otomatik yedek klasörü seçme |
 | `ffi` | 2.2.0 | BSD-3-Clause | Kilit saati (`CLOCK_BOOTTIME`, Windows'ta `GetTickCount64`) ve Windows'ta `keykey.exe`'deki içe aktarma kriptosunu çağırma |
-| `path_provider` | 2.1.6 | BSD-3-Clause | Kasa dosyasının uygulama klasöründeki yeri |
+| `path_provider` | 2.1.7 | BSD-3-Clause | Kasa dosyasının uygulama klasöründeki yeri |
 | `xml` | 7.1.0 | MIT; getirdiği `petitparser` 7.1.0 MIT | Senkronda WebDAV klasör listesinin (`PROPFIND` yanıtı) okunması (1.8.0); KeePass dosyalarının ve anahtar dosyalarının XML'i (1.9.0). Saf Dart, ağa çıkmaz, yerel kod yok |
 | `flutter`, `flutter_localizations` | SDK | BSD-3-Clause | Arayüz çerçevesi |
 
@@ -130,7 +130,7 @@ Okurken bilinmesi gerekenler:
 | `objective_c` | 9.6.4 | dolaylı | BSD-3-Clause |
 | `package_config` | 3.0.0 | dolaylı | BSD-3-Clause |
 | `path` | 1.9.1 | dolaylı | BSD-3-Clause |
-| `path_provider` | 2.1.6 | doğrudan | BSD-3-Clause |
+| `path_provider` | 2.1.7 | doğrudan | BSD-3-Clause |
 | `path_provider_android` | 2.3.1 | dolaylı | BSD-3-Clause |
 | `path_provider_foundation` | 2.6.0 | dolaylı | BSD-3-Clause |
 | `path_provider_linux` | 2.2.2 | dolaylı | BSD-3-Clause |
@@ -148,7 +148,7 @@ Okurken bilinmesi gerekenler:
 | `sky_engine` | 0.0.0 | dolaylı | BSD-3-Clause (Flutter SDK) |
 | `sodium` | 4.1.2+1 | doğrudan | BSD-3-Clause, ISC |
 | `source_span` | 1.10.2 | dolaylı | BSD-3-Clause |
-| `sqlite3` | 3.9.2 | doğrudan | MIT |
+| `sqlite3` | 3.9.3 | doğrudan | MIT |
 | `stack_trace` | 1.12.2 | dolaylı | BSD-3-Clause |
 | `state_notifier` | 1.0.0 | dolaylı | MIT |
 | `stream_channel` | 2.1.4 | dolaylı | BSD-3-Clause |
@@ -219,7 +219,7 @@ Derleme şunları internetten alır. Her biri bir sürüme ya da özete sabit:
 | Ne | Nereden | Doğrulama |
 |---|---|---|
 | Dart paketleri | pub.dev | `pubspec.lock`'taki SHA-256 özetleri; `pub` uyuşmayan paketi reddeder |
-| SQLite hazır kütüphanesi (yalnızca bilgisayardaki testler) | GitHub, `simolus3/sqlite3.dart` deposunun `sqlite3-3.9.2` sürümü | Paketin içindeki `asset_hashes.dart`'ta her dosyanın SHA-256 özeti sabit; uyuşmazsa derleme durur. Uygulamaya girmez: Android derlemesi SQLite'ı repodaki kaynaktan derler. Kaynağın kendisi sqlite.org'un yayımladığı SHA3-256 özetiyle doğrulandı; `bash resources/scripts/sqlite-guncelle.sh --denetle` bunu yeniden yapar. |
+| SQLite hazır kütüphanesi (yalnızca bilgisayardaki testler) | GitHub, `simolus3/sqlite3.dart` deposunun `sqlite3-3.9.3` sürümü | Paketin içindeki `asset_hashes.dart`'ta her dosyanın SHA-256 özeti sabit; uyuşmazsa derleme durur. Uygulamaya girmez: Android derlemesi SQLite'ı repodaki kaynaktan derler. Kaynağın kendisi sqlite.org'un yayımladığı SHA3-256 özetiyle doğrulandı; `bash resources/scripts/sqlite-guncelle.sh --denetle` bunu yeniden yapar. |
 | Flutter motoru ve Dart SDK'sı | Google'ın Flutter depolaması | Flutter sürümüne bağlı motor sürümü (`89c39edf`) |
 | Gradle, Android eklentisi ve Gradle kütüphaneleri | Google Maven, Maven Central, Gradle | Gradle sarmalayıcısının ve kütüphanelerin sürümü sabit. Gradle'ın özet doğrulaması (`verification-metadata.xml`) açık değil. |
 
