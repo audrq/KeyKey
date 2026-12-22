@@ -167,13 +167,9 @@ class _CardEditScreenState extends ConsumerState<CardEditScreen> {
       if (original == null) {
         saved = await controller.add(content);
       } else {
-        // Form açıkken kayıt değişmiş olabilir; dokunulmayan alanlar en son
-        // hâlindeki gibi kalır.
-        final latest = controller.latest(original);
-        saved = await controller.update(
-          latest,
-          content.rebase(original: original.content, latest: latest.content),
-        );
+        // Form açıkken ya da liste yenilenmeden önce kayıt değişmiş olabilir;
+        // dokunulmayan alanlar veritabanındaki en son satırdan korunur.
+        saved = await controller.saveEdit(original, content);
       }
       _dirty = false;
       lastSaved.mark(savedCardKey(loginIdHex(saved.id)));

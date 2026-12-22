@@ -71,6 +71,11 @@ class OtpsController extends Notifier<OtpsState> {
   /// biterse sonucu çöpe gider, kasa kilitliyken kayıtlar geri gelmez.
   int _generation = 0;
 
+  /// Biten her yazmada artar. Okuma sürerken bir yazma biterse okunan liste
+  /// o yazmayı kaçırmış olabilir; okuma baştan yapılır, yoksa yazma ekrandan
+  /// silinir ve sonraki işlem eski kopyayı geri yazardı.
+  int _writes = 0;
+
   /// Değişiklikler sırayla yazılır. Yoksa iki hızlı dokunuş aynı HOTP
   /// sayacını okuyup aynı kodu iki kez gösterebilir, ya da eski bir kopyayla
   /// yapılan düzenleme ilerlemiş sayacı geri yazabilir.
@@ -107,22 +112,26 @@ class OtpsController extends Notifier<OtpsState> {
   }
 
   Future<void> _load(OtpRepository repository, int generation) async {
-    final LoadedOtps loaded;
-    final List<OtpItem> kept;
-    try {
-      loaded = await repository.loadAll();
-      kept = await repository.purgeExpiredTrash(loaded.items);
-    } on VaultLockedException {
-      // Yükleme sürerken kilitlendi, anahtarlar artık yok.
-      if (generation == _generation) rethrow;
-      return;
-    } on Exception {
-      if (generation == _generation && state is! OtpsLoaded) {
-        state = const OtpsFailed();
+    LoadedOtps loaded;
+    List<OtpItem> kept;
+    int writes;
+    do {
+      writes = _writes;
+      try {
+        loaded = await repository.loadAll();
+        kept = await repository.purgeExpiredTrash(loaded.items);
+      } on VaultLockedException {
+        // Yükleme sürerken kilitlendi, anahtarlar artık yok.
+        if (generation == _generation) rethrow;
+        return;
+      } on Exception {
+        if (generation == _generation && state is! OtpsLoaded) {
+          state = const OtpsFailed();
+        }
+        return;
       }
-      return;
-    }
-    if (generation != _generation) return;
+      if (generation != _generation) return;
+    } while (writes != _writes);
     state = OtpsLoaded(items: kept, unreadableCount: loaded.unreadableCount);
   }
 
@@ -173,26 +182,30 @@ class OtpsController extends Notifier<OtpsState> {
 
   /// [content], [item]'dan türetilmiş yeni içeriktir.
   ///
-  /// [item] eskimiş olabilir. Kullanıcı HOTP sayacını değiştirmediyse sayaç
-  /// bellekteki en son kayıttan alınır, böylece ilerlemiş sayaç geri gitmez.
+  /// [item] eskimiş olabilir; veritabanındaki en son satır tek işlem içinde
+  /// okunur, dokunulmayan alanlar ve HOTP sayacı korunur.
   Future<OtpItem> update(OtpItem item, OtpContent content) => _serial(() async {
     final repository = _openRepository;
-    final latest = _latest(item);
-    final staleCounter = item.content.parameters.counter;
-    final latestCounter = latest.content.parameters.counter;
-    var toWrite = content;
-    if (content.parameters.kind == OtpKind.hotp &&
-        content.parameters.counter == staleCounter &&
-        latestCounter != null &&
-        latestCounter != staleCounter) {
-      toWrite = content.copyWith(
-        parameters: content.parameters.withCounter(latestCounter),
-      );
-    }
-    final updated = await repository.update(latest, toWrite);
+    _latest(item);
+    final updated = await repository.update(item, content);
     _swap(updated);
     return updated;
   });
+
+  /// Düzenleme formunun kaydı. Form açıkken ya da liste yenilenmeden önce
+  /// senkron kaydı değiştirmiş olabilir; dokunulmayan alanlar, gizli anahtar
+  /// ve HOTP sayacı veritabanındaki en son satırdan tek işlem içinde korunur.
+  Future<OtpItem> saveEdit(OtpItem original, OtpContent form) =>
+      _serial(() async {
+        final repository = _openRepository;
+        final current = _latest(original);
+        final updated = await repository.changeLatest(
+          current,
+          (latest) => form.rebase(original: original.content, latest: latest),
+        );
+        _swap(updated);
+        return updated;
+      });
 
   /// Yalnızca düzenleme bilgisini değiştirir, veritabanındaki en son kayıt
   /// üzerinden (senkron listeyi henüz yenilememiş olabilir).
@@ -253,10 +266,12 @@ class OtpsController extends Notifier<OtpsState> {
     );
   });
 
-  /// Durumdaki en son kopya. Kayıt bu arada silindiyse [OtpNotFoundException].
+  /// Durumdaki en son kopya; liste yeniden okunurken verilen kopya döner.
+  /// Liste yüklüyken kayıt artık yoksa (silindi) [OtpNotFoundException].
   OtpItem _latest(OtpItem item) {
     final current = state;
-    final latest = current is OtpsLoaded ? current.byId(item.id) : null;
+    if (current is! OtpsLoaded) return item;
+    final latest = current.byId(item.id);
     if (latest == null) throw const OtpNotFoundException();
     return latest;
   }
@@ -271,6 +286,7 @@ class OtpsController extends Notifier<OtpsState> {
   }
 
   void _replaceItems(List<OtpItem> Function(List<OtpItem>) change) {
+    _writes++;
     final current = state;
     if (current is! OtpsLoaded) return;
     state = OtpsLoaded(

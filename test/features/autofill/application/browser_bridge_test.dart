@@ -981,5 +981,103 @@ void main() {
       await pumpEventQueue(times: 50);
       expect(api.sent.last.$2['result'], 'failed');
     });
+
+    test('gerçek veritabanında tarayıcı parola güncellemesi senkronun yazdığı '
+        'alanları ezmez', () async {
+      final db = VaultDatabase(NativeDatabase.memory());
+      addTearDown(db.close);
+      final store = VaultStore(db);
+      final session = service.newSession();
+      var now = DateTime.utc(2026, 11, 20, 12);
+      final repo = LoginRepository(
+        store: store,
+        session: session,
+        sodium: sodium,
+        clock: () => now,
+      );
+      final item = await repo.add(
+        const LoginContent(
+          name: 'GitHub',
+          username: 'furkan',
+          password: 'parola-GitHub',
+          urls: ['https://github.com/login'],
+        ),
+      );
+      final realApi = FakeBrowserApi();
+      final realLink = BrowserLink(realApi, listen: false);
+      final realContainer = ProviderContainer(
+        overrides: [
+          vaultServiceProvider.overrideWithValue(service),
+          initialVaultStatusProvider.overrideWithValue(VaultOpen(session)),
+          loginRepositoryFactoryProvider.overrideWithValue((_) => repo),
+          publicSuffixListProvider.overrideWith((ref) => psl),
+          browserLinkProvider.overrideWithValue(realLink),
+          desktopBridgeProvider.overrideWithValue(
+            DesktopBridge(desktop, listen: false),
+          ),
+          quickFillChoicesProvider.overrideWithValue(
+            QuickFillChoices(store, sodium),
+          ),
+          lockClockProvider.overrideWithValue(clock),
+          lockedSiteIndexFileProvider.overrideWithValue(indexFile),
+          neverSaveSitesFileProvider.overrideWithValue(neverFile),
+        ],
+      );
+      addTearDown(realContainer.dispose);
+      realContainer
+        ..listen(browserBridgeProvider, (_, _) {})
+        ..listen(quickFillControllerProvider, (_, _) {})
+        ..listen(loginsControllerProvider, (_, _) {});
+      realLink.onConnection(1, true);
+      for (
+        var i = 0;
+        i < 100 &&
+            realContainer.read(loginsControllerProvider) is! LoginsLoaded;
+        i++
+      ) {
+        await pumpEventQueue();
+      }
+      realApi.sent.clear();
+      realLink.onMessage(1, jsonEncode({'v': 1, ...offer(username: 'furkan')}));
+      for (var i = 0; i < 100 && realApi.sent.isEmpty; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+      }
+      final token = realApi.sent.last.$2['token']! as String;
+
+      // Şerit açıkken senkron doğrudan veritabanını günceller; liste eski.
+      now = now.add(const Duration(minutes: 1));
+      await repo.updateMetadata(
+        item,
+        item.content.copyWith(
+          notes: 'senkron-notu',
+          favorite: true,
+          folder: 'Geliştirme',
+        ),
+      );
+
+      now = now.add(const Duration(minutes: 1));
+      realApi.sent.clear();
+      realLink.onMessage(
+        1,
+        jsonEncode({
+          'v': 1,
+          'id': 12,
+          'type': 'offerAction',
+          'token': token,
+          'action': 'save',
+        }),
+      );
+      for (var i = 0; i < 100 && realApi.sent.isEmpty; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+      }
+      expect(realApi.sent.last.$2['result'], 'updated');
+
+      final saved = (await repo.loadAll()).items.single.content;
+      expect(saved.password, 'yeni-parola');
+      expect(saved.passwordHistory.single.password, 'parola-GitHub');
+      expect(saved.notes, 'senkron-notu');
+      expect(saved.favorite, isTrue);
+      expect(saved.folder, 'Geliştirme');
+    });
   });
 }

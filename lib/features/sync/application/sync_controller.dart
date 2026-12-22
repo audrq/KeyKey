@@ -256,26 +256,52 @@ class SyncController extends Notifier<SyncStatus> {
     final sync = ref.read(settingsControllerProvider)?.sync;
     if (vault is! VaultOpen || sync == null) return;
     state = state.copyWith(running: true);
+    var localChanged = false;
+    var localIssues = const <SyncIssue>[];
     final SyncResult result;
     try {
       result = await ref
           .read(syncServiceProvider)
-          .sync(vault.session, sync, cache: _cache);
+          .sync(
+            vault.session,
+            sync,
+            cache: _cache,
+            onLocalChanged: (issues) {
+              localChanged = true;
+              localIssues = issues;
+            },
+          );
     } on VaultLockedException {
       _afterLock(generation);
       return;
     } on OtherVaultException {
-      _finish(generation, failure: null, otherVault: true);
+      _finish(
+        generation,
+        failure: null,
+        otherVault: true,
+        localChanged: localChanged,
+        localIssues: localIssues,
+      );
       return;
     } on SyncStoppedException catch (stop) {
       await _applyStop(generation, vault.session, sync, stop);
       return;
     } on SyncTransportException catch (error) {
-      _finish(generation, failure: error.kind);
+      _finish(
+        generation,
+        failure: error.kind,
+        localChanged: localChanged,
+        localIssues: localIssues,
+      );
       return;
     } on Object {
       // Veritabanı, kodlayıcı ya da beklenmeyen yanıt: sessiz kalmasın.
-      _finish(generation, failure: SyncFailureKind.badResponse);
+      _finish(
+        generation,
+        failure: SyncFailureKind.badResponse,
+        localChanged: localChanged,
+        localIssues: localIssues,
+      );
       return;
     }
     if (generation != _generation) {
@@ -293,21 +319,11 @@ class SyncController extends Notifier<SyncStatus> {
       // de oldu; sonraki eşitleme özeti yeniden hesaplar.
     }
     if (generation != _generation) return;
-    if (result.changedLocal) {
-      // Gelen kayıtlar öteki telefonun eski zamanlarını taşır, silmeler de
-      // eski olabilir; otomatik yedeğin değişiklik ölçütü bunları görmez.
-      unawaited(ref.read(autoBackupControllerProvider.notifier).backUpNow());
-      unawaited(ref.read(loginsControllerProvider.notifier).reload());
-      ref
-        ..invalidate(otpsControllerProvider)
-        ..invalidate(cardsControllerProvider)
-        ..invalidate(notesControllerProvider);
+    if (localChanged || result.changedLocal) {
+      _applyLocalChange(result.issues);
+    } else {
+      _addNotices(result.issues);
     }
-    _notices.addAll(
-      result.issues.where(
-        (issue) => issue is PasswordAdopted || issue is RecoveryAdopted,
-      ),
-    );
     _lastAttempt = ref.read(syncClockProvider)();
     state = SyncStatus(
       enabled: _enabled,
@@ -404,12 +420,41 @@ class SyncController extends Notifier<SyncStatus> {
     }
   }
 
+  /// Yerel birleştirme yazıldığında listeleri yeniler, otomatik yedek ister
+  /// ve benimsenen yuva bildirimlerini kuyruğa alır. Bir eşitlemede en çok
+  /// bir kez çağrılır.
+  void _applyLocalChange(List<SyncIssue> issues) {
+    // Gelen kayıtlar öteki telefonun eski zamanlarını taşır, silmeler de
+    // eski olabilir; otomatik yedeğin değişiklik ölçütü bunları görmez.
+    unawaited(ref.read(autoBackupControllerProvider.notifier).backUpNow());
+    unawaited(ref.read(loginsControllerProvider.notifier).reload());
+    ref
+      ..invalidate(otpsControllerProvider)
+      ..invalidate(cardsControllerProvider)
+      ..invalidate(notesControllerProvider);
+    _addNotices(issues);
+  }
+
+  void _addNotices(List<SyncIssue> issues) {
+    _notices.addAll(
+      issues.where(
+        (issue) => issue is PasswordAdopted || issue is RecoveryAdopted,
+      ),
+    );
+  }
+
   void _finish(
     int generation, {
     required SyncFailureKind? failure,
     bool otherVault = false,
+    bool localChanged = false,
+    List<SyncIssue> localIssues = const [],
   }) {
-    if (generation != _generation) return;
+    if (generation != _generation) {
+      _afterLock(generation);
+      return;
+    }
+    if (localChanged) _applyLocalChange(localIssues);
     _lastAttempt = ref.read(syncClockProvider)();
     state = SyncStatus(
       enabled: _enabled,

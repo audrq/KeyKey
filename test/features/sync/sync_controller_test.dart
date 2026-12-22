@@ -10,6 +10,7 @@ import 'package:keykey/core/storage/vault_database.dart';
 import 'package:keykey/core/storage/vault_store.dart';
 import 'package:keykey/core/vault/vault_session.dart';
 import 'package:keykey/features/authenticator/application/otps_controller.dart';
+import 'package:keykey/features/authenticator/data/otp_repository.dart';
 import 'package:keykey/features/backup/application/auto_backup_controller.dart';
 import 'package:keykey/features/lock/application/lock_notice.dart';
 import 'package:keykey/features/lock/application/vault_controller.dart';
@@ -25,7 +26,10 @@ import 'package:keykey/features/vault/application/logins_controller.dart';
 import 'package:keykey/features/vault/application/records_controller.dart';
 import 'package:keykey/features/vault/data/card_content.dart';
 import 'package:keykey/features/vault/data/login_content.dart';
+import 'package:keykey/features/vault/data/login_repository.dart';
 import 'package:keykey/features/vault/data/note_content.dart';
+import 'package:keykey/features/vault/data/record_content.dart';
+import 'package:keykey/features/vault/data/vault_record_repository.dart';
 import 'package:sodium/sodium_sumo.dart';
 
 import '../../core/storage/test_data.dart';
@@ -57,11 +61,19 @@ void main() {
   });
 
   late int forcedBackups;
+  late int loginLoads;
+  late int otpLoads;
+  late int cardLoads;
+  late int noteLoads;
   late VaultStore marksStore;
   late FakeDriveAuth driveAuth;
 
   ProviderContainer open() {
     forcedBackups = 0;
+    loginLoads = 0;
+    otpLoads = 0;
+    cardLoads = 0;
+    noteLoads = 0;
     final database = VaultDatabase(NativeDatabase.memory());
     addTearDown(database.close);
     marksStore = VaultStore(database);
@@ -75,16 +87,16 @@ void main() {
         ),
         settingsRepositoryFactoryProvider.overrideWithValue((_) => settings),
         loginRepositoryFactoryProvider.overrideWithValue(
-          (_) => FakeLoginRepository(),
+          (_) => _CountingLoginRepository(() => loginLoads++),
         ),
         otpRepositoryFactoryProvider.overrideWithValue(
-          (_) => FakeOtpRepository(),
+          (_) => _CountingOtpRepository(() => otpLoads++),
         ),
         cardRepositoryFactoryProvider.overrideWithValue(
-          (_) => FakeRecordRepository<CardContent>(),
+          (_) => _CountingRecordRepository<CardContent>(() => cardLoads++),
         ),
         noteRepositoryFactoryProvider.overrideWithValue(
-          (_) => FakeRecordRepository<NoteContent>(),
+          (_) => _CountingRecordRepository<NoteContent>(() => noteLoads++),
         ),
         syncServiceProvider.overrideWithValue(sync),
         syncClockProvider.overrideWithValue(() => clock),
@@ -566,6 +578,224 @@ void main() {
       expect(forcedBackups, 0);
     });
   });
+
+  group('yerel birleşmeden sonra hata', () {
+    /// Açılışta dört listeyi yükler, ardından sayaçları sıfırlar.
+    void loadAllLists(ProviderContainer container, FakeAsync async) {
+      container
+        ..listen(loginsControllerProvider, (_, _) {})
+        ..listen(otpsControllerProvider, (_, _) {})
+        ..listen(cardsControllerProvider, (_, _) {})
+        ..listen(notesControllerProvider, (_, _) {});
+      async.elapse(const Duration(seconds: 1));
+      expect(container.read(loginsControllerProvider), isA<LoginsLoaded>());
+      expect(container.read(otpsControllerProvider), isA<OtpsLoaded>());
+      expect(
+        container.read(cardsControllerProvider),
+        isA<RecordsLoaded<CardContent>>(),
+      );
+      expect(
+        container.read(notesControllerProvider),
+        isA<RecordsLoaded<NoteContent>>(),
+      );
+    }
+
+    test('birleştirme yazıldıktan sonra yükleme düşerse listeler yenilenir, '
+        'hata görünür, son eşitleme zamanı ilerlemez', () {
+      fakeAsync((async) {
+        final previousAt = DateTime.utc(2026, 11, 19, 10);
+        sync
+          ..at = previousAt
+          ..changedLocal = false;
+        final container = open();
+        loadAllLists(container, async);
+        expect(container.read(syncControllerProvider).lastSyncAt, previousAt);
+
+        final loginsBefore = loginLoads;
+        final otpsBefore = otpLoads;
+        final cardsBefore = cardLoads;
+        final notesBefore = noteLoads;
+
+        sync
+          ..at = DateTime.utc(2026, 11, 20, 15)
+          ..changedLocal = true
+          ..issues = const [PasswordAdopted(), RecoveryAdopted()]
+          ..error = const SyncTransportException(SyncFailureKind.unauthorized);
+        unawaited(controller(container).syncNow());
+        async.elapse(const Duration(seconds: 1));
+
+        expect(loginLoads - loginsBefore, 1);
+        expect(otpLoads - otpsBefore, 1);
+        expect(cardLoads - cardsBefore, 1);
+        expect(noteLoads - notesBefore, 1);
+        expect(forcedBackups, 1);
+        expect(controller(container).consumeNotice(), isA<PasswordAdopted>());
+        expect(controller(container).consumeNotice(), isA<RecoveryAdopted>());
+        expect(controller(container).consumeNotice(), isNull);
+
+        final status = container.read(syncControllerProvider);
+        expect(status.failure, SyncFailureKind.unauthorized);
+        expect(status.lastSyncAt, previousAt);
+        expect(settings.settings.sync!.lastSyncAt, previousAt);
+      });
+    });
+
+    test(
+      'birleştirme yazıldıktan sonra taşıyıcı dışı hata da listeleri yeniler',
+      () {
+        fakeAsync((async) {
+          final container = open();
+          loadAllLists(container, async);
+          final loginsBefore = loginLoads;
+          final otpsBefore = otpLoads;
+
+          sync
+            ..changedLocal = true
+            ..issues = const [PasswordAdopted()]
+            ..error = Exception('cihaz adı okunamadı');
+          unawaited(controller(container).syncNow());
+          async.elapse(const Duration(seconds: 1));
+
+          expect(loginLoads - loginsBefore, 1);
+          expect(otpLoads - otpsBefore, 1);
+          expect(forcedBackups, 1);
+          expect(controller(container).consumeNotice(), isA<PasswordAdopted>());
+          expect(
+            container.read(syncControllerProvider).failure,
+            SyncFailureKind.badResponse,
+          );
+          expect(
+            settings.settings.sync!.lastSyncAt,
+            DateTime.utc(2026, 11, 20, 12),
+          );
+        });
+      },
+    );
+
+    test('hiçbir şey birleşmeden düşen eşitleme listeleri yenilemez', () {
+      fakeAsync((async) {
+        final container = open();
+        loadAllLists(container, async);
+        final loginsBefore = loginLoads;
+        final otpsBefore = otpLoads;
+        final cardsBefore = cardLoads;
+        final notesBefore = noteLoads;
+
+        sync
+          ..changedLocal = false
+          ..issues = const [PasswordAdopted()]
+          ..error = const SyncTransportException(SyncFailureKind.offline);
+        unawaited(controller(container).syncNow());
+        async.elapse(const Duration(seconds: 1));
+
+        expect(loginLoads, loginsBefore);
+        expect(otpLoads, otpsBefore);
+        expect(cardLoads, cardsBefore);
+        expect(noteLoads, notesBefore);
+        expect(forcedBackups, 0);
+        expect(controller(container).consumeNotice(), isNull);
+        expect(
+          container.read(syncControllerProvider).failure,
+          SyncFailureKind.offline,
+        );
+      });
+    });
+
+    test('başarılı eşitlemede yenileme ve bildirim bir kez yapılır', () {
+      fakeAsync((async) {
+        final container = open();
+        loadAllLists(container, async);
+        final loginsBefore = loginLoads;
+        final otpsBefore = otpLoads;
+        final cardsBefore = cardLoads;
+        final notesBefore = noteLoads;
+
+        sync
+          ..changedLocal = true
+          ..issues = const [PasswordAdopted()]
+          ..error = null;
+        unawaited(controller(container).syncNow());
+        async.elapse(const Duration(seconds: 1));
+
+        expect(loginLoads - loginsBefore, 1);
+        expect(otpLoads - otpsBefore, 1);
+        expect(cardLoads - cardsBefore, 1);
+        expect(noteLoads - notesBefore, 1);
+        expect(forcedBackups, 1);
+        expect(controller(container).consumeNotice(), isA<PasswordAdopted>());
+        expect(controller(container).consumeNotice(), isNull);
+      });
+    });
+
+    test(
+      'birleştirmeden sonra hata çıkmadan kasa kilitlenirse yenileme yapılmaz, '
+      'kilit üst bilgisi güncellenir',
+      () {
+        fakeAsync((async) {
+          sync
+            ..gate = Completer()
+            ..changedLocal = true
+            ..issues = const [PasswordAdopted()]
+            ..error = const SyncTransportException(SyncFailureKind.offline);
+          final container = open();
+          async.elapse(const Duration(seconds: 1));
+          final service =
+              container.read(vaultServiceProvider) as FakeVaultService;
+
+          container.read(vaultControllerProvider.notifier).lock();
+          final written = service.header.withRecoverySlot(
+            sampleHeader(fill: 3).recoverySlot,
+          );
+          service.storedHeader = written;
+          sync.gate!.complete();
+          async.elapse(const Duration(seconds: 1));
+
+          expect(forcedBackups, 0);
+          expect(controller(container).consumeNotice(), isNull);
+          final status = container.read(vaultControllerProvider);
+          expect(status, isA<VaultLocked>());
+          expect((status as VaultLocked).header, same(written));
+        });
+      },
+    );
+  });
+}
+
+class _CountingLoginRepository extends FakeLoginRepository {
+  new(this._onLoad);
+
+  final void Function() _onLoad;
+
+  @override
+  Future<LoadedLogins> loadAll() {
+    _onLoad();
+    return super.loadAll();
+  }
+}
+
+class _CountingOtpRepository extends FakeOtpRepository {
+  new(this._onLoad);
+
+  final void Function() _onLoad;
+
+  @override
+  Future<LoadedOtps> loadAll() {
+    _onLoad();
+    return super.loadAll();
+  }
+}
+
+class _CountingRecordRepository<C extends VaultItemContent<C>>
+    extends FakeRecordRepository<C> {
+  new(this._onLoad);
+
+  final void Function() _onLoad;
+
+  @override
+  Future<LoadedRecords<C>> loadAll() {
+    _onLoad();
+    return super.loadAll();
+  }
 }
 
 /// Zorla yedek isteklerini sayar, dosya yazmaz.

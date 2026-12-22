@@ -860,6 +860,105 @@ void main() {
       expect(retry.uploaded, isTrue);
       expect(folder.files.keys, contains('keykey-sync-a1b2c3.keykey'));
     });
+
+    test('yükleme yarıda kalınca onLocalChanged birleştirilen sorunlarla '
+        'çağrılıyor', () async {
+      final a = await first('a1b2c3');
+      final b = await second(a, 'b2c3d4');
+      await addLogin(b, 2);
+      now = now.add(const Duration(minutes: 1));
+      await VaultService(
+        sodium: sodium,
+        store: b.store,
+        clock: () => now,
+      ).changePassword(
+        b.session,
+        currentPassword: 'Ana-Parola-2026',
+        newPassword: 'Yeni-Ana-Parola-2027',
+      );
+      await b.sync();
+      folder.failWrites = true;
+
+      final noticed = <List<SyncIssue>>[];
+      await expectLater(
+        a.service.sync(
+          a.session,
+          a.settings,
+          cache: a.cache,
+          onLocalChanged: noticed.add,
+        ),
+        throwsA(isA<SyncTransportException>()),
+      );
+
+      expect(noticed, hasLength(1));
+      expect(noticed.single, contains(isA<PasswordAdopted>()));
+      expect(await loginIds(a), [2]);
+    });
+
+    test(
+      'birleştirmeden sonra cihaz adı okunamazsa da onLocalChanged çağrılıyor',
+      () async {
+        final a = await first('a1b2c3');
+        final b = await second(a, 'b2c3d4');
+        await addLogin(b, 2);
+        await b.sync();
+
+        final failing = SyncService(
+          store: a.store,
+          codec: BackupCodec(sodium),
+          sodium: sodium,
+          transport: (_) => folder,
+          device: 'a1b2c3',
+          deviceName: () async => throw StateError('cihaz adı yok'),
+          now: () => now,
+        );
+        var callbacks = 0;
+        await expectLater(
+          failing.sync(
+            a.session,
+            a.settings,
+            onLocalChanged: (_) => callbacks++,
+          ),
+          throwsStateError,
+        );
+
+        expect(callbacks, 1);
+        expect(await loginIds(a), [2]);
+      },
+    );
+
+    test('hiçbir şey birleşmeden yükleme ya da indirme düşerse onLocalChanged '
+        'çağrılmıyor', () async {
+      final a = await first('a1b2c3');
+      await addLogin(a, 1);
+      folder.failWrites = true;
+      var callbacks = 0;
+
+      await expectLater(
+        a.service.sync(
+          a.session,
+          a.settings,
+          onLocalChanged: (_) => callbacks++,
+        ),
+        throwsA(isA<SyncTransportException>()),
+      );
+      expect(callbacks, 0);
+
+      folder
+        ..failWrites = false
+        ..failReads = true;
+      final b = await second(a, 'b2c3d4');
+      folder.put('keykey-sync-a1b2c3.keykey', Uint8List.fromList([1, 2, 3]));
+      await expectLater(
+        b.service.sync(
+          b.session,
+          b.settings,
+          onLocalChanged: (_) => callbacks++,
+        ),
+        throwsA(isA<SyncTransportException>()),
+      );
+      expect(callbacks, 0);
+    });
   });
 
   group('Kaldır ve kapatma', () {

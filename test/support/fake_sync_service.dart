@@ -63,11 +63,13 @@ final class FakeSyncService implements SyncService {
     VaultSession session,
     SyncSettings settings, {
     SyncCache? cache,
+    void Function(List<SyncIssue> issues)? onLocalChanged,
   }) async {
     calls++;
     caches.add(cache);
     await gate?.future;
     events.add('sync');
+    if (changedLocal) onLocalChanged?.call(issues);
     final failure = error;
     if (failure != null) throw failure;
     return SyncResult(

@@ -280,4 +280,156 @@ void main() {
       );
     });
   });
+
+  group('rebase', () {
+    final otherSecret = Base32.decodeCanonical('MFRGGZDFMZTWQ2LK');
+    final thirdSecret = Base32.decodeCanonical('ONXW2ZJAMRQXIYJAO5UXI2BAAA');
+    final otherLoginId = Uint8List.fromList(List.generate(16, (i) => 16 + i));
+
+    test('dokunulmayan alanlar, yeni gizli anahtar, favori, çöp ve eşleşme '
+        'latestten korunur', () {
+      final original = OtpContent(
+        parameters: OtpParameters.totp(secret: secret),
+        issuer: 'GitHub',
+        account: 'ali@example.com',
+        notes: 'ilk',
+      );
+      final trashedAt = DateTime.utc(2026, 11, 20);
+      final latest = original.copyWith(
+        parameters: OtpParameters.totp(
+          secret: otherSecret,
+          algorithm: OtpAlgorithm.sha256,
+          digits: 8,
+          period: 60,
+        ),
+        account: 'yeni@example.com',
+        notes: 'senkron-not',
+        loginId: loginId,
+        favorite: true,
+        trashedAt: trashedAt,
+      );
+      final form = original.copyWith(issuer: 'GitHub İş');
+
+      final rebased = form.rebase(original: original, latest: latest);
+
+      expect(rebased.issuer, 'GitHub İş');
+      expect(rebased.account, 'yeni@example.com');
+      expect(rebased.notes, 'senkron-not');
+      expect(rebased.loginId, loginId);
+      expect(rebased.favorite, isTrue);
+      expect(rebased.trashedAt, trashedAt);
+      expect(rebased.parameters, latest.parameters);
+    });
+
+    test('formda değişen gizli anahtar ve parametreler tutarlı kalır', () {
+      final original = OtpContent(
+        parameters: OtpParameters.totp(secret: secret),
+        issuer: 'Servis',
+      );
+      // Senkron Steam'e çevirdi, kullanıcı formda 8 haneli SHA256 TOTP yaptı.
+      final latest = original.copyWith(
+        parameters: OtpParameters.steam(secret: otherSecret),
+        notes: 'senkron-not',
+        loginId: otherLoginId,
+      );
+      final form = original.copyWith(
+        parameters: OtpParameters.totp(
+          secret: thirdSecret,
+          algorithm: OtpAlgorithm.sha256,
+          digits: 8,
+          period: 45,
+        ),
+      );
+
+      final rebased = form.rebase(original: original, latest: latest);
+
+      expect(rebased.parameters, form.parameters);
+      expect(rebased.notes, 'senkron-not');
+      expect(rebased.loginId, otherLoginId);
+    });
+
+    test('formda değişen eşleşme kazanır, kaldırılan eşleşme silinir', () {
+      final original = OtpContent(
+        parameters: OtpParameters.totp(secret: secret),
+        issuer: 'Servis',
+        loginId: loginId,
+      );
+      final latest = original.copyWith(notes: 'senkron-not');
+
+      expect(
+        original
+            .copyWith(loginId: otherLoginId)
+            .rebase(original: original, latest: latest)
+            .loginId,
+        otherLoginId,
+      );
+      expect(
+        original
+            .copyWith(loginId: null)
+            .rebase(original: original, latest: latest)
+            .loginId,
+        isNull,
+      );
+    });
+
+    test('HOTP sayacı dokunulmadığında latestten alınır, geri gitmez', () {
+      final original = OtpContent(
+        parameters: OtpParameters.hotp(secret: secret, counter: 5),
+        issuer: 'HOTP',
+      );
+      final latest = original.copyWith(
+        parameters: original.parameters.withCounter(9),
+        notes: 'senkron',
+      );
+
+      // Sayaca dokunmadan başka alan değişti → sayaç 9.
+      final untouched = original
+          .copyWith(issuer: 'Yeni')
+          .rebase(original: original, latest: latest);
+      expect(untouched.issuer, 'Yeni');
+      expect(untouched.notes, 'senkron');
+      expect(untouched.parameters.counter, 9);
+
+      // Algoritma değişti ama sayaca dokunulmadı → sayaç yine 9.
+      final algoChanged = original
+          .copyWith(
+            parameters: OtpParameters.hotp(
+              secret: secret,
+              algorithm: OtpAlgorithm.sha256,
+              counter: 5,
+            ),
+          )
+          .rebase(original: original, latest: latest);
+      expect(algoChanged.parameters.algorithm, OtpAlgorithm.sha256);
+      expect(algoChanged.parameters.counter, 9);
+
+      // Kullanıcı 9'dan küçük bir sayaç (7) girdi → geri gitmez, 9 kalır.
+      final smaller = original
+          .copyWith(parameters: original.parameters.withCounter(7))
+          .rebase(original: original, latest: latest);
+      expect(smaller.parameters.counter, 9);
+
+      // Kullanıcı 9'dan büyük bir sayaç (12) girdi → 12 olur.
+      final larger = original
+          .copyWith(parameters: original.parameters.withCounter(12))
+          .rebase(original: original, latest: latest);
+      expect(larger.parameters.counter, 12);
+    });
+
+    test('HOTP sayacı latestte değişmediyse kullanıcının bilerek düşürdüğü '
+        'değer korunur', () {
+      final original = OtpContent(
+        parameters: OtpParameters.hotp(secret: secret, counter: 10),
+        issuer: 'HOTP',
+      );
+      final latest = original.copyWith(notes: 'senkron');
+
+      final rebased = original
+          .copyWith(parameters: original.parameters.withCounter(3))
+          .rebase(original: original, latest: latest);
+
+      expect(rebased.parameters.counter, 3);
+      expect(rebased.notes, 'senkron');
+    });
+  });
 }
