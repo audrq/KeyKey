@@ -281,7 +281,9 @@ jobs:
   eklenti:
     name: Zen eklentisi
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    # web-ext sign onay bekleme en çok ~25 dk; ağ hatasıyla düşerse imzali-al.mjs
+    # en çok 20 dk daha bekleyebilir.
+    timeout-minutes: 50
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -291,7 +293,7 @@ jobs:
         run: npm ci --ignore-scripts
       - name: Denetim
         run: |
-          node --test extension/test/*.test.js resources/scripts/eklenti/updates.test.mjs
+          node --test extension/test/*.test.js resources/scripts/eklenti/*.test.mjs
           surum="$(sed -n 's/^version: \([0-9.]*\).*/\1/p' pubspec.yaml)"
           eklenti="$(node -p "require('./extension/manifest.json').version")"
           if [[ -z "$surum" || "$surum" != "$eklenti" ]]; then
@@ -311,25 +313,34 @@ jobs:
         run: |
           mkdir -p eklenti
           imzasiz() {
-            echo "::warning::$1; Zen eklentisi bu yayına girmez."
+            echo "::warning::$1"
             touch eklenti/imzasiz
             exit 0
           }
           if [[ -z "$AMO_JWT_ISSUER" || -z "$AMO_JWT_SECRET" ]]; then
-            imzasiz "Mozilla imza anahtarı yok"
+            imzasiz "Mozilla imza anahtarı yok; Zen eklentisi bu yayına girmez."
           fi
           # Ön sürüm (1.20.0-rc.1) eklentide 1.20.0 olurdu; Mozilla aynı
           # sürümü ikinci kez imzalamaz, asıl sürüm imzasız kalırdı.
           if grep -q '^version: [0-9.]*-' pubspec.yaml; then
-            imzasiz "Ön sürüm"
+            imzasiz "Ön sürüm; Zen eklentisi bu yayına girmez."
           fi
-          # İmza başarısızsa (Mozilla kapalı, onay gecikti) yayın durmaz.
-          resources/scripts/eklenti/node_modules/.bin/web-ext sign \
-            --source-dir extension --ignore-files 'test/**' \
-            --channel unlisted --artifacts-dir imza \
-            --api-key "$AMO_JWT_ISSUER" --api-secret "$AMO_JWT_SECRET" \
-            --approval-timeout 1200000 || imzasiz "Mozilla imzası başarısız"
-          cp imza/*.xpi "eklenti/keykey-zen-${surum}.xpi"
+          # İmza başarısızsa (ağ kesintisi, onay gecikti) Mozilla sürümü
+          # zaten almış olabilir; önce AMO API'sinden doğrudan beklenip alınır.
+          # Yine de olmazsa yayın durmaz.
+          xpi="eklenti/keykey-zen-${surum}.xpi"
+          if resources/scripts/eklenti/node_modules/.bin/web-ext sign \
+              --source-dir extension --ignore-files 'test/**' \
+              --channel unlisted --artifacts-dir imza \
+              --api-key "$AMO_JWT_ISSUER" --api-secret "$AMO_JWT_SECRET" \
+              --approval-timeout 1200000; then
+            cp imza/*.xpi "$xpi"
+          else
+            echo "::warning::web-ext sign başarısız oldu; imzalı eklenti Mozilla API'sinden doğrudan alınıyor."
+            if ! node resources/scripts/eklenti/imzali-al.mjs "$surum" "$xpi"; then
+              imzasiz "Mozilla imzası başarısız; Zen eklentisi bu yayına girmez. Taslağı yayınlamadan eklenti-ekle.yml çalıştır."
+            fi
+          fi
           # Zen eklentiyi buradan günceller (manifest.json, update_url).
           node resources/scripts/eklenti/updates.mjs "$surum" > eklenti/updates.json
       - if: ${{ !inputs.prova }}

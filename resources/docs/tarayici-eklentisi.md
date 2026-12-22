@@ -164,6 +164,7 @@ KeyKey bilinmeyen ya da bozuk mesajı yok sayar. Listeden gelen `fill` ancak ön
 
 - `resources/scripts/eklenti/`: `web-ext` kilit dosyasıyla (`npm ci --ignore-scripts`); yayına girmez.
 - Yayın zincirinin "Zen eklentisi" işi testleri, sürüm uyumunu (`extension/manifest.json` = `pubspec.yaml`) ve `web-ext lint`'i koşar. Gerçek yayında `AMO_JWT_ISSUER` ve `AMO_JWT_SECRET` sırları varsa eklentiyi Mozilla'nın listelenmeyen kanalında imzalatır ve `keykey-zen-<sürüm>.xpi` olarak yayına koyar (dosya adı, eklenti kimliği ve `update_url` kurulu eklentilerin kendini güncellemesi için değişmez); sırlar yoksa uyarı verir, eklenti o yayına girmez, zincir durmaz.
+- **Ağ kesintisinde kurtarma:** `web-ext sign` yüklemeyi tamamlayıp onay beklerken ağ hatasıyla düşerse Mozilla aynı sürümü ikinci kez kabul etmez. Zincir bu durumda `imzasiz` demeden önce `resources/scripts/eklenti/imzali-al.mjs` ile AMO v5 API'sinden imzalı dosyayı doğrudan bekleyip indirir ve SHA-256 özetini doğrular. Yine de imzasız kalınırsa yayın durmaz; taslağı yayımlamadan `gh workflow run eklenti-ekle.yml -f surum=<sürüm>` çalıştırılarak imzalı `keykey-zen-<sürüm>.xpi` ve `updates.json` taslak sürüme eklenir (yayın taslak değilse iş akışı hata verir, var olan dosyaların üstüne yazmaz).
 
 ## Proje sahibine kalanlar
 

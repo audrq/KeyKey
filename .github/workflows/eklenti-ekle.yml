@@ -1,0 +1,103 @@
+name: Taslak yayına eklenti ekle
+
+# Yayın sırasında web-ext sign düşer ve Zen eklentisi taslak GitHub sürümüne
+# giremezse, Mozilla'da imzalanmış .xpi dosyasını AMO v5 API'sinden doğrudan
+# indirip var olan TASLAK yayına ekler (taslak yayımlanmadan çalıştırılır):
+#   gh workflow run eklenti-ekle.yml -f surum=1.24.2
+# İki iş ayrı ayrı çalışır: ilk iş yalnızca okuma izniyle sırları kullanarak
+# eklentiyi indirir ve artifact'e koyar; ikinci iş sırsızdır, yazma izniyle
+# yalnızca taslak durumdaki yayına üstüne yazmadan yükler.
+# Ayrıntılar: resources/docs/tarayici-eklentisi.md, resources/docs/yayin.md
+on:
+  workflow_dispatch:
+    inputs:
+      surum:
+        description: "İmzalı eklentisi eklenecek taslak sürüm (ör. 1.24.2)"
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: eklenti-ekle
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  al:
+    name: İmzalı eklentiyi al
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    outputs:
+      surum: ${{ steps.indir.outputs.surum }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: indir
+        name: AMO'dan imzalı eklentiyi indir ve updates.json üret
+        env:
+          SURUM: ${{ inputs.surum }}
+          AMO_JWT_ISSUER: ${{ secrets.AMO_JWT_ISSUER }}
+          AMO_JWT_SECRET: ${{ secrets.AMO_JWT_SECRET }}
+        run: |
+          if [[ ! "$SURUM" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "HATA: sürüm biçimi geçersiz (beklenen X.Y.Z): '${SURUM}'." >&2
+            exit 1
+          fi
+          if [[ -z "$AMO_JWT_ISSUER" || -z "$AMO_JWT_SECRET" ]]; then
+            echo "HATA: AMO_JWT_ISSUER ya da AMO_JWT_SECRET sırrı tanımlı değil." >&2
+            exit 1
+          fi
+          mkdir -p eklenti
+          node resources/scripts/eklenti/imzali-al.mjs "$SURUM" "eklenti/keykey-zen-${SURUM}.xpi"
+          node resources/scripts/eklenti/updates.mjs "$SURUM" > eklenti/updates.json
+          echo "surum=${SURUM}" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: eklenti
+          path: eklenti/
+          if-no-files-found: error
+          retention-days: 1
+
+  yukle:
+    name: Taslak yayına yükle
+    needs: al
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: eklenti
+          path: eklenti
+      - name: Taslak sürümü denetle ve yükle
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SURUM: ${{ needs.al.outputs.surum }}
+        run: |
+          if [[ ! "$SURUM" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "HATA: sürüm biçimi geçersiz (beklenen X.Y.Z): '${SURUM}'." >&2
+            exit 1
+          fi
+          tag="v${SURUM}"
+          if ! is_draft="$(gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json isDraft --jq '.isDraft')"; then
+            echo "HATA: ${tag} için GitHub sürümü bulunamadı." >&2
+            exit 1
+          fi
+          if [[ "$is_draft" != "true" ]]; then
+            echo "HATA: ${tag} yayını taslak değil; yayımlanmış sürüme eklenti eklenmez." >&2
+            exit 1
+          fi
+          # --clobber verilmez: var olan dosyanın üstüne yazılmaz.
+          gh release upload "$tag" \
+            "eklenti/keykey-zen-${SURUM}.xpi" \
+            "eklenti/updates.json" \
+            --repo "$GITHUB_REPOSITORY"
