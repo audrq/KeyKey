@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
@@ -21,6 +22,27 @@ import 'package:keykey/features/lock/application/vault_controller.dart';
 import 'package:keykey/features/vault/data/login_content.dart';
 import 'package:keykey/features/vault/data/login_repository.dart';
 import 'package:sodium/sodium_sumo.dart';
+
+/// Yazmayı testin istediği ana kadar bekletir.
+class _GatedOtpRepository extends OtpRepository {
+  new({
+    required super.store,
+    required super.session,
+    required super.sodium,
+    super.clock,
+  });
+
+  Completer<void>? changeGate;
+
+  @override
+  Future<OtpItem> changeLatest(
+    OtpItem item,
+    OtpContent Function(OtpContent) change,
+  ) async {
+    await changeGate?.future;
+    return await super.changeLatest(item, change);
+  }
+}
 
 void main() {
   const password = 'ilk-Ana-Parola-47';
@@ -630,6 +652,84 @@ void main() {
 
       final shown = (await loaded()).items.single;
       expect(shown.content.issuer, 'B');
+    });
+
+    test('form açıkken senkron yeni gizli anahtar getirdiyse kayıt onu ve '
+        'sayacını korur', () async {
+      await loaded();
+      final newSecret = ascii.encode('yeni-senkron-anahtari-2026');
+      final original = await controller().add(hotp(counter: 50));
+      final synced = OtpParameters.hotp(secret: newSecret);
+      await repositoryFor(session)
+          .update(original, original.content.copyWith(parameters: synced));
+
+      // Yalnızca ad.
+      await controller().saveEdit(
+        original,
+        original.content.copyWith(issuer: 'Yeni ad'),
+      );
+      var stored = (await repositoryFor(session).loadAll()).items.single;
+      expect(stored.content.issuer, 'Yeni ad');
+      expect(stored.content.parameters, synced);
+
+      // Yalnızca basamak sayısı.
+      await controller().saveEdit(
+        original,
+        original.content.copyWith(
+          parameters: OtpParameters.hotp(
+            secret: rfcSecret,
+            digits: 8,
+            counter: 50,
+          ),
+        ),
+      );
+      stored = (await repositoryFor(session).loadAll()).items.single;
+      expect(stored.content.parameters, synced);
+    });
+
+    test('silinen kayıt liste yenilenirken kaydedilirse listede de '
+        'görünür', () async {
+      final repository = _GatedOtpRepository(
+        store: store,
+        session: session,
+        sodium: sodium,
+        clock: () => now,
+      );
+      final gated = ProviderContainer(
+        overrides: [
+          vaultServiceProvider.overrideWithValue(service),
+          initialVaultStatusProvider.overrideWithValue(VaultOpen(session)),
+          otpRepositoryFactoryProvider.overrideWithValue((_) => repository),
+        ],
+      );
+      addTearDown(gated.dispose);
+      Future<OtpsLoaded> gatedLoaded() async {
+        for (var i = 0; i < 200; i++) {
+          final state = gated.read(otpsControllerProvider);
+          if (state is OtpsLoaded) return state;
+          await Future<void>.delayed(const Duration(milliseconds: 5));
+        }
+        fail('Kayıtlar yüklenmedi');
+      }
+
+      final item = await repository.add(totp('A'));
+      expect((await gatedLoaded()).items, hasLength(1));
+
+      // Senkron kaydı sildi; liste yenilenirken form kaydediliyor ve yazma
+      // liste yüklendikten sonra bitiyor.
+      await repository.deletePermanently(item);
+      gated.invalidate(otpsControllerProvider);
+      expect(gated.read(otpsControllerProvider), isA<OtpsLoading>());
+      final gate = repository.changeGate = Completer<void>();
+      final saving = gated
+          .read(otpsControllerProvider.notifier)
+          .saveEdit(item, item.content.copyWith(issuer: 'B'));
+      expect((await gatedLoaded()).items, isEmpty);
+      gate.complete();
+      await saving;
+
+      expect((await repository.loadAll()).items.single.content.issuer, 'B');
+      expect((await gatedLoaded()).items.single.content.issuer, 'B');
     });
 
     test('kilit çözülmüş kayıtları o anda siliyor', () async {

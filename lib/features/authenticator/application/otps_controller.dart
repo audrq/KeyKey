@@ -276,12 +276,16 @@ class OtpsController extends Notifier<OtpsState> {
     return latest;
   }
 
+  /// Kayıt listede yoksa (form açıkken başka yerden silindi, yazma onu diske
+  /// geri koydu) eklenir; yoksa kaydedilen kayıt görünmez kalırdı.
   void _swap(OtpItem updated) {
     _replaceItems(
-      (items) => [
-        for (final item in items)
-          if (listEquals(item.id, updated.id)) updated else item,
-      ],
+      (items) => items.any((item) => listEquals(item.id, updated.id))
+          ? [
+              for (final item in items)
+                if (listEquals(item.id, updated.id)) updated else item,
+            ]
+          : [...items, updated],
     );
   }
 

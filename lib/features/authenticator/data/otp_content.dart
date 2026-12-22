@@ -143,9 +143,16 @@ final class OtpContent {
   /// Sık kullanılan ve çöp durumu formda yok, hep [latest]'ten gelir.
   ///
   /// Gizli anahtar ve kod üretme parametreleri (tür, algoritma, basamak, süre)
-  /// birbirine bağlı olduğu için bütün olarak değerlendirilir; kullanıcı
-  /// bunlara dokunmadıysa [latest]'teki küme korunur. HOTP sayacı ayrıca
-  /// korunur ve geri gitmez.
+  /// birbirine bağlı olduğu için bütün olarak değerlendirilir:
+  ///
+  /// - Formda anahtar değiştiyse formdaki küme, kendi sayacıyla alınır.
+  /// - Formda anahtara dokunulmadı ama [latest] yeni anahtar getirdiyse
+  ///   [latest]'teki küme, kendi sayacıyla alınır; formdaki tür, basamak, süre
+  ///   ve sayaç eski anahtara aitti.
+  /// - Anahtar üçünde de aynıysa kullanıcının değiştirdiği küme, dokunmadıysa
+  ///   [latest]'teki küme alınır. HOTP sayacı yalnızca burada karşılaştırılır
+  ///   ve geri gitmez; tek istisna, [latest]'te sayaç değişmemişken
+  ///   kullanıcının bilerek girdiği değerdir.
   OtpContent rebase({
     required OtpContent original,
     required OtpContent latest,
@@ -166,6 +173,10 @@ final class OtpContent {
     required OtpParameters original,
     required OtpParameters latest,
   }) {
+    // Sayaç anahtara aittir: farklı anahtarların sayaçları karşılaştırılmaz.
+    if (!listEquals(edited.secret, original.secret)) return edited;
+    if (!listEquals(latest.secret, original.secret)) return latest;
+
     final configChanged = !_sameConfig(edited, original);
     final chosen = configChanged ? edited : latest;
     if (chosen.kind != OtpKind.hotp) return chosen;
@@ -187,12 +198,12 @@ final class OtpContent {
     return chosen.counter == counter ? chosen : chosen.withCounter(counter);
   }
 
+  /// Anahtar dışındaki kod üretme parametreleri; sayaç dahil değil.
   static bool _sameConfig(OtpParameters a, OtpParameters b) =>
       a.kind == b.kind &&
       a.algorithm == b.algorithm &&
       a.digits == b.digits &&
-      a.period == b.period &&
-      listEquals(a.secret, b.secret);
+      a.period == b.period;
 
   static OtpParameters _parameters(Map<String, Object?> root) {
     final kind = OtpKind.byLabel(_string(root['kind'], 'kind'));

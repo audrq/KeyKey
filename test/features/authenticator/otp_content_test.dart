@@ -431,5 +431,150 @@ void main() {
       expect(rebased.parameters.counter, 3);
       expect(rebased.notes, 'senkron');
     });
+
+    test('senkron yeni anahtar getirdiyse eski anahtarın sayacı ona '
+        'taşınmaz', () {
+      final original = OtpContent(
+        parameters: OtpParameters.hotp(secret: secret, counter: 50),
+        issuer: 'HOTP',
+      );
+      final latest = original.copyWith(
+        parameters: OtpParameters.hotp(secret: otherSecret),
+      );
+
+      // Yalnızca ad değişti.
+      final renamed = original
+          .copyWith(issuer: 'Yeni')
+          .rebase(original: original, latest: latest);
+      expect(renamed.issuer, 'Yeni');
+      expect(renamed.parameters, latest.parameters);
+
+      // Kullanıcının girdiği sayaç da eski anahtarındı.
+      final counterChanged = original
+          .copyWith(parameters: original.parameters.withCounter(60))
+          .rebase(original: original, latest: latest);
+      expect(counterChanged.parameters, latest.parameters);
+    });
+
+    test('formda yeni anahtar girildiyse sayaç formdaki gibi kalır', () {
+      final original = OtpContent(
+        parameters: OtpParameters.hotp(secret: secret, counter: 50),
+        issuer: 'HOTP',
+      );
+      final form = original.copyWith(
+        parameters: OtpParameters.hotp(secret: otherSecret),
+      );
+
+      // Senkron eski anahtarın sayacını ilerletti.
+      expect(
+        form
+            .rebase(
+              original: original,
+              latest: original.copyWith(
+                parameters: original.parameters.withCounter(51),
+              ),
+            )
+            .parameters,
+        form.parameters,
+      );
+      // Senkron da başka bir anahtar getirdi: kaydedilen form kazanır.
+      expect(
+        form
+            .rebase(
+              original: original,
+              latest: original.copyWith(
+                parameters: OtpParameters.hotp(secret: thirdSecret, counter: 7),
+              ),
+            )
+            .parameters,
+        form.parameters,
+      );
+    });
+
+    test('anahtara dokunulmadıysa senkronun yeni anahtarı bütün kümesiyle '
+        'korunur', () {
+      final original = OtpContent(
+        parameters: OtpParameters.totp(secret: secret),
+        issuer: 'Servis',
+      );
+      final forms = {
+        'basamak': OtpParameters.totp(secret: secret, digits: 8),
+        'süre': OtpParameters.totp(secret: secret, period: 60),
+        'algoritma': OtpParameters.totp(
+          secret: secret,
+          algorithm: OtpAlgorithm.sha256,
+        ),
+        'HOTP': OtpParameters.hotp(secret: secret, counter: 4),
+        'Steam': OtpParameters.steam(secret: secret),
+      };
+      final synced = {
+        'TOTP': OtpParameters.totp(secret: otherSecret),
+        'HOTP': OtpParameters.hotp(secret: otherSecret, counter: 2),
+        'Steam': OtpParameters.steam(secret: otherSecret),
+      };
+      for (final form in forms.entries) {
+        for (final latest in synced.entries) {
+          final rebased = original
+              .copyWith(parameters: form.value)
+              .rebase(
+                original: original,
+                latest: original.copyWith(parameters: latest.value),
+              );
+          expect(
+            rebased.parameters,
+            latest.value,
+            reason: 'form ${form.key}, senkron ${latest.key}',
+          );
+        }
+      }
+    });
+
+    test('anahtar aynıyken tür değişimi tutarlı kalır', () {
+      final totp = OtpContent(
+        parameters: OtpParameters.totp(secret: secret),
+        issuer: 'Servis',
+      );
+      final hotp = totp.copyWith(
+        parameters: OtpParameters.hotp(secret: secret, counter: 5),
+      );
+      final steam = totp.copyWith(
+        parameters: OtpParameters.steam(secret: secret),
+      );
+
+      // Kullanıcı türü HOTP yaptı; en son kayıtta sayaç yok.
+      expect(
+        hotp.rebase(
+          original: totp,
+          latest: totp.copyWith(notes: 'x'),
+        ),
+        isA<OtpContent>().having(
+          (content) => content.parameters,
+          'parametreler',
+          hotp.parameters,
+        ),
+      );
+      // Senkron türü HOTP yaptı; kullanıcı yalnızca adı değiştirdi.
+      expect(
+        totp
+            .copyWith(issuer: 'Yeni')
+            .rebase(original: totp, latest: hotp)
+            .parameters,
+        hotp.parameters,
+      );
+      // Kullanıcı HOTP'yi bıraktı; senkron eski sayacı ilerletti.
+      for (final form in [totp, steam]) {
+        expect(
+          form
+              .rebase(
+                original: hotp,
+                latest: hotp.copyWith(
+                  parameters: hotp.parameters.withCounter(9),
+                ),
+              )
+              .parameters,
+          form.parameters,
+        );
+      }
+    });
   });
 }
