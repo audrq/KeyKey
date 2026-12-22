@@ -42,10 +42,10 @@ jobs:
         run: flutter analyze
       - name: Test
         run: flutter test
-      # Zen eklentisi: kutu seçimi, öneri listesi, tıklama tuzağı.
+      # Zen eklentisi: kutu seçimi, öneri listesi, tıklama tuzağı ve imza betikleri.
       - name: Eklenti testleri
         run: |
-          node --test extension/test/*.test.js resources/scripts/eklenti/updates.test.mjs
+          node --test extension/test/*.test.js resources/scripts/eklenti/*.test.mjs
           surum="$(sed -n 's/^version: \([0-9.]*\).*/\1/p' pubspec.yaml)"
           eklenti="$(node -p "require('./extension/manifest.json').version")"
           if [[ "$surum" != "$eklenti" ]]; then
