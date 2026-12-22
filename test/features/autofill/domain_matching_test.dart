@@ -325,12 +325,13 @@ void main() {
       Future<LoginMatches> verified(
         AutofillTarget target, {
         List<LoginItem>? among,
+        Set<String> hosts = const {'banka.com.tr'},
       }) => matchLogins(
         target: target,
         items: among ?? items,
         suffixes: psl,
         hasSigningCertificates: signedWith,
-        verifiedSites: const {'banka.com.tr'},
+        verifiedHosts: hosts,
       );
 
       test(
@@ -434,6 +435,134 @@ void main() {
           among: [other],
         );
         expect(result.kindOf(other), isNull);
+      });
+
+      test('kardeş alt alan adı verifiedRelated olarak eşleşiyor', () async {
+        final portal = item('Portal', urls: ['https://portal.uni.edu']);
+        final result = await verified(
+          const AutofillTarget(packageName: 'edu.uni.ogrenci'),
+          among: [portal],
+          hosts: const {'ogrenci.uni.edu'},
+        );
+        expect(names(result), [('Portal', LoginMatchKind.verifiedRelated)]);
+      });
+
+      test('doğrulanan adın altındaki kayıt verifiedSite oluyor', () async {
+        final giris = item('Giriş', urls: ['https://giris.ornek.com']);
+        final result = await verified(
+          const AutofillTarget(packageName: 'com.ornek.app'),
+          among: [giris],
+          hosts: const {'ornek.com'},
+        );
+        expect(names(result), [('Giriş', LoginMatchKind.verifiedSite)]);
+      });
+
+      test('iki tarafta da baştaki tek www. yok sayılıyor', () async {
+        final apex = item('Örnek', urls: ['https://ornek.com']);
+        final wwwRecord = item('Www', urls: ['https://www.ornek.com']);
+        final fromWww = await verified(
+          const AutofillTarget(packageName: 'com.ornek.app'),
+          among: [apex],
+          hosts: const {'www.ornek.com'},
+        );
+        expect(names(fromWww), [('Örnek', LoginMatchKind.verifiedSite)]);
+
+        final toWww = await verified(
+          const AutofillTarget(packageName: 'com.ornek.app'),
+          among: [wwwRecord],
+          hosts: const {'ornek.com'},
+        );
+        expect(names(toWww), [('Www', LoginMatchKind.verifiedSite)]);
+
+        // Yalnızca tek www. atılır; ikincisi alt alan adı sayılır.
+        final doubleWww = await verified(
+          const AutofillTarget(packageName: 'com.ornek.app'),
+          among: [apex],
+          hosts: const {'www.www.ornek.com'},
+        );
+        expect(names(doubleWww), [('Örnek', LoginMatchKind.verifiedRelated)]);
+      });
+
+      test('www. doğrulaması öteki alt alan adlarını kapsamıyor', () async {
+        final giris = item('Giriş', urls: ['https://giris.ornek.com']);
+        final result = await verified(
+          const AutofillTarget(packageName: 'com.ornek.app'),
+          among: [giris],
+          hosts: const {'www.ornek.com'},
+        );
+        expect(names(result), [('Giriş', LoginMatchKind.verifiedRelated)]);
+      });
+
+      test(
+        'kaydın adresi doğrulanan adın üstündeyse verifiedRelated',
+        () async {
+          final apex = item('Örnek', urls: ['https://ornek.com']);
+          final result = await verified(
+            const AutofillTarget(packageName: 'com.ornek.app'),
+            among: [apex],
+            hosts: const {'login.ornek.com'},
+          );
+          expect(names(result), [('Örnek', LoginMatchKind.verifiedRelated)]);
+        },
+      );
+
+      test('joker baştaki *. atılarak karşılaştırılıyor', () async {
+        final apex = item('Örnek', urls: ['https://ornek.com']);
+        final sub = item('Giriş', urls: ['https://giris.ornek.com']);
+        final result = await verified(
+          const AutofillTarget(packageName: 'com.ornek.app'),
+          among: [apex, sub],
+          hosts: const {'*.ornek.com'},
+        );
+        expect(names(result), [
+          ('Giriş', LoginMatchKind.verifiedSite),
+          ('Örnek', LoginMatchKind.verifiedSite),
+        ]);
+
+        final sibling = item('Portal', urls: ['https://portal.uni.edu']);
+        final wildSub = await verified(
+          const AutofillTarget(packageName: 'edu.uni.ogrenci'),
+          among: [sibling],
+          hosts: const {'*.ogrenci.uni.edu'},
+        );
+        expect(names(wildSub), [('Portal', LoginMatchKind.verifiedRelated)]);
+      });
+
+      test(
+        'sıralama: app, sonra verifiedSite, sonra verifiedRelated',
+        () async {
+          final sibling = item('A Portal', urls: ['https://portal.uni.edu']);
+          final exact = item('Z Öğrenci', urls: ['https://ogrenci.uni.edu']);
+          final bound = item(
+            'Z Bağlı',
+            apps: [
+              LoginApp(
+                packageName: 'com.banka.mobil',
+                certsSha256: const [ownCert],
+              ),
+            ],
+          );
+          final result = await verified(
+            const AutofillTarget(packageName: 'com.banka.mobil'),
+            among: [sibling, exact, bound],
+            hosts: const {'ogrenci.uni.edu'},
+          );
+          expect(names(result), [
+            ('Z Bağlı', LoginMatchKind.app),
+            ('Z Öğrenci', LoginMatchKind.verifiedSite),
+            ('A Portal', LoginMatchKind.verifiedRelated),
+          ]);
+        },
+      );
+
+      test('www.com doğrulanmışken başka .com sitesi eşleşmiyor', () async {
+        final other = item('Başka', urls: ['https://evil.com']);
+        final result = await verified(
+          const AutofillTarget(packageName: 'com.www.app'),
+          among: [other],
+          hosts: const {'www.com'},
+        );
+        expect(result.matches, isEmpty);
       });
     });
   });

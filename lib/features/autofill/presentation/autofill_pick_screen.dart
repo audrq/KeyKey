@@ -134,7 +134,7 @@ class _AutofillPickScreenState extends ConsumerState<AutofillPickScreen> {
           chosen = await _bindApp(item);
         }
       }
-      chosen = await _bindIfVerifiedSite(chosen, matches);
+      chosen = await _bindIfVerifiedSite(chosen, matches, includeRelated: true);
       await _fill(chosen);
     } finally {
       _busy = false;
@@ -166,13 +166,20 @@ class _AutofillPickScreenState extends ConsumerState<AutofillPickScreen> {
   }
 
   /// Kayıt uygulamanın doğrulanmış sitesiyle eşleştiyse uygulamayı ona
-  /// bağlar; sonraki doldurmalar imzayla eşleşir, ağa çıkılmaz. Bağlama
-  /// yazılamazsa doldurma yine yapılır.
+  /// bağlar; sonraki doldurmalar imzayla eşleşir, ağa çıkılmaz.
+  /// [includeRelated] yalnızca kullanıcı listeden kendisi seçtiğinde açılır:
+  /// kardeş alt alan ya da üst alan adı doğrudan doldurmada bağlanmaz.
+  /// Bağlama yazılamazsa doldurma yine yapılır.
   Future<LoginItem> _bindIfVerifiedSite(
     LoginItem item,
-    LoginMatches matches,
-  ) async {
-    if (matches.kindOf(item) != LoginMatchKind.verifiedSite) return item;
+    LoginMatches matches, {
+    bool includeRelated = false,
+  }) async {
+    final kind = matches.kindOf(item);
+    final allowed =
+        kind == LoginMatchKind.verifiedSite ||
+        (includeRelated && kind == LoginMatchKind.verifiedRelated);
+    if (!allowed) return item;
     try {
       return await _bindApp(item);
     } on Exception {

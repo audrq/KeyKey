@@ -6,6 +6,10 @@
 'use strict';
 
 (function () {
+  // Yalıtılmış (sandbox) çerçeve gibi opak kökenli belgede hiçbir şey
+  // yapılmaz: öneri, doldurma, yakalama ve odak yanıtı yok.
+  if (window.origin === 'null') return;
+
   const F = globalThis.KeyKeyFields;
   const LIST_WIDTH = 320;
   const ASK_INTERVAL_MS = 1000;

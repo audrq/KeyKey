@@ -4,6 +4,7 @@ import 'package:keykey/core/network/asset_links_client.dart';
 import 'package:keykey/features/autofill/application/app_site_check.dart';
 import 'package:keykey/features/autofill/application/autofill_bridge.dart';
 import 'package:keykey/features/autofill/domain/app_sites.dart';
+import 'package:keykey/features/autofill/domain/domain_name.dart';
 import 'package:keykey/features/autofill/domain/login_matcher.dart';
 import 'package:keykey/features/autofill/domain/public_suffix_list.dart';
 import 'package:keykey/features/lock/application/vault_controller.dart';
@@ -63,11 +64,15 @@ final autofillMatchesProvider = FutureProvider<LoginMatches>((ref) async {
   }
   final suffixes = await ref.read(publicSuffixListProvider.future);
   final cache = ref.read(siteCheckCacheProvider);
-  final sites = verifiedSites(appSites, suffixes);
+  final verified = verifiedHosts(appSites, suffixes);
   void addCached() {
     for (final MapEntry(key: host, value: approved) in cache.results.entries) {
-      final site = approved ? suffixes.registrableDomain(host) : null;
-      if (site != null) sites.add(site);
+      if (!approved) continue;
+      final normalized = DomainName.normalize(withoutWildcard(host));
+      if (normalized != null &&
+          suffixes.registrableDomain(normalized) != null) {
+        verified.add(normalized);
+      }
     }
   }
 
@@ -76,7 +81,7 @@ final autofillMatchesProvider = FutureProvider<LoginMatches>((ref) async {
     items: items,
     suffixes: suffixes,
     hasSigningCertificates: bridge.hasSigningCertificates,
-    verifiedSites: sites,
+    verifiedHosts: verified,
   );
 
   if (verifyOnline) addCached();
