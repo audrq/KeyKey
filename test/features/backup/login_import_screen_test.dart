@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -6,7 +7,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:keykey/app/router.dart';
 import 'package:keykey/core/platform/document_files.dart';
+import 'package:keykey/features/authenticator/data/otp_content.dart';
+import 'package:keykey/features/authenticator/data/otp_repository.dart';
+import 'package:keykey/features/backup/presentation/login_import_screen.dart';
 import 'package:keykey/features/lock/application/external_activity_gate.dart';
 import 'package:keykey/features/lock/application/vault_controller.dart';
 import 'package:keykey/features/vault/application/logins_controller.dart';
@@ -19,6 +25,18 @@ import 'package:sodium/sodium_sumo.dart';
 
 import '../../support/fake_vault_service.dart';
 import '../../support/passkey_test_keys.dart';
+
+/// Eklemede [Error] (Exception değil) fırlatan 2FA deposu.
+class _ErrorOtpRepository extends FakeOtpRepository {
+  Error? addError;
+
+  @override
+  Future<OtpItem> add(OtpContent content) async {
+    final error = addError;
+    if (error != null) throw error;
+    return await super.add(content);
+  }
+}
 
 void main() {
   late SodiumSumo sodium;
@@ -174,6 +192,118 @@ void main() {
     expect(cards.items, hasLength(1));
     expect(notes.items, hasLength(1));
   });
+
+  testWidgets('kayıt sürerken geri çıkılamıyor', (tester) async {
+    final gate = logins.writeGate = Completer<void>();
+    documents.nextOpen = DocumentOpened(fixture('bitwarden.json'));
+    await openImport(tester);
+
+    await tester.tap(find.text('4 kaydı ekle'));
+    await tester.pump();
+
+    await tester.binding.handlePopRoute();
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byType(LoginImportScreen), findsOneWidget);
+
+    await tester.tap(find.byIcon(Icons.arrow_back_rounded));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byType(LoginImportScreen), findsOneWidget);
+
+    gate.complete();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Tamam'));
+    await tester.pumpAndSettle();
+    expect(logins.items, hasLength(2));
+    expect(otps.items, hasLength(1));
+  });
+
+  testWidgets('yazarken ekran kapansa da işlem tamamlanıyor', (tester) async {
+    final gate = logins.writeGate = Completer<void>();
+    documents.nextOpen = DocumentOpened(fixture('bitwarden.json'));
+    await openImport(tester);
+    final element = tester.element(find.byType(LoginImportScreen));
+    final container = ProviderScope.containerOf(element);
+
+    await tester.tap(find.text('4 kaydı ekle'));
+    await tester.pump();
+
+    // PopScope dışından ekran kapandı (ör. yönlendirme değişti).
+    GoRouter.of(element).go(AppRoutes.logins);
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byType(LoginImportScreen), findsNothing);
+
+    gate.complete();
+    await tester.pumpAndSettle();
+
+    expect(logins.items.map((item) => item.content.name), ['Şirket', 'Basit']);
+    expect(otps.items, hasLength(1));
+    expect(cards.items, hasLength(1));
+    expect(notes.items, hasLength(1));
+    final state = container.read(loginsControllerProvider) as LoginsLoaded;
+    expect(state.items.map((item) => item.content.name), ['Şirket', 'Basit']);
+  });
+
+  testWidgets(
+    'ekran kapandıktan sonra işlem StateError ile geri alınınca listeler '
+    'diskteki hale dönüyor',
+    (tester) async {
+      final errorOtps = _ErrorOtpRepository()
+        ..addError = StateError('beklenmeyen hata');
+      otps = errorOtps;
+      Future<T> transaction<T>(Future<T> Function() action) async {
+        final saved = (
+          [...logins.items],
+          [...otps.items],
+          [...cards.items],
+          [...notes.items],
+        );
+        try {
+          return await action();
+        } on Object {
+          logins.items
+            ..clear()
+            ..addAll(saved.$1);
+          otps.items
+            ..clear()
+            ..addAll(saved.$2);
+          cards.items
+            ..clear()
+            ..addAll(saved.$3);
+          notes.items
+            ..clear()
+            ..addAll(saved.$4);
+          rethrow;
+        }
+      }
+
+      final gate = logins.writeGate = Completer<void>();
+      documents.nextOpen = DocumentOpened(fixture('bitwarden.json'));
+      await openImport(
+        tester,
+        overrides: [vaultTransactionProvider.overrideWithValue(transaction)],
+      );
+      final element = tester.element(find.byType(LoginImportScreen));
+      final container = ProviderScope.containerOf(element);
+
+      await tester.tap(find.text('4 kaydı ekle'));
+      await tester.pump();
+
+      GoRouter.of(element).go(AppRoutes.logins);
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.byType(LoginImportScreen), findsNothing);
+
+      gate.complete();
+      await tester.pumpAndSettle();
+
+      expect(logins.items, isEmpty);
+      final state = container.read(loginsControllerProvider) as LoginsLoaded;
+      expect(state.items, isEmpty);
+    },
+  );
 
   testWidgets("passkey'ler önizlemede sayılıp kayıtla ekleniyor", (
     tester,

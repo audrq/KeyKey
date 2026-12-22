@@ -1325,5 +1325,59 @@ void main() {
       expect(find.textContaining('kapatıp yeniden aç'), findsOneWidget);
       expect(find.textContaining('depolama alanını temizle'), findsNothing);
     });
+
+    testWidgets("Windows'ta okunamayan dosyada Windows yönergesi çıkıyor", (
+      tester,
+    ) async {
+      for (final capabilities in [
+        PlatformCapabilities.windows,
+        PlatformCapabilities.windows.packaged(),
+      ]) {
+        await pumpKeyKey(
+          tester,
+          status: const VaultUnavailable(),
+          service: service,
+          extraOverrides: [
+            platformCapabilitiesProvider.overrideWithValue(capabilities),
+          ],
+        );
+
+        expect(find.text('Kasa okunamadı'), findsOneWidget);
+        expect(find.textContaining('Android'), findsNothing);
+        expect(find.textContaining('depolama alanını temizle'), findsNothing);
+        expect(find.textContaining('bildirim alanı'), findsOneWidget);
+        expect(
+          find.textContaining(r'%APPDATA%\aaudraa\KeyKey'),
+          findsOneWidget,
+        );
+        expect(find.textContaining('keykey.db'), findsOneWidget);
+        expect(find.textContaining('Microsoft Store'), findsOneWidget);
+        expect(find.textContaining('Yedekten geri yükle'), findsOneWidget);
+      }
+    });
+
+    testWidgets("Windows'ta İngilizce okunamayan dosya metni doğru", (
+      tester,
+    ) async {
+      await pumpKeyKey(
+        tester,
+        status: const VaultUnavailable(),
+        service: service,
+        locale: const Locale('en'),
+        extraOverrides: [
+          platformCapabilitiesProvider.overrideWithValue(
+            PlatformCapabilities.windows,
+          ),
+        ],
+      );
+
+      expect(find.text('The vault could not be read'), findsOneWidget);
+      expect(find.textContaining('Android'), findsNothing);
+      expect(find.textContaining('notification area'), findsOneWidget);
+      expect(find.textContaining(r'%APPDATA%\aaudraa\KeyKey'), findsOneWidget);
+      expect(find.textContaining('keykey.db'), findsOneWidget);
+      expect(find.textContaining('Microsoft Store'), findsOneWidget);
+      expect(find.textContaining('Restore from backup'), findsOneWidget);
+    });
   });
 }

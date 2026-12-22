@@ -79,29 +79,36 @@ class _OtpImportScreenState extends ConsumerState<OtpImportScreen> {
     if (_saving || _selected.isEmpty) return;
     final l10n = AppLocalizations.of(context);
     final snack = kkSnackFor(context);
+    // İşlem sürerken ekran kapanırsa `ref` kullanılamaz; kapsayıcı,
+    // denetleyici ve işlem işlevi işlemden önce alınır.
+    final container = ProviderScope.containerOf(context, listen: false);
+    final otpsController = container.read(otpsControllerProvider.notifier);
+    final transaction = container.read(vaultTransactionProvider);
+    // Kullanıcı ikisini de seçse de aynı anahtar bir kez eklenir.
+    final contents = [
+      for (final index in firstOfEachSecret(
+        batch.accounts,
+        _selected.toList()..sort(),
+      ))
+        contentOf(batch.accounts[index]),
+    ];
     setState(() => _saving = true);
     try {
-      // Kullanıcı ikisini de seçse de aynı anahtar bir kez eklenir.
-      final contents = [
-        for (final index in firstOfEachSecret(
-          batch.accounts,
-          _selected.toList()..sort(),
-        ))
-          contentOf(batch.accounts[index]),
-      ];
       // Tek işlemde: yarıda kalırsa hiçbiri kalmaz, yeniden denenebilir.
-      final transaction = ref.read(vaultTransactionProvider);
-      final count = await transaction(
-        () => ref.read(otpsControllerProvider.notifier).addAll(contents),
-      );
+      final int count;
+      try {
+        count = await transaction(() => otpsController.addAll(contents));
+      } on VaultLockedException {
+        // Kasa kilitlendi, yönlendirme kilit ekranına gidiyor.
+        return;
+      } on Object {
+        // İşlem geri alındı; ekran kapandıysa da liste diskteki hale döner.
+        container.invalidate(otpsControllerProvider);
+        snack(l10n.loginSaveFailed);
+        return;
+      }
       if (mounted) context.pop();
       snack(l10n.otpImportDone(count));
-    } on VaultLockedException {
-      // Kasa kilitlendi, yönlendirme kilit ekranına gidiyor.
-    } on Exception {
-      // İşlem geri alındı; liste diskteki hale döner.
-      ref.invalidate(otpsControllerProvider);
-      snack(l10n.loginSaveFailed);
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -111,16 +118,19 @@ class _OtpImportScreenState extends ConsumerState<OtpImportScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final batch = _batch;
-    return KkScaffold(
-      appBar: kkAppBar(context, title: l10n.otpImportTitle),
-      body: batch == null ? _passwordForm(l10n) : _accounts(l10n, batch),
-      bottomNavigationBar: batch == null
-          ? KkBottomAction(
-              label: l10n.otpImportOpen,
-              busy: _opening,
-              onPressed: _open,
-            )
-          : _addButton(l10n, batch),
+    return PopScope(
+      canPop: !_saving,
+      child: KkScaffold(
+        appBar: kkAppBar(context, title: l10n.otpImportTitle),
+        body: batch == null ? _passwordForm(l10n) : _accounts(l10n, batch),
+        bottomNavigationBar: batch == null
+            ? KkBottomAction(
+                label: l10n.otpImportOpen,
+                busy: _opening,
+                onPressed: _open,
+              )
+            : _addButton(l10n, batch),
+      ),
     );
   }
 

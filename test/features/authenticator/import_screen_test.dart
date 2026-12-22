@@ -1,20 +1,44 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:keykey/app/router.dart';
 import 'package:keykey/app/ui/kk_snack.dart';
 import 'package:keykey/core/platform/export_file_picker.dart';
+import 'package:keykey/features/authenticator/application/otps_controller.dart';
 import 'package:keykey/features/authenticator/data/base32.dart';
 import 'package:keykey/features/authenticator/data/otp_content.dart';
 import 'package:keykey/features/authenticator/data/otp_parameters.dart';
+import 'package:keykey/features/authenticator/data/otp_repository.dart';
 import 'package:keykey/features/authenticator/data/otpauth_uri.dart';
+import 'package:keykey/features/authenticator/presentation/otp_import_screen.dart';
 import 'package:keykey/features/lock/application/vault_controller.dart';
+import 'package:keykey/features/vault/application/vault_transaction.dart';
 import 'package:sodium/sodium_sumo.dart';
 
 import '../../support/add_flow.dart';
 import '../../support/fake_vault_service.dart';
 import '../../support/vector_aes_gcm.dart';
+
+/// Yazmayı bekletebilen ve isteğe göre [Error] fırlatabilen 2FA deposu.
+class _GatedOtpRepository extends FakeOtpRepository {
+  Completer<void>? writeGate;
+  Error? errorAfterFirst;
+  int _adds = 0;
+
+  @override
+  Future<OtpItem> add(OtpContent content) async {
+    await writeGate?.future;
+    if (errorAfterFirst != null && _adds > 0) throw errorAfterFirst!;
+    _adds++;
+    return await super.add(content);
+  }
+}
 
 void main() {
   late SodiumSumo sodium;
@@ -43,9 +67,14 @@ void main() {
     }
   }
 
-  Future<void> chooseAddOption(WidgetTester tester, String option) async {
+  Future<void> chooseAddOption(
+    WidgetTester tester,
+    String option, {
+    List<Override> overrides = const [],
+  }) async {
     await pumpKeyKey(
       tester,
+      extraOverrides: overrides,
       status: VaultOpen(service.newSession()),
       service: service,
       otps: otps,
@@ -58,9 +87,17 @@ void main() {
     await openAddOtp(tester, option, settle: () => settle(tester));
   }
 
-  Future<void> importFile(WidgetTester tester, String fixture) async {
+  Future<void> importFile(
+    WidgetTester tester,
+    String fixture, {
+    List<Override> overrides = const [],
+  }) async {
     files.next = ExportFileRead(importFixture(fixture));
-    await chooseAddOption(tester, 'Başka uygulamadan aktar');
+    await chooseAddOption(
+      tester,
+      'Başka uygulamadan aktar',
+      overrides: overrides,
+    );
   }
 
   /// Şifre çözme ayrı isolate'te çalışır, sahte saatli testte bitmesi için
@@ -106,6 +143,74 @@ void main() {
     expect(find.text('Kayıt kaydedilemedi.'), findsOneWidget);
     expect(find.text('7 hesabı ekle'), findsOneWidget);
   });
+
+  testWidgets('kayıt sürerken geri çıkılamıyor', (tester) async {
+    final gated = _GatedOtpRepository()..writeGate = Completer<void>();
+    otps = gated;
+    await importFile(tester, 'aegis_plain.json');
+
+    await tester.tap(find.text('7 hesabı ekle'));
+    await tester.pump();
+
+    await tester.binding.handlePopRoute();
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byType(OtpImportScreen), findsOneWidget);
+
+    await tester.tap(find.byIcon(Icons.arrow_back_rounded));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byType(OtpImportScreen), findsOneWidget);
+
+    gated.writeGate!.complete();
+    await settle(tester);
+    expect(otps.items, hasLength(7));
+  });
+
+  testWidgets(
+    'ekran kapandıktan sonra işlem StateError ile geri alınınca liste '
+    'diskteki hale dönüyor',
+    (tester) async {
+      final gated = _GatedOtpRepository()
+        ..writeGate = Completer<void>()
+        ..errorAfterFirst = StateError('beklenmeyen hata');
+      otps = gated;
+      Future<T> transaction<T>(Future<T> Function() action) async {
+        final saved = [...otps.items];
+        try {
+          return await action();
+        } on Object {
+          otps.items
+            ..clear()
+            ..addAll(saved);
+          rethrow;
+        }
+      }
+
+      await importFile(
+        tester,
+        'aegis_plain.json',
+        overrides: [vaultTransactionProvider.overrideWithValue(transaction)],
+      );
+      final element = tester.element(find.byType(OtpImportScreen));
+      final container = ProviderScope.containerOf(element);
+
+      await tester.tap(find.text('7 hesabı ekle'));
+      await tester.pump();
+
+      GoRouter.of(element).go(AppRoutes.authenticator);
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.byType(OtpImportScreen), findsNothing);
+
+      gated.writeGate!.complete();
+      await settle(tester);
+
+      expect(otps.items, isEmpty);
+      final state = container.read(otpsControllerProvider) as OtpsLoaded;
+      expect(state.items, isEmpty);
+    },
+  );
 
   testWidgets('zaten ekli hesap işaretleniyor ve seçilemiyor', (tester) async {
     otps.items.add(

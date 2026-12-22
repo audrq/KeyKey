@@ -13,6 +13,8 @@ import 'package:keykey/features/settings/application/settings_controller.dart';
 import 'package:keykey/features/settings/data/app_settings.dart';
 import 'package:keykey/features/vault/application/logins_controller.dart';
 import 'package:keykey/features/vault/application/records_controller.dart';
+import 'package:keykey/features/vault/data/card_content.dart';
+import 'package:keykey/features/vault/data/note_content.dart';
 import 'package:keykey/l10n/generated/app_localizations.dart';
 
 /// Son otomatik yedeğin neden yazılamadığı.
@@ -261,6 +263,7 @@ class AutoBackupController extends Notifier<AutoBackupStatus> {
       }
     }
     _report(generation, null);
+    if (!_canPrune()) return true;
     try {
       final names = await folders.list(folder.uri);
       if (names != null) {
@@ -274,6 +277,27 @@ class AutoBackupController extends Notifier<AutoBackupStatus> {
       // Budama bir sonraki yedekte yeniden denenir.
     }
     return true;
+  }
+
+  /// Eski yedekleri budamak güvenli mi: dört kayıt denetleyicisinin hepsi
+  /// yüklendiyse ve hiçbirinde okunamayan (bozuk) kayıt yoksa `true`.
+  ///
+  /// Biri bile okunamayan kayıt bildiriyorsa yeni yedek geri yüklenemeyebilir;
+  /// henüz yüklenmediyse ya da okuma başarısız olduysa durum belirsizdir. İki
+  /// durumda da budama bu turda atlanır, eski sağlam yedekler korunur.
+  bool _canPrune() {
+    final logins = ref.read(loginsControllerProvider);
+    final otps = ref.read(otpsControllerProvider);
+    final cards = ref.read(cardsControllerProvider);
+    final notes = ref.read(notesControllerProvider);
+    return logins is LoginsLoaded &&
+        logins.unreadableCount == 0 &&
+        otps is OtpsLoaded &&
+        otps.unreadableCount == 0 &&
+        cards is RecordsLoaded<CardContent> &&
+        cards.unreadableCount == 0 &&
+        notes is RecordsLoaded<NoteContent> &&
+        notes.unreadableCount == 0;
   }
 
   /// [now]'ın saniyeye yuvarlanmış hali; son yazılandan ileride değilse

@@ -412,6 +412,10 @@
   "@unavailableMessage": {
     "description": "Message when the vault file cannot be read."
   },
+  "unavailableMessageWindows": "The file is damaged or belongs to a newer version of KeyKey. Your data was not changed.\n\nIf you came from a newer version, update KeyKey. If the file is damaged and you have a backup: close KeyKey completely (including \"Quit\" from the notification area icon), move keykey.db out of %APPDATA%\\aaudraa\\KeyKey to another place without deleting it (in the Microsoft Store version it may be in %LOCALAPPDATA%\\Packages\\aaudraa.KeyKey_…\\LocalCache\\Roaming\\aaudraa\\KeyKey), then open KeyKey again and choose \"Restore from backup\" during setup. Changes made after that backup will not come back. If you have no backup, keep the file as it is; it may still be recoverable later.",
+  "@unavailableMessageWindows": {
+    "description": "Windows: message when the vault file cannot be read."
+  },
   "settingsBiometric": "Unlock with fingerprint",
   "@settingsBiometric": {
     "description": "Settings entry for fingerprint unlock."

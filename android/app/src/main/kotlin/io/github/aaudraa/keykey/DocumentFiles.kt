@@ -32,10 +32,13 @@ class DocumentFiles(private val activity: ComponentActivity) : DocumentApi {
                 )
                     ?: return DocumentResult(DocumentStatus.CANCELLED)
             return withContext(Dispatchers.IO) {
+                val sizeBeforeWrite = size(uri)
                 if (write(uri, bytes) && matches(uri, bytes)) {
                     DocumentResult(DocumentStatus.DONE)
                 } else {
-                    delete(uri)
+                    if (shouldDeleteAfterFailedSave(sizeBeforeWrite)) {
+                        delete(uri)
+                    }
                     DocumentResult(DocumentStatus.FAILED)
                 }
             }
@@ -56,7 +59,8 @@ class DocumentFiles(private val activity: ComponentActivity) : DocumentApi {
 
     private fun write(uri: Uri, bytes: ByteArray): Boolean =
         try {
-            val stream = activity.contentResolver.openOutputStream(uri, "w")
+            // Android 10+'da "w" var olan dosyayı kırpmayabilir; "wt" eski içeriği keser.
+            val stream = activity.contentResolver.openOutputStream(uri, "wt")
             stream?.use { it.write(bytes) } != null
         } catch (_: IOException) {
             false
@@ -135,5 +139,18 @@ class DocumentFiles(private val activity: ComponentActivity) : DocumentApi {
         } catch (_: Exception) {
             // Silinemezse kullanıcıya hata zaten gösteriliyor; yarım dosya kalabilir.
         }
+    }
+
+    companion object {
+        /**
+         * Yazma ya da doğrulama başarısız olunca belge silinmeli mi.
+         *
+         * Yalnızca bu çağrıda oluşturulduğu bilinen (yazmadan önce boyutu `0`
+         * olan) belge silinir. Önceden dolu olan ya da boyutu bilinemeyen
+         * (`null`) belge silinmez; bozuk içerik kalsa da kullanıcı hata mesajı
+         * görür.
+         */
+        fun shouldDeleteAfterFailedSave(sizeBeforeWrite: Long?): Boolean =
+            sizeBeforeWrite == 0L
     }
 }
