@@ -27,4 +27,4 @@
 
 - [x] Şablon, stil, betik, varlıklar; iki dilde ana sayfa; yasal sayfalar yeni görünümde.
 - [x] Telefon ve bilgisayar genişliğinde, açık ve koyu temada, hareket kapalıyken denetim.
-- [ ] Proje sahibine gösterilir, beğenince birleştirilir; yayındaki sayfalar denetlenir.
+- [x] Proje sahibine gösterildi, onayladı ve birleşti (PR #84); yayındaki sayfalar denetlendi (2026-12-22). Gerçek telefon ve Safari denenmedi.
