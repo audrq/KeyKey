@@ -48,6 +48,10 @@ class _AutofillCardPickScreenState
   /// çizilir.
   CardItem? _confirming;
 
+  /// Adsız kart formunda hangi kutuya dokunulduğu sorulan kart; varken liste
+  /// yerine soru çizilir.
+  CardItem? _askingField;
+
   @override
   void dispose() {
     _query.dispose();
@@ -65,14 +69,31 @@ class _AutofillCardPickScreenState
       setState(() => _confirming = item);
       return;
     }
+    if (widget.target.askCardField) {
+      FocusManager.instance.primaryFocus?.unfocus();
+      setState(() => _askingField = item);
+      return;
+    }
+    unawaited(_fill(item));
+  }
+
+  void _confirmInsecure(CardItem item) {
+    if (_busy) return;
+    if (widget.target.askCardField) {
+      setState(() {
+        _confirming = null;
+        _askingField = item;
+      });
+      return;
+    }
     unawaited(_fill(item));
   }
 
   /// Değerleri alır, kasayı kilitler ve forma verir. Kilit önce gelir:
   /// anahtarlar silindikten sonra yalnızca seçilen kartın değerleri kalır.
-  Future<void> _fill(CardItem item) async {
+  Future<void> _fill(CardItem item, {CardFieldChoice? field}) async {
     if (_busy) return;
-    _busy = true;
+    setState(() => _busy = true);
     try {
       final l10n = AppLocalizations.of(context);
       final name = item.content.displayName;
@@ -89,9 +110,13 @@ class _AutofillCardPickScreenState
       await markUsedBeforeLock(ref, item.id);
       done.markDone();
       vault.lock();
-      await bridge.fillCard(card: card, notice: notice);
+      await bridge.fillCard(card: card, notice: notice, field: field);
     } finally {
-      _busy = false;
+      if (mounted) {
+        setState(() => _busy = false);
+      } else {
+        _busy = false;
+      }
     }
   }
 
@@ -99,19 +124,30 @@ class _AutofillCardPickScreenState
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final state = ref.watch(cardsControllerProvider);
-    void cancel() => unawaited(ref.read(autofillBridgeProvider).cancel());
+    void cancel() {
+      if (_busy) return;
+      unawaited(ref.read(autofillBridgeProvider).cancel());
+    }
+
     final confirming = _confirming;
+    final asking = _askingField;
+    final showingPrompt = confirming != null || asking != null;
     final ready = state is RecordsLoaded<CardContent>;
     final expanded =
         ready &&
-        confirming == null &&
+        !showingPrompt &&
         (_searchFocused || _query.text.trim().isNotEmpty);
-    // Uyarı açıkken geri tuşu yalnızca uyarıyı kapatır, listeye döner;
-    // listedeyken pencere kapanır ve hiçbir şey doldurulmaz.
+    // Doldurma sürerken geri tuşu hiçbir şey yapmaz; uyarı ya da kutu
+    // sorusu açıkken yalnızca listeye döner; listedeyken pencere kapanır.
     return PopScope(
-      canPop: confirming == null,
+      canPop: !_busy && !showingPrompt,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) setState(() => _confirming = null);
+        if (!didPop && !_busy) {
+          setState(() {
+            _confirming = null;
+            _askingField = null;
+          });
+        }
       },
       child: AutofillSheetFrame(
         onDismiss: cancel,
@@ -119,8 +155,21 @@ class _AutofillCardPickScreenState
         child: switch (state) {
           _ when confirming != null => _InsecureCardConfirm(
             item: confirming,
-            onCancel: () => setState(() => _confirming = null),
-            onConfirm: () => unawaited(_fill(confirming)),
+            busy: _busy,
+            onCancel: () {
+              if (_busy) return;
+              setState(() => _confirming = null);
+            },
+            onConfirm: () => _confirmInsecure(confirming),
+          ),
+          _ when asking != null => _CardFieldAsk(
+            item: asking,
+            busy: _busy,
+            onBack: () {
+              if (_busy) return;
+              setState(() => _askingField = null);
+            },
+            onChoose: (choice) => unawaited(_fill(asking, field: choice)),
           ),
           RecordsLoaded<CardContent>(:final items) => _picker(
             context,
@@ -231,11 +280,13 @@ class _AutofillCardPickScreenState
 class _InsecureCardConfirm extends StatelessWidget {
   const new({
     required this.item,
+    required this.busy,
     required this.onCancel,
     required this.onConfirm,
   });
 
   final CardItem item;
+  final bool busy;
   final VoidCallback onCancel;
   final VoidCallback onConfirm;
 
@@ -288,15 +339,112 @@ class _InsecureCardConfirm extends StatelessWidget {
             spacing: 8,
             runSpacing: 8,
             children: [
-              TextButton(onPressed: onCancel, child: Text(l10n.autofillCancel)),
+              TextButton(
+                onPressed: busy ? null : onCancel,
+                child: Text(l10n.autofillCancel),
+              ),
               FilledButton(
-                onPressed: onConfirm,
+                onPressed: busy ? null : onConfirm,
                 child: Text(l10n.autofillFillAnyway),
               ),
             ],
           ),
         ),
       ],
+    );
+  }
+}
+
+/// Adsız kart formunda doldurmadan önce dokunulan kutunun türünü sorar.
+/// Listenin yerinde, aynı pencerede gösterilir.
+class _CardFieldAsk extends StatelessWidget {
+  const new({
+    required this.item,
+    required this.busy,
+    required this.onBack,
+    required this.onChoose,
+  });
+
+  final CardItem item;
+  final bool busy;
+  final VoidCallback onBack;
+  final ValueChanged<CardFieldChoice> onChoose;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final hasHolder = item.content.cardholder.trim().isNotEmpty;
+    return SingleChildScrollView(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+            child: Row(
+              children: [
+                const Icon(Icons.credit_card_rounded),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Semantics(
+                    header: true,
+                    child: Text(
+                      l10n.autofillCardFieldTitle,
+                      style: theme.textTheme.titleLarge,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(l10n.autofillCardFieldBody),
+                const SizedBox(height: 12),
+                Text(
+                  l10n.autofillWarnCard(cardTitle(item.content)),
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                FilledButton(
+                  onPressed: busy
+                      ? null
+                      : () => onChoose(CardFieldChoice.number),
+                  child: Text(l10n.autofillCardFieldNumber),
+                ),
+                const SizedBox(height: 8),
+                OutlinedButton(
+                  onPressed: !busy && hasHolder
+                      ? () => onChoose(CardFieldChoice.holder)
+                      : null,
+                  child: Text(l10n.autofillCardFieldHolder),
+                ),
+                const SizedBox(height: 4),
+                Align(
+                  alignment: AlignmentDirectional.centerEnd,
+                  child: TextButton(
+                    onPressed: busy ? null : onBack,
+                    child: Text(l10n.addBack),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

@@ -36,6 +36,6 @@ object CredentialFrame {
         val kept = form.fields.mapValues { (kind, indices) ->
             if (kind !in credentialKinds) indices else indices.filter { sameFrame(it) }
         }.filterValues { it.isNotEmpty() }
-        return Result(ParsedForm(kept), frame, fields[anchor].frameScheme)
+        return Result(ParsedForm(kept, form.unlabeledWide), frame, fields[anchor].frameScheme)
     }
 }

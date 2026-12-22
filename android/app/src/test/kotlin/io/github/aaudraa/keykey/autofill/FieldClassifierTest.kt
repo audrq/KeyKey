@@ -649,4 +649,185 @@ class FieldClassifierTest {
         val field = html("type" to "password").copy(acceptsRichContent = true)
         assertEquals(FieldKind.PASSWORD, kind(field))
     }
+
+    // Adsız kart formu (Migros ölçümü, Android 13).
+
+    private fun migrosFormFields(): List<FieldInfo> = listOf(
+        FieldInfo(left = 42, top = 289, width = 996, height = 168, className = "android.widget.EditText"),
+        FieldInfo(left = 42, top = 478, width = 996, height = 168, className = "android.widget.EditText"),
+        FieldInfo(left = 42, top = 667, width = 996, height = 168, className = "android.widget.EditText"),
+        FieldInfo(
+            left = 734,
+            top = 856,
+            width = 304,
+            height = 168,
+            className = "android.widget.EditText",
+            inputType = textPassword,
+        ),
+        FieldInfo(left = 388, top = 856, width = 304, height = 168, className = null),
+        FieldInfo(left = 42, top = 856, width = 304, height = 168, className = null),
+    )
+
+    @Test
+    fun adsızMigrosFormundaCvvGüvenlikKoduParolaYok() {
+        val form = FormParser.parse(migrosFormFields())
+
+        assertTrue(form.hasCard)
+        assertFalse(form.hasCredentials)
+        assertEquals(listOf(3), form.of(FieldKind.CARD_SECURITY_CODE))
+        assertEquals(emptyList<Int>(), form.of(FieldKind.CARD_EXP_MONTH))
+        assertEquals(emptyList<Int>(), form.of(FieldKind.CARD_EXP_YEAR))
+        assertEquals(emptyList<Int>(), form.of(FieldKind.CARD_NUMBER))
+        assertEquals(listOf(0, 1, 2), form.unlabeledWide)
+        // SaveInfo kurulmaz: parola ve yeni parola alanı kalmamalı.
+        assertEquals(emptyList<Int>(), form.of(FieldKind.PASSWORD))
+        assertEquals(emptyList<Int>(), form.of(FieldKind.NEW_PASSWORD))
+        assertEquals(emptyList<Int>(), form.of(FieldKind.USERNAME))
+        assertEquals(listOf(3), form.cardIndices)
+    }
+
+    @Test
+    fun adsızFormdaTekGenişAlanKartNumarasıOlur() {
+        val fields = listOf(
+            FieldInfo(left = 42, top = 400, width = 996, height = 168, className = "android.widget.EditText"),
+            FieldInfo(left = 42, top = 600, width = 477, height = 168, className = "android.widget.EditText"),
+            FieldInfo(
+                left = 561,
+                top = 600,
+                width = 477,
+                height = 168,
+                className = "android.widget.EditText",
+                inputType = numberPassword,
+            ),
+        )
+        val form = FormParser.parse(fields)
+
+        assertTrue(form.hasCard)
+        assertFalse(form.hasCredentials)
+        assertEquals(listOf(0), form.of(FieldKind.CARD_NUMBER))
+        assertEquals(listOf(1), form.of(FieldKind.CARD_EXPIRY))
+        assertEquals(listOf(2), form.of(FieldKind.CARD_SECURITY_CODE))
+        assertEquals(emptyList<Int>(), form.unlabeledWide)
+    }
+
+    @Test
+    fun adsızFormdaYazılabilirAyVeYılTanınıyor() {
+        val fields = migrosFormFields().toMutableList()
+        fields[4] = fields[4].copy(className = "android.widget.EditText")
+        fields[5] = fields[5].copy(className = "android.widget.EditText")
+
+        val form = FormParser.parse(fields)
+
+        assertEquals(listOf(5), form.of(FieldKind.CARD_EXP_MONTH))
+        assertEquals(listOf(4), form.of(FieldKind.CARD_EXP_YEAR))
+        assertEquals(listOf(3), form.of(FieldKind.CARD_SECURITY_CODE))
+        assertEquals(listOf(0, 1, 2), form.unlabeledWide)
+        assertFalse(form.hasCredentials)
+    }
+
+    @Test
+    fun adsızGirişFormlarıEskiDavranışınıKoruyor() {
+        val vertical = FormParser.parse(
+            listOf(
+                FieldInfo(left = 42, top = 200, width = 996, height = 168, className = "android.widget.EditText", inputType = text),
+                FieldInfo(left = 42, top = 400, width = 996, height = 168, className = "android.widget.EditText", inputType = textPassword),
+            ),
+        )
+        assertFalse(vertical.hasCard)
+        assertTrue(vertical.hasCredentials)
+        assertEquals(listOf(0), vertical.of(FieldKind.USERNAME))
+        assertEquals(listOf(1), vertical.of(FieldKind.PASSWORD))
+        assertEquals(emptyList<Int>(), vertical.unlabeledWide)
+
+        val sideBySide = FormParser.parse(
+            listOf(
+                FieldInfo(left = 42, top = 400, width = 477, height = 168, className = "android.widget.EditText", inputType = text),
+                FieldInfo(left = 561, top = 400, width = 477, height = 168, className = "android.widget.EditText", inputType = textPassword),
+            ),
+        )
+        assertFalse(sideBySide.hasCard)
+        assertEquals(listOf(0), sideBySide.of(FieldKind.USERNAME))
+        assertEquals(listOf(1), sideBySide.of(FieldKind.PASSWORD))
+
+        val doublePassword = FormParser.parse(
+            listOf(
+                FieldInfo(left = 42, top = 200, width = 996, height = 168, className = "android.widget.EditText", inputType = text),
+                FieldInfo(left = 42, top = 400, width = 477, height = 168, className = "android.widget.EditText", inputType = textPassword),
+                FieldInfo(left = 561, top = 400, width = 477, height = 168, className = "android.widget.EditText", inputType = textPassword),
+            ),
+        )
+        assertFalse(doublePassword.hasCard)
+        assertEquals(listOf(0), doublePassword.of(FieldKind.USERNAME))
+        assertEquals(listOf(1, 2), doublePassword.of(FieldKind.PASSWORD))
+
+        val nameRowThenLogin = FormParser.parse(
+            listOf(
+                FieldInfo(left = 42, top = 200, width = 477, height = 168, className = "android.widget.EditText", inputType = text),
+                FieldInfo(left = 561, top = 200, width = 477, height = 168, className = "android.widget.EditText", inputType = text),
+                FieldInfo(left = 42, top = 400, width = 996, height = 168, className = "android.widget.EditText", inputType = text),
+                FieldInfo(left = 42, top = 600, width = 996, height = 168, className = "android.widget.EditText", inputType = textPassword),
+            ),
+        )
+        assertFalse(nameRowThenLogin.hasCard)
+        assertEquals(listOf(2), nameRowThenLogin.of(FieldKind.USERNAME))
+        assertEquals(listOf(3), nameRowThenLogin.of(FieldKind.PASSWORD))
+
+        // Geniş "ad" + [e-posta | parola] satırı kart sayılmaz; parola PASSWORD kalır.
+        val wideNameEmailPasswordRow = FormParser.parse(
+            listOf(
+                FieldInfo(left = 42, top = 400, width = 996, height = 168, className = "android.widget.EditText", inputType = text),
+                FieldInfo(left = 42, top = 600, width = 477, height = 168, className = "android.widget.EditText", inputType = textEmail),
+                FieldInfo(left = 561, top = 600, width = 477, height = 168, className = "android.widget.EditText", inputType = textPassword),
+            ),
+        )
+        assertFalse(wideNameEmailPasswordRow.hasCard)
+        assertTrue(wideNameEmailPasswordRow.hasCredentials)
+        assertEquals(listOf(1), wideNameEmailPasswordRow.of(FieldKind.USERNAME))
+        assertEquals(listOf(2), wideNameEmailPasswordRow.of(FieldKind.PASSWORD))
+        assertEquals(emptyList<Int>(), wideNameEmailPasswordRow.unlabeledWide)
+
+        // Geniş e-posta + [düz | parola] satırı kart sayılmaz; parola PASSWORD kalır.
+        val wideEmailPlainPasswordRow = FormParser.parse(
+            listOf(
+                FieldInfo(left = 42, top = 400, width = 996, height = 168, className = "android.widget.EditText", inputType = textEmail),
+                FieldInfo(left = 42, top = 600, width = 477, height = 168, className = "android.widget.EditText", inputType = text),
+                FieldInfo(left = 561, top = 600, width = 477, height = 168, className = "android.widget.EditText", inputType = textPassword),
+            ),
+        )
+        assertFalse(wideEmailPlainPasswordRow.hasCard)
+        assertTrue(wideEmailPlainPasswordRow.hasCredentials)
+        assertEquals(listOf(0), wideEmailPlainPasswordRow.of(FieldKind.USERNAME))
+        assertEquals(listOf(2), wideEmailPlainPasswordRow.of(FieldKind.PASSWORD))
+        assertEquals(emptyList<Int>(), wideEmailPlainPasswordRow.unlabeledWide)
+
+        // Alt alta 3 alanlı adsız giriş/kayıt formu (düz, düz, parola) kart sayılmaz.
+        val threeStackedLogin = FormParser.parse(
+            listOf(
+                FieldInfo(left = 42, top = 200, width = 996, height = 168, className = "android.widget.EditText", inputType = text),
+                FieldInfo(left = 42, top = 400, width = 996, height = 168, className = "android.widget.EditText", inputType = text),
+                FieldInfo(left = 42, top = 600, width = 996, height = 168, className = "android.widget.EditText", inputType = textPassword),
+            ),
+        )
+        assertFalse(threeStackedLogin.hasCard)
+        assertTrue(threeStackedLogin.hasCredentials)
+        assertEquals(listOf(1), threeStackedLogin.of(FieldKind.USERNAME))
+        assertEquals(listOf(2), threeStackedLogin.of(FieldKind.PASSWORD))
+        assertEquals(emptyList<Int>(), threeStackedLogin.unlabeledWide)
+    }
+
+    @Test
+    fun başkaGruptaGirişVarkenAdsızKartKutusuKullanıcıAdıOlmaz() {
+        val fields = migrosFormFields().map { it.copy(group = 1, inputType = if (it.inputType == 0) text else it.inputType) } +
+            listOf(
+                FieldInfo(inputType = textPassword, group = 2),
+            )
+        val form = FormParser.parse(fields)
+
+        assertEquals(emptyList<Int>(), form.of(FieldKind.USERNAME))
+        assertEquals(listOf(6), form.of(FieldKind.PASSWORD))
+        assertEquals(listOf(3), form.of(FieldKind.CARD_SECURITY_CODE))
+        assertEquals(listOf(0, 1, 2), form.unlabeledWide)
+        // Çerçeve süzmesi unlabeledWide'ı düşürmemeli.
+        assertEquals(listOf(0, 1, 2), CredentialFrame.restrict(form, fields).form.unlabeledWide)
+    }
 }

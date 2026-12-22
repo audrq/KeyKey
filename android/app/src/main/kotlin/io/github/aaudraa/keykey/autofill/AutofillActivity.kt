@@ -20,6 +20,7 @@ import io.github.aaudraa.keykey.AutofillApi
 import io.github.aaudraa.keykey.AutofillRequestInfo
 import io.github.aaudraa.keykey.BiometricApi
 import io.github.aaudraa.keykey.BiometricVault
+import io.github.aaudraa.keykey.CardFieldChoice
 import io.github.aaudraa.keykey.CardFillValues
 import io.github.aaudraa.keykey.ClipboardApi
 import io.github.aaudraa.keykey.R
@@ -42,6 +43,9 @@ class AutofillActivity : FlutterFragmentActivity(), AutofillApi {
 
     /** Ekran "KeyKey ile kart doldur" önerisinden açıldı. */
     private var forCard = false
+
+    /** Adsız kart formunda kullanıcının dokunduğu geniş kutunun sırası; hedefsizse `null`. */
+    private var targetCardField: Int? = null
 
     private val protection = WindowProtection(this)
 
@@ -104,9 +108,22 @@ class AutofillActivity : FlutterFragmentActivity(), AutofillApi {
         val fillable = if (card) form.form.hasCard else form.form.hasCredentials
         // KeyKey kendi formlarını doldurmaz.
         if (IgnoredPackages.isIgnored(form.packageName, packageName) || !fillable) return
+        // Niyette identifier varsa ayrıştırılmış formun adsız geniş
+        // kutularında doğrulanmalı; doğrulanamazsa istek hiç kurulmaz.
+        // identifier hiç yoksa hedefsiz davranış sürer.
+        val target = if (card) {
+            when (val resolved = CardFill.resolveTargetIdentifier(form.form, intent.identifier)) {
+                CardTarget.Untargeted -> null
+                is CardTarget.WideField -> resolved.index
+                CardTarget.Invalid -> return
+            }
+        } else {
+            null
+        }
         parsed = form
         forCard = card
-        request = AutofillRequests.of(this, form, forCard = card)
+        targetCardField = target
+        request = AutofillRequests.of(this, form, forCard = card, askCardField = target != null)
     }
 
     override fun currentRequest(): AutofillRequestInfo? = request
@@ -150,12 +167,26 @@ class AutofillActivity : FlutterFragmentActivity(), AutofillApi {
         finishWith(builder.build(), notice)
     }
 
-    override fun fillCard(values: CardFillValues, notice: String) {
+    override fun fillCard(values: CardFillValues, notice: String, field: CardFieldChoice?) {
         val form = parsed
         // Giriş isteğine kart değerleri doldurulmaz.
         if (form == null || !forCard) {
             cancel()
             return
+        }
+        val target = targetCardField
+        val targetKind = if (target != null) {
+            when (field) {
+                CardFieldChoice.NUMBER -> FieldKind.CARD_NUMBER
+                CardFieldChoice.HOLDER -> FieldKind.CARD_HOLDER
+                // Hedefli istekte kutu seçimi gelmezse hiçbir şey doldurulmaz.
+                null -> {
+                    cancel()
+                    return
+                }
+            }
+        } else {
+            null
         }
         val card = CardValues(
             number = values.number,
@@ -164,7 +195,13 @@ class AutofillActivity : FlutterFragmentActivity(), AutofillApi {
             expYear = values.expYear?.toInt(),
             securityCode = values.securityCode,
         )
-        val fill = CardFill.values(form.fields, form.form, card)
+        val fill = CardFill.values(
+            form.fields,
+            form.form,
+            card,
+            targetField = target,
+            targetKind = targetKind,
+        )
         if (fill.isEmpty()) {
             cancel()
             return

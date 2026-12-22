@@ -67,6 +67,18 @@ data class FieldInfo(
      * (`ViewNode.getReceiveContentMimeTypes`, Android 12+). Sohbet kutusudur.
      */
     val acceptsRichContent: Boolean = false,
+    /** Kutunun pencere koordinatlarındaki konumu ve boyutu (kaydırma düşülmüş). */
+    val left: Int = 0,
+    val top: Int = 0,
+    val width: Int = 0,
+    val height: Int = 0,
+    /** Android görünüm sınıfı (`ViewNode.className`); sanal açılır kutularda `null` olabilir. */
+    val className: String? = null,
+    /**
+     * Aynı sanal görünüm grubunun numarası: aynı pencere içinde kendisi alan
+     * olmayan en yakın ata (ör. aynı `AndroidComposeView`'in çocukları).
+     */
+    val group: Int = 0,
 ) {
     companion object {
         const val AUTOFILL_TYPE_TEXT = 1
@@ -91,6 +103,7 @@ object FieldClassifier {
     private const val TEXT_PASSWORD = 0x00000080
     private const val TEXT_VISIBLE_PASSWORD = 0x00000090
     private const val TEXT_WEB_PASSWORD = 0x000000e0
+    private const val TEXT_URI = 0x00000010
     private const val TEXT_EMAIL_ADDRESS = 0x00000020
     private const val TEXT_WEB_EMAIL_ADDRESS = 0x000000d0
     private const val NUMBER_PASSWORD = 0x00000010
@@ -322,7 +335,7 @@ object FieldClassifier {
         else -> null
     }
 
-    private fun isPasswordInputType(inputType: Int): Boolean {
+    internal fun isPasswordInputType(inputType: Int): Boolean {
         val variation = inputType and TYPE_MASK_VARIATION
         return when (inputType and TYPE_MASK_CLASS) {
             TYPE_CLASS_TEXT -> variation == TEXT_PASSWORD ||
@@ -333,11 +346,15 @@ object FieldClassifier {
         }
     }
 
-    private fun isEmailInputType(inputType: Int): Boolean {
+    internal fun isEmailInputType(inputType: Int): Boolean {
         val variation = inputType and TYPE_MASK_VARIATION
         return inputType and TYPE_MASK_CLASS == TYPE_CLASS_TEXT &&
             (variation == TEXT_EMAIL_ADDRESS || variation == TEXT_WEB_EMAIL_ADDRESS)
     }
+
+    internal fun isUriInputType(inputType: Int): Boolean =
+        inputType and TYPE_MASK_CLASS == TYPE_CLASS_TEXT &&
+            inputType and TYPE_MASK_VARIATION == TEXT_URI
 
     /**
      * Küçük harfe çevirir; `İ` ve `I` Türkçe kurala göre değil, `i` olur.
@@ -351,8 +368,17 @@ object FieldClassifier {
     }
 }
 
-/** Bir formun çözümü: her alan türü için alanların sırası. */
-data class ParsedForm(val fields: Map<FieldKind, List<Int>>) {
+/**
+ * Bir formun çözümü: her alan türü için alanların sırası.
+ *
+ * [unlabeledWide] adsız kart formunda birden çok geniş kutu varsa onların
+ * yukarıdan aşağıya sırasını taşır; hangisinin numara hangisinin kart sahibi
+ * olduğu bilinmediği için tür atanmaz ve doldurmadan önce kullanıcıya sorulur.
+ */
+data class ParsedForm(
+    val fields: Map<FieldKind, List<Int>>,
+    val unlabeledWide: List<Int> = emptyList(),
+) {
     val hasCredentials: Boolean
         get() = listOf(FieldKind.USERNAME, FieldKind.PASSWORD, FieldKind.NEW_PASSWORD)
             .any { fields[it].orEmpty().isNotEmpty() }
@@ -402,15 +428,27 @@ object FormParser {
                     cards.none { it?.kind == FieldKind.CARD_PIN } &&
                     cards.indices.none { cards[it] == null && logins[it] in PASSWORD_KINDS }
                 )
+        val unlabeled = UnlabeledCardLayout.detect(fields)
         val kinds = fields.indices.map { index ->
-            val card = cards[index]
-            when {
-                superseded[index] -> null
-                paymentForm && card != null -> card.kind
-                // Ödeme formu olmasa da "güvenlik kodu" diyen gizli kutu
-                // parola değildir: ne parola doldurulur ne kod kaydedilir.
-                card?.kind == FieldKind.CARD_SECURITY_CODE && logins[index] in PASSWORD_KINDS -> null
-                else -> logins[index]
+            if (unlabeled != null && fields[index].group == unlabeled.group) {
+                when {
+                    index == unlabeled.securityCode -> FieldKind.CARD_SECURITY_CODE
+                    index == unlabeled.month -> FieldKind.CARD_EXP_MONTH
+                    index == unlabeled.year -> FieldKind.CARD_EXP_YEAR
+                    index == unlabeled.expiry -> FieldKind.CARD_EXPIRY
+                    unlabeled.wide.size == 1 && index == unlabeled.wide[0] -> FieldKind.CARD_NUMBER
+                    else -> null
+                }
+            } else {
+                val card = cards[index]
+                when {
+                    superseded[index] -> null
+                    paymentForm && card != null -> card.kind
+                    // Ödeme formu olmasa da "güvenlik kodu" diyen gizli kutu
+                    // parola değildir: ne parola doldurulur ne kod kaydedilir.
+                    card?.kind == FieldKind.CARD_SECURITY_CODE && logins[index] in PASSWORD_KINDS -> null
+                    else -> logins[index]
+                }
             }
         }.toMutableList()
         // Zayıf kanıtla (yalnızca görünen yazıdaki sözcükle) bulunan giriş
@@ -437,7 +475,10 @@ object FormParser {
             val hasUsername = kinds.indices.any { kinds[it] == FieldKind.USERNAME && sameFrame(it) }
             if (!hasUsername) {
                 val candidate = (firstPassword - 1 downTo 0).firstOrNull {
-                    kinds[it] == null && sameFrame(it) && FieldClassifier.isPlainText(fields[it])
+                    kinds[it] == null &&
+                        sameFrame(it) &&
+                        (unlabeled == null || fields[it].group != unlabeled.group) &&
+                        FieldClassifier.isPlainText(fields[it])
                 }
                 if (candidate != null) kinds[candidate] = FieldKind.USERNAME
             }
@@ -446,7 +487,8 @@ object FormParser {
         kinds.forEachIndexed { index, kind ->
             if (kind != null) grouped.getOrPut(kind) { mutableListOf() }.add(index)
         }
-        return ParsedForm(grouped)
+        val unlabeledWide = if (unlabeled != null && unlabeled.wide.size > 1) unlabeled.wide else emptyList()
+        return ParsedForm(grouped, unlabeledWide)
     }
 
     private val PASSWORD_KINDS = setOf(FieldKind.PASSWORD, FieldKind.NEW_PASSWORD)

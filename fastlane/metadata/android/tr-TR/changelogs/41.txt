@@ -1,0 +1,2 @@
+• Güvenlik kodu artık parola sanılmıyor: Bazı uygulamalardaki ödeme formlarında CVV kutusunda parola önerisi ve parola kaydetme çıkmıyor.
+• Adsız kart formlarında kart doldurma: Kutularının adını bildirmeyen kart formlarında KeyKey kart öneriyor ve yanlış yere yazmamak için dokunduğun kutunun numara mı isim mi olduğunu soruyor.

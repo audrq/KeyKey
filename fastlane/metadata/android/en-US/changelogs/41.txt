@@ -1,0 +1,2 @@
+• Security code is no longer mistaken for a password: CVV boxes in unlabeled payment forms no longer trigger password fill or save prompts.
+• Card autofill for unlabeled forms: KeyKey detects card forms whose boxes have no labels, suggests card fill, and asks whether the tapped box is the card number or the name on card so it fills the right one.

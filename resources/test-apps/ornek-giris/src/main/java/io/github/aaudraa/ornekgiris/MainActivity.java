@@ -8,6 +8,7 @@ import android.view.autofill.AutofillManager;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.TextView;
 
 /** Düz bir giriş formu: kullanıcı adı, parola ve giriş düğmesi. */
@@ -48,12 +49,15 @@ public class MainActivity extends Activity {
         layout.addView(link("Kart formu", CardActivity.class));
         layout.addView(link("Kart formu (ipucusuz)", CardWordsActivity.class));
         layout.addView(link("Kart formu (web)", CardWebActivity.class));
+        layout.addView(link("KART FORMU (ADSIZ)", CardUnlabeledActivity.class));
         // Passkey denemesi (#186).
         layout.addView(link("Passkey", PasskeyActivity.class));
         // Giriş formu olmayan kutular (Faz 6).
         layout.addView(link("Mesaj kutuları", MessageActivity.class));
         layout.addView(link("Düz EditText girişi", PlainLoginActivity.class));
-        setContentView(layout);
+        ScrollView scroll = new ScrollView(this);
+        scroll.addView(layout);
+        setContentView(scroll);
     }
 
     private Button link(String label, Class<?> target) {

@@ -154,6 +154,7 @@ class AutofillRequestInfo {
     required this.hasUsernameField,
     required this.hasPasswordField,
     required this.forCard,
+    required this.askCardField,
     this.save,
   });
 
@@ -184,9 +185,16 @@ class AutofillRequestInfo {
   /// gösterilir, değerler [AutofillApi.fillCard] ile verilir.
   bool forCard;
 
+  /// Adsız kart formunda birden çok geniş kutu var; kart seçildikten sonra
+  /// dokunulan kutunun numara mı kart sahibi mi olduğu sorulur.
+  bool askCardField;
+
   /// Ekran kaydetmek için açıldıysa formdaki değerler; doldurmada `null`.
   AutofillSaveValues? save;
 }
+
+/// Adsız kart formunda kullanıcının dokunduğu kutu için seçimi.
+enum CardFieldChoice { number, holder }
 
 /// Forma doldurulacak kart değerleri. PIN burada yok: hiçbir alana
 /// doldurulmaz. [expYear] dört hanelidir.
@@ -226,8 +234,8 @@ abstract class AutofillApi {
   /// Kart değerlerini her alanın türüne göre biçimleyip forma verir,
   /// [notice] bildirimini gösterir ve ekranı kapatır. Ekran kart isteğiyle
   /// açılmadıysa ya da doldurulacak alan kalmadıysa hiçbir şey doldurmadan
-  /// kapanır.
-  void fillCard(CardFillValues values, String notice);
+  /// kapanır. Hedefli adsız kart isteğinde [field] seçimi zorunludur.
+  void fillCard(CardFillValues values, String notice, CardFieldChoice? field);
 
   /// Hiçbir şey doldurmadan ekranı kapatır. Kaydetme bitince de kullanılır.
   void cancel();

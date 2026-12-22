@@ -30,6 +30,18 @@ sealed interface FillValue {
     data class Date(val millis: Long) : FillValue
 }
 
+/** Kart doldurma niyetindeki `identifier` hedefinin çözüm sonucu. */
+sealed interface CardTarget {
+    /** Niyette hedef yok; bugünkü hedefsiz kart doldurma sürer. */
+    data object Untargeted : CardTarget
+
+    /** Niyetteki hedef formun adsız geniş kutularında doğrulandı. */
+    data class WideField(val index: Int) : CardTarget
+
+    /** Niyette hedef var ama sayı değil ya da listede yok; istek reddedilir. */
+    data object Invalid : CardTarget
+}
+
 /**
  * Kart değerlerini alanın türüne, uzunluk sınırına ve ipucu metnine göre
  * biçimler. Kurallar `resources/docs/kart-doldurma.md` belgesinin "Değerlerin
@@ -60,17 +72,60 @@ object CardFill {
     private val TWO_DIGIT_YEAR = Regex("(?<![a-z])(yy|aa)(?![a-z])", RegexOption.IGNORE_CASE)
     private val FIRST_TOKEN = Regex("[\\p{L}\\p{N}]+")
 
-    /** Alanın [fields] içindeki sırasından değerine. Değeri olmayan alan girmez. */
-    fun values(fields: List<FieldInfo>, form: ParsedForm, card: CardValues): Map<Int, FillValue> {
+    /**
+     * Niyetteki hedef sırayı doğrular. Sıra ayrıştırılmış formun
+     * [ParsedForm.unlabeledWide] listesinde yoksa hedef yok sayılır (`null`).
+     */
+    fun resolveTarget(form: ParsedForm, rawIndex: Int?): Int? =
+        rawIndex?.takeIf { it in form.unlabeledWide }
+
+    /**
+     * Niyetteki `identifier` değerini doğrular.
+     *
+     * `identifier` hiç yoksa [CardTarget.Untargeted] döner ve hedefsiz davranış
+     * sürer. Varsa [resolveTarget] ile doğrulanır; sayı değilse ya da
+     * [ParsedForm.unlabeledWide] içinde değilse [CardTarget.Invalid] döner.
+     */
+    fun resolveTargetIdentifier(form: ParsedForm, identifier: String?): CardTarget {
+        if (identifier == null) return CardTarget.Untargeted
+        val resolved = resolveTarget(form, identifier.toIntOrNull())
+        return if (resolved != null) CardTarget.WideField(resolved) else CardTarget.Invalid
+    }
+
+    /**
+     * Alanın [fields] içindeki sırasından değerine. Değeri olmayan alan girmez.
+     *
+     * Hedefli adsız kart isteğinde [targetField] kullanıcının dokunduğu geniş
+     * kutunun sırası, [targetKind] ise kullanıcının seçimi (`CARD_NUMBER` ya
+     * da `CARD_HOLDER`) olur. Hedefli istekte seçim `null` (ya da bu ikisi
+     * dışında) ise hiçbir şey doldurulmaz; öteki geniş alanlara dokunulmaz.
+     */
+    fun values(
+        fields: List<FieldInfo>,
+        form: ParsedForm,
+        card: CardValues,
+        targetField: Int? = null,
+        targetKind: FieldKind? = null,
+    ): Map<Int, FillValue> {
         val result = mutableMapOf<Int, FillValue>()
         fun put(index: Int, value: FillValue?) {
             if (value != null && (value !is FillValue.Text || value.text.isNotEmpty())) result[index] = value
         }
 
-        numbers(fields, form.of(FieldKind.CARD_NUMBER), card.number.filter(Char::isDigit))
+        val digits = card.number.filter(Char::isDigit)
+        val holder = card.cardholder.trim()
+        if (targetField != null) {
+            if (targetField !in form.unlabeledWide) return emptyMap()
+            when (targetKind) {
+                FieldKind.CARD_NUMBER -> put(targetField, FillValue.Text(digits))
+                FieldKind.CARD_HOLDER -> put(targetField, FillValue.Text(holder))
+                else -> return emptyMap()
+            }
+        }
+
+        numbers(fields, form.of(FieldKind.CARD_NUMBER), digits)
             .forEach { (index, text) -> put(index, FillValue.Text(text)) }
 
-        val holder = card.cardholder.trim()
         val split = holder.lastIndexOf(' ')
         val given = if (split > 0) holder.substring(0, split).trim() else holder
         val family = if (split > 0) holder.substring(split + 1) else ""

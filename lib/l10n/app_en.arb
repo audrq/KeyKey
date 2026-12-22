@@ -2213,6 +2213,22 @@
   "@autofillCardFilledUnnamed": {
     "description": "Short system notice after a card without a name or number was filled."
   },
+  "autofillCardFieldTitle": "Which box did you tap?",
+  "@autofillCardFieldTitle": {
+    "description": "Heading of the prompt shown when an app does not label its card form fields."
+  },
+  "autofillCardFieldBody": "This app doesn't tell KeyKey what its boxes are for. KeyKey asks so it doesn't fill the wrong one.",
+  "@autofillCardFieldBody": {
+    "description": "Explains why KeyKey asks which card box the user tapped."
+  },
+  "autofillCardFieldNumber": "Card number",
+  "@autofillCardFieldNumber": {
+    "description": "Button to fill the tapped box with the card number."
+  },
+  "autofillCardFieldHolder": "Name on card",
+  "@autofillCardFieldHolder": {
+    "description": "Button to fill the tapped box with the cardholder name."
+  },
   "autofillWarnWebViewUnknown": "This app shows a web page inside it. KeyKey cannot verify who the page belongs to, and the app can read the password that is filled.",
   "@autofillWarnWebViewUnknown": {
     "description": "WebView warning when the page did not report its address."

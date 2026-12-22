@@ -91,6 +91,12 @@ enum class BiometricStatus {
   kFailed = 4
 };
 
+// Adsız kart formunda kullanıcının dokunduğu kutu için seçimi.
+enum class CardFieldChoice {
+  kNumber = 0,
+  kHolder = 1
+};
+
 // Belge kaydetmenin veya açmanın sonucu.
 enum class DocumentStatus {
   // İşlem tamamlandı.
@@ -432,7 +438,8 @@ class AutofillRequestInfo {
     bool in_web_view,
     bool has_username_field,
     bool has_password_field,
-    bool for_card);
+    bool for_card,
+    bool ask_card_field);
 
   // Constructs an object setting all fields.
   explicit AutofillRequestInfo(
@@ -446,6 +453,7 @@ class AutofillRequestInfo {
     bool has_username_field,
     bool has_password_field,
     bool for_card,
+    bool ask_card_field,
     const AutofillSaveValues* save);
 
   ~AutofillRequestInfo() = default;
@@ -497,6 +505,11 @@ class AutofillRequestInfo {
   bool for_card() const;
   void set_for_card(bool value_arg);
 
+  // Adsız kart formunda birden çok geniş kutu var; kart seçildikten sonra
+  // dokunulan kutunun numara mı kart sahibi mi olduğu sorulur.
+  bool ask_card_field() const;
+  void set_ask_card_field(bool value_arg);
+
   // Ekran kaydetmek için açıldıysa formdaki değerler; doldurmada `null`.
   const AutofillSaveValues* save() const;
   void set_save(const AutofillSaveValues* value_arg);
@@ -540,6 +553,7 @@ class AutofillRequestInfo {
   bool has_username_field_;
   bool has_password_field_;
   bool for_card_;
+  bool ask_card_field_;
   std::unique_ptr<AutofillSaveValues> save_;
 };
 
@@ -1413,10 +1427,11 @@ class AutofillApi {
   // Kart değerlerini her alanın türüne göre biçimleyip forma verir,
   // [notice] bildirimini gösterir ve ekranı kapatır. Ekran kart isteğiyle
   // açılmadıysa ya da doldurulacak alan kalmadıysa hiçbir şey doldurmadan
-  // kapanır.
+  // kapanır. Hedefli adsız kart isteğinde [field] seçimi zorunludur.
   virtual std::optional<FlutterError> FillCard(
     const CardFillValues& values,
-    const std::string& notice) = 0;
+    const std::string& notice,
+    const CardFieldChoice* field) = 0;
   // Hiçbir şey doldurmadan ekranı kapatır. Kaydetme bitince de kullanılır.
   virtual std::optional<FlutterError> Cancel() = 0;
   // İsteğin uygulamasını "önerilmeyen uygulamalar" listesine ekler, [notice]

@@ -13,6 +13,7 @@ internal object AutofillRequests {
         form: ParsedStructure,
         save: AutofillSaveValues? = null,
         forCard: Boolean = false,
+        askCardField: Boolean = false,
     ): AutofillRequestInfo {
         val pm = context.packageManager
         // Web alan adına yalnızca güvenilen tarayıcıdan gelirse inanılır;
@@ -29,6 +30,7 @@ internal object AutofillRequests {
             hasUsernameField = form.idsOf(FieldKind.USERNAME).isNotEmpty(),
             hasPasswordField = form.idsOf(FieldKind.PASSWORD).isNotEmpty(),
             forCard = forCard,
+            askCardField = askCardField,
             save = save,
         )
     }

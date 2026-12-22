@@ -56,7 +56,16 @@ object StructureParser {
         var webScheme: String? = null
         var hasWebContent = false
 
-        fun visit(node: AssistStructure.ViewNode, parentVisible: Boolean, parentFrame: Pair<String, String?>?) {
+        var nextGroup = 0
+
+        fun visit(
+            node: AssistStructure.ViewNode,
+            parentVisible: Boolean,
+            parentFrame: Pair<String, String?>?,
+            parentX: Int,
+            parentY: Int,
+            parentGroup: Int,
+        ) {
             val visible = parentVisible && node.visibility == View.VISIBLE
             if (node.className == "android.webkit.WebView" || node.htmlInfo != null) hasWebContent = true
             if (webDomain == null && !node.webDomain.isNullOrEmpty()) {
@@ -65,8 +74,11 @@ object StructureParser {
             }
             // Gömülü çerçeve kendi alan adını bildirir; alt düğümler onu devralır.
             val frame = node.webDomain?.takeIf { it.isNotEmpty() }?.let { it to node.webScheme } ?: parentFrame
+            val x = parentX + node.left
+            val y = parentY + node.top
             val id = node.autofillId
-            if (id != null && node.autofillType != View.AUTOFILL_TYPE_NONE) {
+            val isField = id != null && node.autofillType != View.AUTOFILL_TYPE_NONE
+            if (isField) {
                 val html = node.htmlInfo
                 val attributes = html?.attributes
                     ?.associate { (it.first ?: "") to (it.second ?: "") }
@@ -93,13 +105,25 @@ object StructureParser {
                     isFocused = node.isFocused,
                     acceptsRichContent = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
                         !node.receiveContentMimeTypes.isNullOrEmpty(),
+                    left = x,
+                    top = y,
+                    width = node.width,
+                    height = node.height,
+                    className = node.className,
+                    group = parentGroup,
                 )
             }
-            for (i in 0 until node.childCount) visit(node.getChildAt(i), visible, frame)
+            // Aynı pencere içindeki en yakın, kendisi alan olmayan ata grup sayılır.
+            val childGroup = if (isField) parentGroup else ++nextGroup
+            val childX = x - node.scrollX
+            val childY = y - node.scrollY
+            for (i in 0 until node.childCount) {
+                visit(node.getChildAt(i), visible, frame, childX, childY, childGroup)
+            }
         }
 
         for (i in 0 until structure.windowNodeCount) {
-            visit(structure.getWindowNodeAt(i).rootViewNode, true, null)
+            visit(structure.getWindowNodeAt(i).rootViewNode, true, null, 0, 0, ++nextGroup)
         }
         // Giriş alanları tek çerçeveyle sınırlanır; eşleştirme o çerçevenin
         // alan adıyla yapılır (N9). Çerçeve bilinmiyorsa sayfanınki kullanılır.

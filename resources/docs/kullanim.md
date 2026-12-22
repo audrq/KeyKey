@@ -160,6 +160,8 @@ KeyKey, uygulamalardaki ve Chrome'daki giriş formlarını ve ödeme formlarınd
 **Kart doldurma:**
 
 - Ödeme formunda kart numarası, son kullanma ya da güvenlik kodu kutusuna dokununca **KeyKey ile kart doldur** önerisi çıkar. KeyKey'i açarsın, kartlarının listesinden birini seçersin; numara, kart sahibi, son kullanma ve güvenlik kodu birlikte dolar. PIN hiçbir yere doldurulmaz.
+- Bazı uygulamalar kutularının adını sisteme bildirmez; böyle bir kart formunda KeyKey yanlış kutuya yazmamak için kartı seçtikten sonra dokunduğun kutunun **Kart numarası** mı **Kart üzerindeki isim** mi olduğunu sorar.
+- Bazı uygulamalarda ay ve yıl gibi açılır kutular dışarıdan doldurmaya kapalıdır; KeyKey doldurabildiği kutuları doldurur, o kutuları kendin seçersin.
 - Kart hiçbir siteye ya da uygulamaya bağlı değildir, bu yüzden her seferinde listeden seçersin. Listenin başlığında kartın gideceği site ya da uygulama yazar; seçmeden önce ona bak.
 - Sayfa şifresiz (`http`) bağlantıyla açılmışsa KeyKey doldurmadan önce uyarır.
 - Kasanda kart yoksa da öneri çıkar (KeyKey kasayı açmadan kartın olup olmadığını bilemez); liste kart olmadığını söyler.

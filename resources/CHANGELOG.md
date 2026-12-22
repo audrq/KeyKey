@@ -2,6 +2,13 @@
 
 KeyKey'deki kullanıcıya görünen değişiklikler. Sürüm numaraları [anlamsal sürümlemeye](https://semver.org/lang/tr/) uyar. Yayımlanmamış değişiklikler "Yayımlanmamış" başlığı altında birikir; yayında başlık sürümün adını alır ([yayın](docs/yayin.md)).
 
+## 1.25.1
+
+### Düzeltilenler
+
+- **Bazı uygulamalarda güvenlik kodunun parola sanılması (Android):** Kutularına ad ya da ipucu vermeyen ödeme formlarında gizli CVV kutusu artık parola sayılmıyor; parola önerisi ve parola kaydetme önerisi çıkmıyor.
+- **Kutularını adlandırmayan kart formlarında kart önerisi (Android):** KeyKey bu tür formları kutuların dizilişinden tanıyıp **KeyKey ile kart doldur** öneriyor; birden çok adsız kutu varsa yanlış yere yazmamak için doldurmadan önce dokunduğun kutunun kart numarası mı kart üzerindeki isim mi olduğunu soruyor.
+
 ## 1.25.0
 
 ### Yeni

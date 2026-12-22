@@ -234,6 +234,20 @@ enum class BiometricStatus(val raw: Int) {
   }
 }
 
+/** Adsız kart formunda kullanıcının dokunduğu kutu için seçimi. */
+enum class CardFieldChoice(val raw: Int) {
+  NUMBER(0),
+  HOLDER(1);
+
+  companion object {
+    private val pigeonValues = values()
+
+    fun ofRaw(raw: Int): CardFieldChoice? {
+      return pigeonValues.getOrNull(raw)
+    }
+  }
+}
+
 /** Belge kaydetmenin veya açmanın sonucu. */
 enum class DocumentStatus(val raw: Int) {
   /** İşlem tamamlandı. */
@@ -609,6 +623,11 @@ data class AutofillRequestInfo (
    * gösterilir, değerler [AutofillApi.fillCard] ile verilir.
    */
   val forCard: Boolean,
+  /**
+   * Adsız kart formunda birden çok geniş kutu var; kart seçildikten sonra
+   * dokunulan kutunun numara mı kart sahibi mi olduğu sorulur.
+   */
+  val askCardField: Boolean,
   /** Ekran kaydetmek için açıldıysa formdaki değerler; doldurmada `null`. */
   val save: AutofillSaveValues? = null
 )
@@ -625,8 +644,9 @@ data class AutofillRequestInfo (
       val hasUsernameField = pigeonVar_list[7] as Boolean
       val hasPasswordField = pigeonVar_list[8] as Boolean
       val forCard = pigeonVar_list[9] as Boolean
-      val save = pigeonVar_list[10] as AutofillSaveValues?
-      return AutofillRequestInfo(packageName, appLabel, certsSha256, webDomain, webScheme, untrustedWebDomain, inWebView, hasUsernameField, hasPasswordField, forCard, save)
+      val askCardField = pigeonVar_list[10] as Boolean
+      val save = pigeonVar_list[11] as AutofillSaveValues?
+      return AutofillRequestInfo(packageName, appLabel, certsSha256, webDomain, webScheme, untrustedWebDomain, inWebView, hasUsernameField, hasPasswordField, forCard, askCardField, save)
     }
   }
   fun toList(): List<Any?> {
@@ -641,6 +661,7 @@ data class AutofillRequestInfo (
       hasUsernameField,
       hasPasswordField,
       forCard,
+      askCardField,
       save,
     )
   }
@@ -652,7 +673,7 @@ data class AutofillRequestInfo (
       return true
     }
     val other = other as AutofillRequestInfo
-    return PlatformApiPigeonUtils.deepEquals(this.packageName, other.packageName) && PlatformApiPigeonUtils.deepEquals(this.appLabel, other.appLabel) && PlatformApiPigeonUtils.deepEquals(this.certsSha256, other.certsSha256) && PlatformApiPigeonUtils.deepEquals(this.webDomain, other.webDomain) && PlatformApiPigeonUtils.deepEquals(this.webScheme, other.webScheme) && PlatformApiPigeonUtils.deepEquals(this.untrustedWebDomain, other.untrustedWebDomain) && PlatformApiPigeonUtils.deepEquals(this.inWebView, other.inWebView) && PlatformApiPigeonUtils.deepEquals(this.hasUsernameField, other.hasUsernameField) && PlatformApiPigeonUtils.deepEquals(this.hasPasswordField, other.hasPasswordField) && PlatformApiPigeonUtils.deepEquals(this.forCard, other.forCard) && PlatformApiPigeonUtils.deepEquals(this.save, other.save)
+    return PlatformApiPigeonUtils.deepEquals(this.packageName, other.packageName) && PlatformApiPigeonUtils.deepEquals(this.appLabel, other.appLabel) && PlatformApiPigeonUtils.deepEquals(this.certsSha256, other.certsSha256) && PlatformApiPigeonUtils.deepEquals(this.webDomain, other.webDomain) && PlatformApiPigeonUtils.deepEquals(this.webScheme, other.webScheme) && PlatformApiPigeonUtils.deepEquals(this.untrustedWebDomain, other.untrustedWebDomain) && PlatformApiPigeonUtils.deepEquals(this.inWebView, other.inWebView) && PlatformApiPigeonUtils.deepEquals(this.hasUsernameField, other.hasUsernameField) && PlatformApiPigeonUtils.deepEquals(this.hasPasswordField, other.hasPasswordField) && PlatformApiPigeonUtils.deepEquals(this.forCard, other.forCard) && PlatformApiPigeonUtils.deepEquals(this.askCardField, other.askCardField) && PlatformApiPigeonUtils.deepEquals(this.save, other.save)
   }
 
   override fun hashCode(): Int {
@@ -667,11 +688,12 @@ data class AutofillRequestInfo (
     result = 31 * result + PlatformApiPigeonUtils.deepHash(this.hasUsernameField)
     result = 31 * result + PlatformApiPigeonUtils.deepHash(this.hasPasswordField)
     result = 31 * result + PlatformApiPigeonUtils.deepHash(this.forCard)
+    result = 31 * result + PlatformApiPigeonUtils.deepHash(this.askCardField)
     result = 31 * result + PlatformApiPigeonUtils.deepHash(this.save)
     return result
   }
   override fun toString(): String {
-    return "AutofillRequestInfo(packageName=$packageName, appLabel=$appLabel, certsSha256=$certsSha256, webDomain=$webDomain, webScheme=$webScheme, untrustedWebDomain=$untrustedWebDomain, inWebView=$inWebView, hasUsernameField=$hasUsernameField, hasPasswordField=$hasPasswordField, forCard=$forCard, save=$save)"
+    return "AutofillRequestInfo(packageName=$packageName, appLabel=$appLabel, certsSha256=$certsSha256, webDomain=$webDomain, webScheme=$webScheme, untrustedWebDomain=$untrustedWebDomain, inWebView=$inWebView, hasUsernameField=$hasUsernameField, hasPasswordField=$hasPasswordField, forCard=$forCard, askCardField=$askCardField, save=$save)"
   }
 }
 
@@ -1280,115 +1302,120 @@ private open class PlatformApiPigeonCodec : StandardMessageCodec() {
       }
       131.toByte() -> {
         (readValue(buffer) as Long?)?.let {
-          DocumentStatus.ofRaw(it.toInt())
+          CardFieldChoice.ofRaw(it.toInt())
         }
       }
       132.toByte() -> {
         (readValue(buffer) as Long?)?.let {
-          FolderPickStatus.ofRaw(it.toInt())
+          DocumentStatus.ofRaw(it.toInt())
         }
       }
       133.toByte() -> {
         (readValue(buffer) as Long?)?.let {
-          DriveAuthStatus.ofRaw(it.toInt())
+          FolderPickStatus.ofRaw(it.toInt())
         }
       }
       134.toByte() -> {
         (readValue(buffer) as Long?)?.let {
-          QuickFillField.ofRaw(it.toInt())
+          DriveAuthStatus.ofRaw(it.toInt())
         }
       }
       135.toByte() -> {
         (readValue(buffer) as Long?)?.let {
-          TypeResult.ofRaw(it.toInt())
+          QuickFillField.ofRaw(it.toInt())
         }
       }
       136.toByte() -> {
         (readValue(buffer) as Long?)?.let {
-          QuickFillStep.ofRaw(it.toInt())
+          TypeResult.ofRaw(it.toInt())
         }
       }
       137.toByte() -> {
-        (readValue(buffer) as? List<Any?>)?.let {
-          BiometricPromptTexts.fromList(it)
+        (readValue(buffer) as Long?)?.let {
+          QuickFillStep.ofRaw(it.toInt())
         }
       }
       138.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          BiometricWrapResult.fromList(it)
+          BiometricPromptTexts.fromList(it)
         }
       }
       139.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          BiometricUnwrapResult.fromList(it)
+          BiometricWrapResult.fromList(it)
         }
       }
       140.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          AppDomain.fromList(it)
+          BiometricUnwrapResult.fromList(it)
         }
       }
       141.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          AutofillSaveValues.fromList(it)
+          AppDomain.fromList(it)
         }
       }
       142.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          AutofillRequestInfo.fromList(it)
+          AutofillSaveValues.fromList(it)
         }
       }
       143.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          CardFillValues.fromList(it)
+          AutofillRequestInfo.fromList(it)
         }
       }
       144.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          AutofillSetupStatus.fromList(it)
+          CardFillValues.fromList(it)
         }
       }
       145.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          BlockedApp.fromList(it)
+          AutofillSetupStatus.fromList(it)
         }
       }
       146.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          DocumentResult.fromList(it)
+          BlockedApp.fromList(it)
         }
       }
       147.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          FolderPickResult.fromList(it)
+          DocumentResult.fromList(it)
         }
       }
       148.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          PasskeyKeyPair.fromList(it)
+          FolderPickResult.fromList(it)
         }
       }
       149.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          PasskeyRequestInfo.fromList(it)
+          PasskeyKeyPair.fromList(it)
         }
       }
       150.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          PasskeyAssertion.fromList(it)
+          PasskeyRequestInfo.fromList(it)
         }
       }
       151.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          DriveAuthResult.fromList(it)
+          PasskeyAssertion.fromList(it)
         }
       }
       152.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          QuickFillTargetInfo.fromList(it)
+          DriveAuthResult.fromList(it)
         }
       }
       153.toByte() -> {
+        (readValue(buffer) as? List<Any?>)?.let {
+          QuickFillTargetInfo.fromList(it)
+        }
+      }
+      154.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
           TypeRequest.fromList(it)
         }
@@ -1406,96 +1433,100 @@ private open class PlatformApiPigeonCodec : StandardMessageCodec() {
         stream.write(130)
         writeValue(stream, value.raw.toLong())
       }
-      is DocumentStatus -> {
+      is CardFieldChoice -> {
         stream.write(131)
         writeValue(stream, value.raw.toLong())
       }
-      is FolderPickStatus -> {
+      is DocumentStatus -> {
         stream.write(132)
         writeValue(stream, value.raw.toLong())
       }
-      is DriveAuthStatus -> {
+      is FolderPickStatus -> {
         stream.write(133)
         writeValue(stream, value.raw.toLong())
       }
-      is QuickFillField -> {
+      is DriveAuthStatus -> {
         stream.write(134)
         writeValue(stream, value.raw.toLong())
       }
-      is TypeResult -> {
+      is QuickFillField -> {
         stream.write(135)
         writeValue(stream, value.raw.toLong())
       }
-      is QuickFillStep -> {
+      is TypeResult -> {
         stream.write(136)
         writeValue(stream, value.raw.toLong())
       }
-      is BiometricPromptTexts -> {
+      is QuickFillStep -> {
         stream.write(137)
-        writeValue(stream, value.toList())
+        writeValue(stream, value.raw.toLong())
       }
-      is BiometricWrapResult -> {
+      is BiometricPromptTexts -> {
         stream.write(138)
         writeValue(stream, value.toList())
       }
-      is BiometricUnwrapResult -> {
+      is BiometricWrapResult -> {
         stream.write(139)
         writeValue(stream, value.toList())
       }
-      is AppDomain -> {
+      is BiometricUnwrapResult -> {
         stream.write(140)
         writeValue(stream, value.toList())
       }
-      is AutofillSaveValues -> {
+      is AppDomain -> {
         stream.write(141)
         writeValue(stream, value.toList())
       }
-      is AutofillRequestInfo -> {
+      is AutofillSaveValues -> {
         stream.write(142)
         writeValue(stream, value.toList())
       }
-      is CardFillValues -> {
+      is AutofillRequestInfo -> {
         stream.write(143)
         writeValue(stream, value.toList())
       }
-      is AutofillSetupStatus -> {
+      is CardFillValues -> {
         stream.write(144)
         writeValue(stream, value.toList())
       }
-      is BlockedApp -> {
+      is AutofillSetupStatus -> {
         stream.write(145)
         writeValue(stream, value.toList())
       }
-      is DocumentResult -> {
+      is BlockedApp -> {
         stream.write(146)
         writeValue(stream, value.toList())
       }
-      is FolderPickResult -> {
+      is DocumentResult -> {
         stream.write(147)
         writeValue(stream, value.toList())
       }
-      is PasskeyKeyPair -> {
+      is FolderPickResult -> {
         stream.write(148)
         writeValue(stream, value.toList())
       }
-      is PasskeyRequestInfo -> {
+      is PasskeyKeyPair -> {
         stream.write(149)
         writeValue(stream, value.toList())
       }
-      is PasskeyAssertion -> {
+      is PasskeyRequestInfo -> {
         stream.write(150)
         writeValue(stream, value.toList())
       }
-      is DriveAuthResult -> {
+      is PasskeyAssertion -> {
         stream.write(151)
         writeValue(stream, value.toList())
       }
-      is QuickFillTargetInfo -> {
+      is DriveAuthResult -> {
         stream.write(152)
         writeValue(stream, value.toList())
       }
-      is TypeRequest -> {
+      is QuickFillTargetInfo -> {
         stream.write(153)
+        writeValue(stream, value.toList())
+      }
+      is TypeRequest -> {
+        stream.write(154)
         writeValue(stream, value.toList())
       }
       else -> super.writeValue(stream, value)
@@ -1815,9 +1846,9 @@ interface AutofillApi {
    * Kart değerlerini her alanın türüne göre biçimleyip forma verir,
    * [notice] bildirimini gösterir ve ekranı kapatır. Ekran kart isteğiyle
    * açılmadıysa ya da doldurulacak alan kalmadıysa hiçbir şey doldurmadan
-   * kapanır.
+   * kapanır. Hedefli adsız kart isteğinde [field] seçimi zorunludur.
    */
-  fun fillCard(values: CardFillValues, notice: String)
+  fun fillCard(values: CardFillValues, notice: String, field: CardFieldChoice?)
   /** Hiçbir şey doldurmadan ekranı kapatır. Kaydetme bitince de kullanılır. */
   fun cancel()
   /**
@@ -1913,8 +1944,9 @@ interface AutofillApi {
             val args = message as List<Any?>
             val valuesArg = args[0] as CardFillValues
             val noticeArg = args[1] as String
+            val fieldArg = args[2] as CardFieldChoice?
             val wrapped: List<Any?> = try {
-              api.fillCard(valuesArg, noticeArg)
+              api.fillCard(valuesArg, noticeArg, fieldArg)
               listOf(null)
             } catch (exception: Throwable) {
               PlatformApiPigeonUtils.wrapError(exception)

@@ -122,11 +122,25 @@ class KeyKeyAutofillService : AutofillService() {
         callback.onSuccess()
     }
 
+    private data class Suggestion(
+        val action: String,
+        val ids: List<AutofillId>,
+        val label: String,
+        val identifier: String? = null,
+    )
+
     /**
      * Formdaki her tür için bir öneri: giriş alanları için "KeyKey ile
      * doldur", kart alanları için "KeyKey ile kart doldur". Android bir
      * öneriyi yalnızca odaktaki alana değer veren öneriler arasında
      * gösterir; iki öneri kendi alanlarında çıkar.
+     *
+     * Adsız kart formunda birden çok geniş kutu varsa her biri için ayrı bir
+     * kart önerisi kurulur ve alanın sırası niyetin `identifier`'ına konur
+     * (Android önceki yanıtı yeniden kullandığından `isFocused` bayat
+     * olabilir). CVV ve son kullanma alanları öteki önerilerden ayrı,
+     * `identifier`'sız tek bir öneride kalır; hiçbir alan iki öneride
+     * tekrarlanmaz.
      */
     private fun lockedResponse(
         requestId: Int,
@@ -136,7 +150,7 @@ class KeyKeyAutofillService : AutofillService() {
         val datasets = buildList {
             if (parsed.form.hasCredentials) {
                 add(
-                    Triple(
+                    Suggestion(
                         AutofillActivity.ACTION_FILL_LOGIN,
                         parsed.credentialIds,
                         getString(R.string.autofill_fill_with_keykey),
@@ -144,20 +158,33 @@ class KeyKeyAutofillService : AutofillService() {
                 )
             }
             if (parsed.form.hasCard) {
-                add(
-                    Triple(
-                        AutofillActivity.ACTION_FILL_CARD,
-                        parsed.cardIds,
-                        getString(R.string.autofill_fill_card_with_keykey),
-                    ),
-                )
+                val cardLabel = getString(R.string.autofill_fill_card_with_keykey)
+                for (fieldIndex in parsed.form.unlabeledWide) {
+                    add(
+                        Suggestion(
+                            AutofillActivity.ACTION_FILL_CARD,
+                            listOf(parsed.ids[fieldIndex]),
+                            cardLabel,
+                            identifier = fieldIndex.toString(),
+                        ),
+                    )
+                }
+                if (parsed.cardIds.isNotEmpty()) {
+                    add(
+                        Suggestion(
+                            AutofillActivity.ACTION_FILL_CARD,
+                            parsed.cardIds,
+                            cardLabel,
+                        ),
+                    )
+                }
             }
         }
         return FillResponse.Builder().apply {
-            datasets.forEachIndexed { index, (action, ids, label) ->
+            datasets.forEachIndexed { index, suggestion ->
                 // Biçimler öneri sayısından azsa sonuncusu kullanılır.
                 val spec = inlineSpecs.getOrNull(index) ?: inlineSpecs.lastOrNull()
-                addDataset(lockedDataset(requestId, action, ids, label, spec, parsed.packageName, parsed.webDomain != null))
+                addDataset(lockedDataset(requestId, suggestion, spec, parsed.packageName, parsed.webDomain != null))
             }
             saveInfo(parsed)?.let { setSaveInfo(it) }
         }.build()
@@ -165,18 +192,18 @@ class KeyKeyAutofillService : AutofillService() {
 
     private fun lockedDataset(
         requestId: Int,
-        action: String,
-        ids: List<AutofillId>,
-        label: String,
+        suggestion: Suggestion,
         inlineSpec: InlinePresentationSpec?,
         targetPackage: String,
         web: Boolean,
     ): Dataset {
         // Sistem kimlik doğrulama sonucunu niyete ekleyeceği için değiştirilebilir
-        // olmalı. Niyet açıkça bizim ekranımıza yöneliyor. İki öneri eylemleriyle
-        // ayrılır: Android yalnızca ek verisi farklı iki PendingIntent'i aynı
-        // sayar ve FLAG_CANCEL_CURRENT ikincisiyle birincisini iptal ederdi.
-        val intent = Intent(this, AutofillActivity::class.java).setAction(action)
+        // olmalı. Niyet açıkça bizim ekranımıza yöneliyor. Öneriler eylem ve
+        // identifier ile ayrılır: Android yalnızca ek verisi farklı iki
+        // PendingIntent'i filterEquals ile aynı sayar ve FLAG_CANCEL_CURRENT
+        // ikincisiyle birincisini iptal ederdi.
+        val intent = Intent(this, AutofillActivity::class.java).setAction(suggestion.action)
+        if (suggestion.identifier != null) intent.setIdentifier(suggestion.identifier)
         val pending = PendingIntent.getActivity(
             this,
             requestId,
@@ -184,18 +211,18 @@ class KeyKeyAutofillService : AutofillService() {
             PendingIntent.FLAG_MUTABLE or PendingIntent.FLAG_CANCEL_CURRENT,
         )
         val menu = RemoteViews(packageName, R.layout.autofill_item).apply {
-            setTextViewText(R.id.autofill_text, label)
+            setTextViewText(R.id.autofill_text, suggestion.label)
         }
         // Klavye öneriyi kendi şeridinde göstermek istiyorsa satır içi görünüm
         // de verilir; verilmezse bazı klavyelerde öneri hiç görünmüyor.
-        val inline = inlineSpec?.let { inlinePresentation(it, label, targetPackage, web) }
+        val inline = inlineSpec?.let { inlinePresentation(it, suggestion.label, targetPackage, web) }
         // Kimlik doğrulama tek öneri (Dataset) düzeyindedir: ekran bir Dataset
         // döndürünce sistem onu hemen doldurur. Değerler boştur; servis
         // kaydı bilmez.
         @Suppress("DEPRECATION")
         return Dataset.Builder(menu).apply {
             if (inline != null) setInlinePresentation(inline)
-            for (id in ids) setValue(id, null)
+            for (id in suggestion.ids) setValue(id, null)
             setAuthentication(pending.intentSender)
         }.build()
     }
