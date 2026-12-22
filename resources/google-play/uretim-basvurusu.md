@@ -10,7 +10,7 @@ Play Console → Pano → **Üretime erişim için başvur** formuna girilecek y
 
 **Test kullanıcılarının katılımı**
 
-> Testi 12 arkadaşımla yaptım. Uygulamayı sınırlı kullandılar, bütün özellikleri denemediler; gerçek kullanıcıların daha yoğun kullanmasını bekliyorum. Kasa, otomatik doldurma, 2FA ve passkey'i Play'den kurulu 1.24.1'de kendim denedim, sorun görmedim.
+> Testi 12 arkadaşımla yaptım. Test süresince hepsi uygulamaya arada bir girdi ama bütün özellikleri denemediler; gerçek kullanıcıların daha sık kullanmasını bekliyorum. Kasa, otomatik doldurma, 2FA ve passkey'i Play'den kurulu 1.24.1'de kendim denedim, sorun görmedim.
 
 **Geri bildirim özeti ve nasıl toplandığı**
 
