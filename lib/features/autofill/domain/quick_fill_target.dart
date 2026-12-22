@@ -36,7 +36,7 @@ final class QuickFillTarget {
   /// Eklentinin bildirdiği çerçeve için hedef: site kesin bilinir, doldurma
   /// tuşla değil eklentiyle yapılır.
   factory forFrame(BrowserFrame frame, QuickFillField field) => QuickFillTarget(
-    exeName: 'zen.exe',
+    exeName: '',
     title: frame.origin.host,
     isBrowser: true,
     field: field,

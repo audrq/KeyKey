@@ -8,6 +8,7 @@ final class FakeBrowserApi implements BrowserApi {
   bool started = false;
   bool startResult = true;
   bool foreground = true;
+  Set<int>? foregroundConnections;
 
   @override
   Future<bool> start() async {
@@ -20,7 +21,8 @@ final class FakeBrowserApi implements BrowserApi {
       sent.add((connection, jsonDecode(message) as Map<String, Object?>));
 
   @override
-  Future<bool> isForeground(int connection) async => foreground;
+  Future<bool> isForeground(int connection) async =>
+      foregroundConnections?.contains(connection) ?? foreground;
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);

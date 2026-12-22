@@ -509,10 +509,14 @@ final class BrowserBridge extends Notifier<BrowserBridgeState>
     if (ref.mounted) _scheduleIndexWrite();
   }
 
-  /// Kısayol Zen'deyken: odaklı kutusu olan çerçeve. Eklenti yoksa ya da
-  /// [contextTimeout] içinde yanıt gelmezse `null` (tuşla yazılır).
+  /// Kısayol tarayıcıdayken (Zen ya da Firefox): odaklı kutusu olan çerçeve.
+  /// Birden çok tarayıcı bağlıysa yalnızca öndeki pencereye sorulur. Eklenti
+  /// yoksa ya da [contextTimeout] içinde yanıt gelmezse `null` (tuşla
+  /// yazılır).
   Future<BrowserFocus?> focusedFrame() async {
+    final link = _link;
     for (final connection in state.connections) {
+      if (link != null && !await link.api.isForeground(connection)) continue;
       final reply = await _request(connection, {
         'type': 'context',
       }, contextTimeout);

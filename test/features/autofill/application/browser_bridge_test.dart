@@ -635,6 +635,46 @@ void main() {
     },
   );
 
+  test('kısayol: iki tarayıcı bağlıysa yalnızca öndekine sorulur', () async {
+    // 1: arka plandaki Zen, 2: öndeki Firefox.
+    link.onConnection(2, true);
+    await pumpEventQueue();
+    api.foregroundConnections = {2};
+    api.sent.clear();
+    container
+        .read(desktopBridgeProvider)!
+        .onHotkey(
+          QuickFillTargetInfo(
+            exeName: 'firefox.exe',
+            title: 'GitHub — Mozilla Firefox',
+            focusKnown: true,
+            field: QuickFillField.unknown,
+          ),
+        );
+    await pumpEventQueue();
+    final context = api.sent.single;
+    expect(context.$1, 2);
+    expect(context.$2['type'], 'context');
+    link.onMessage(
+      2,
+      jsonEncode({
+        'v': 1,
+        'id': context.$2['id'],
+        'type': 'context',
+        'found': true,
+        'origin': 'https://github.com',
+        'tabId': 7,
+        'frameId': 0,
+        'field': 'password',
+      }),
+    );
+    await pumpEventQueue();
+    final target =
+        (container.read(quickFillControllerProvider) as QuickFillActive).target;
+    expect(target.frame?.connection, 2);
+    expect(target.siteTitle, 'github.com');
+  });
+
   test('eklenti köken değişti derse doldurulmadı denir', () async {
     link.onMessage(
       1,

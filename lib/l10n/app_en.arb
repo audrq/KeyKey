@@ -1830,7 +1830,7 @@
   "desktopLockUntilSystemLockShort": "When PC locks",
   "desktopLockOnHideShort": "When hidden",
   "desktopLockOnHide": "When KeyKey is hidden (recommended)",
-  "desktopLockHelp": "When KeyKey is hidden (recommended): the vault locks when you minimize KeyKey to the taskbar or close its window. The \"Lock in background\" setting below decides how long after hiding it locks. After a shortcut fill the vault stays open for 2 more minutes, so filling the username, password and 2FA code one after another asks only once. While the window stays open, it also locks after 5 minutes of computer inactivity.\n\n5, 15, 30 or 60 minutes after hiding: the countdown starts when you minimize or close KeyKey. When it runs out, the vault locks by itself, even if you're using your computer. If you open KeyKey again before that, the vault stays open and the countdown starts over the next time you hide it. While the window stays open, it also locks if the computer isn't used at all for the time you chose. Anyone who sits down at your computer within that time finds the vault open.\n\nWhen the computer locks: the vault stays open as long as your Windows session is unlocked; hiding KeyKey or leaving the computer idle doesn't lock it. Zen suggestions and Ctrl+Shift+L work without asking. The vault locks only on Win+L, when the screen turns off and on sleep. The cost: anyone who sits at your unlocked computer can sign in as you. Press Win+L when you step away, and keep Windows' own automatic screen lock on.\n\nWhen the vault locks by itself, Windows Hello doesn't pop up. It's asked when you open KeyKey again, fill a password with Ctrl+Shift+L or click a KeyKey suggestion in the browser.\n\nWith both settings, Win+L, the screen turning off and sleep lock the vault at once.",
+  "desktopLockHelp": "When KeyKey is hidden (recommended): the vault locks when you minimize KeyKey to the taskbar or close its window. The \"Lock in background\" setting below decides how long after hiding it locks. After a shortcut fill the vault stays open for 2 more minutes, so filling the username, password and 2FA code one after another asks only once. While the window stays open, it also locks after 5 minutes of computer inactivity.\n\n5, 15, 30 or 60 minutes after hiding: the countdown starts when you minimize or close KeyKey. When it runs out, the vault locks by itself, even if you're using your computer. If you open KeyKey again before that, the vault stays open and the countdown starts over the next time you hide it. While the window stays open, it also locks if the computer isn't used at all for the time you chose. Anyone who sits down at your computer within that time finds the vault open.\n\nWhen the computer locks: the vault stays open as long as your Windows session is unlocked; hiding KeyKey or leaving the computer idle doesn't lock it. Browser suggestions and Ctrl+Shift+L work without asking. The vault locks only on Win+L, when the screen turns off and on sleep. The cost: anyone who sits at your unlocked computer can sign in as you. Press Win+L when you step away, and keep Windows' own automatic screen lock on.\n\nWhen the vault locks by itself, Windows Hello doesn't pop up. It's asked when you open KeyKey again, fill a password with Ctrl+Shift+L or click a KeyKey suggestion in the browser.\n\nWith both settings, Win+L, the screen turning off and sleep lock the vault at once.",
   "settingsPlainKeyboard": "Normal keyboard in non-secret fields",
   "settingsPlainKeyboardHelp": "Item names, websites, folders and search get capital letters, address keys and the keyboard's suggestions. What you type there may enter the keyboard's dictionary and its cloud. Passwords, usernames, notes and card details always open a keyboard without learning.",
   "autofillFor": "For {target}",
@@ -3863,7 +3863,7 @@
   "trayLock": "Lock",
   "trayQuit": "Quit",
   "desktopQuickFill": "Fill with a shortcut",
-  "desktopQuickFillHelp": "Click a sign-in box and press the shortcut: KeyKey types the username and password of the item you pick into that window. In a browser it guesses the site from the window title; check the address bar. It can't type into windows running as administrator.",
+  "desktopQuickFillHelp": "Click a sign-in box and press the shortcut: KeyKey types the username and password of the item you pick into that window. Without the extension, it guesses the site from the browser's window title; check the address bar. It can't type into windows running as administrator.",
   "desktopHotkey": "Shortcut",
   "desktopHotkeyNotRegistered": "Not registered: another program may be using it",
   "desktopCloseToTray": "Keep running in the notification area when closed",
@@ -3871,7 +3871,7 @@
   "desktopRunAtStartup": "Start with Windows",
   "desktopRunAtStartupHelp": "KeyKey starts locked in the notification area, without a window.",
   "desktopSlowTyping": "Type slowly",
-  "zenExtension": "Zen extension",
+  "zenExtension": "Browser extension",
   "zenExtensionConnected": "Connected · version {version}",
   "@zenExtensionConnected": {
     "placeholders": {
@@ -3881,7 +3881,7 @@
     }
   },
   "zenExtensionNotConnected": "Not connected · tap to install",
-  "zenExtensionHelp": "Click a sign-in field in Zen and KeyKey suggests that site's items right below it; click one to fill. The list only shows items whose website matches, and the password goes only to the page you clicked, only for the item you picked.\n\nTo install, tap this row: KeyKey's latest GitHub release opens. Click the keykey-zen-….xpi file there in Zen and choose \"Add\". The extension connects by itself while KeyKey is open.",
+  "zenExtensionHelp": "Click a sign-in field in Zen or Firefox and KeyKey suggests that site's items right below it; click one to fill. The list only shows items whose website matches, and the password goes only to the page you clicked, only for the item you picked.\n\nTo install, tap this row: KeyKey's latest GitHub release opens. Click the keykey-zen-….xpi file there in Zen or Firefox and choose \"Add\". The extension connects by itself while KeyKey is open.",
   "zenExtensionOutdated": "Old version {version} · tap to update",
   "@zenExtensionOutdated": {
     "placeholders": {
@@ -3891,7 +3891,7 @@
     }
   },
   "offerSave": "Offer to save new passwords",
-  "offerSaveHelp": "When on, signing in to a site in Zen with a new password, signing up or changing your password shows a small KeyKey bar at the top right of the page asking whether to save the password. The password is never shown in the bar. If it matches the one in your vault, no bar appears.\n\nSites where you chose \"Never for this site\" are listed below. The list is kept in a separate file, encrypted with Windows' per-account protection, so it can be read while KeyKey is locked.",
+  "offerSaveHelp": "When on, signing in to a site in Zen or Firefox with a new password, signing up or changing your password shows a small KeyKey bar at the top right of the page asking whether to save the password. The password is never shown in the bar. If it matches the one in your vault, no bar appears.\n\nSites where you chose \"Never for this site\" are listed below. The list is kept in a separate file, encrypted with Windows' per-account protection, so it can be read while KeyKey is locked.",
   "neverSaveSites": "Sites never asked",
   "neverSaveSitesEmpty": "The list is empty. Sites where you choose \"Never for this site\" in the bar appear here.",
   "neverSaveRemove": "Remove {site} from the list",
@@ -3903,7 +3903,7 @@
     }
   },
   "lockedSuggestions": "Show sites while locked",
-  "lockedSuggestionsHelp": "When on, KeyKey shows the names and usernames of your records for that site in Zen's list even while locked. Click one and Windows Hello is asked, then that record is filled; passwords stay in the vault and go nowhere until it's unlocked.\n\nTo do this, your records' site addresses, names and usernames are kept in a separate file, encrypted with Windows' encryption tied to your account. If your disk is stolen or another Windows user on this computer looks, it can't be opened without your Windows password. But a program running in your account, such as malware you installed by mistake, can read this list even while KeyKey is locked: it learns which sites you use and with which usernames, not your passwords.\n\nIf you turn it off, the list is deleted right away and only the \"KeyKey is locked\" row appears while locked.",
+  "lockedSuggestionsHelp": "When on, KeyKey shows the names and usernames of your records for that site in the browser list even while locked. Click one and Windows Hello is asked, then that record is filled; passwords stay in the vault and go nowhere until it's unlocked.\n\nTo do this, your records' site addresses, names and usernames are kept in a separate file, encrypted with Windows' encryption tied to your account. If your disk is stolen or another Windows user on this computer looks, it can't be opened without your Windows password. But a program running in your account, such as malware you installed by mistake, can read this list even while KeyKey is locked: it learns which sites you use and with which usernames, not your passwords.\n\nIf you turn it off, the list is deleted right away and only the \"KeyKey is locked\" row appears while locked.",
   "desktopSlowTypingHelp": "Waits briefly between letters. For programs that drop letters.",
   "desktopQuickFillNote": "If the shortcut clashes with another program's own shortcut, KeyKey's wins; change it if that happens.",
   "hotkeyRecordTitle": "Change shortcut",

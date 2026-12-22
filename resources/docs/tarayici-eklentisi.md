@@ -1,6 +1,6 @@
-# Zen eklentisi (Faz 8)
+# Tarayıcı eklentisi — Zen ve Firefox (Faz 8)
 
-Durum: yapıldı, proje sahibinin denemesini ve Mozilla imzasını bekliyor (tasarım 2026-12-07, kod 2026-12-08). Proje sahibi Faz 8'in yalnızca Zen için yapılmasını istedi ("zen için olsun şimdilik, ileride çıkarırız Chrome için"). Ardından önerilerin kısayolsuz, kutunun altında çıkmasını istedi ("kısayola basmayla değil de direkt öneri olarak sunsun"; "eklenti aktifse neden tuşa basıp dolduralım"): eklenti bağlıyken Zen'de kısayol gerekmez. İşi gece bana bıraktı; bu ikisi dışındaki kararlar benim, gerekçeleriyle yazılı. Proje sahibi sabah okuyup düzeltebilir. Takip: Faz 8 issue'su.
+Durum: yayımlandı ve Mozilla imzalı (tasarım 2026-12-07, kod 2026-12-08, ilk yayın 1.22.0). İlk başta yalnızca Zen için planlanmıştı ("zen için olsun şimdilik, ileride çıkarırız Chrome için"); eklenti zaten Firefox (Gecko) eklentisi olduğundan ve yerel köprü `firefox.exe`'yi de tanıdığından **Firefox da resmen destekleniyor** (eklenti kimliği `keykey@aaudraa.github.io`, `update_url` ve dosya adı `keykey-zen-<sürüm>.xpi` kurulu eklentilerin kendini güncellemesi için değişmedi). Öneriler kısayolsuz, kutunun altında çıkar ("kısayola basmayla değil de direkt öneri olarak sunsun"; "eklenti aktifse neden tuşa basıp dolduralım"): eklenti bağlıyken Zen ve Firefox'ta kısayol gerekmez. Takip: Faz 8 issue'su.
 
 ## Neden
 
@@ -8,15 +8,15 @@ Faz 7'de Zen'de site pencere başlığından **tahmin ediliyor**. Sahte bir site
 
 ## Hedefler
 
-1. Zen'de kısayola basınca KeyKey sitenin adresini eklentiden alır. Öneriler kayıtların adresleriyle, Android'deki kurallarla (kayıt edilebilir alan adı) eşleşir; "başlıktan tahmin" uyarısı kalkar.
-2. Zen'de bir giriş kutusuna tıklayınca kutunun altında KeyKey'in öneri listesi açılır; kayda tıklamak kutuları doldurur. Zen'de kısayol gerekmez: listede olmayan bir kayıt da listeden ("Başka bir kayıt seç", eşleşme yoksa "KeyKey ile doldur") seçilir.
+1. Zen ve Firefox'ta kısayola basınca KeyKey sitenin adresini eklentiden alır. Öneriler kayıtların adresleriyle, Android'deki kurallarla (kayıt edilebilir alan adı) eşleşir; "başlıktan tahmin" uyarısı kalkar.
+2. Zen ya da Firefox'ta bir giriş kutusuna tıklayınca kutunun altında KeyKey'in öneri listesi açılır; kayda tıklamak kutuları doldurur. Kısayol gerekmez: listede olmayan bir kayıt da listeden ("Başka bir kayıt seç", eşleşme yoksa "KeyKey ile doldur") seçilir.
 3. Seçilen kayıt sayfadaki kutulara doğrudan doldurulur. Tuş basılmaz, odak gerekmez.
 4. Kayıt yalnızca kendi sitesinde sorulmadan doldurulur. Öneri listesinde adıyla yalnızca adresi eşleşen kayıtlar çıkar; başka bir kaydı seçmek KeyKey'in seçim penceresinde olur ve uyarı ile ayrıca onay ister.
 5. Eklenti kurulu değilse ya da yanıt vermiyorsa Faz 7'deki tuş basma yolu aynen çalışır.
 
 ## Hedef olmayanlar
 
-- Chrome, Edge ve öteki tarayıcılar (ileride).
+- Chrome, Edge ve öteki Chromium tabanlı tarayıcılar (ileride).
 - Eklentinin araç çubuğundaki açılır penceresi, kart doldurma, passkey, 2FA kodunun listeden doldurulması (kısayolda Alt+K kalır).
 - Eklentinin Mozilla'nın eklenti sitesinde listelenmesi. Eklenti listelenmeden imzalanır ve GitHub yayınından kurulur.
 - Android'de değişiklik.
@@ -59,7 +59,7 @@ Değişiklik (proje sahibi, 2026-12-08; 1.22.0): bedelleri anlatıldıktan sonra
 
 ### Öneri listesiyle (asıl yol)
 
-1. Zen'de bir giriş sayfasında kullanıcı adı ya da parola kutusuna tıklar.
+1. Zen ya da Firefox'ta bir giriş sayfasında kullanıcı adı ya da parola kutusuna tıklar.
 2. Kasada o sitenin kaydı varsa kutunun hemen altında küçük bir liste açılır:
 
 ```
@@ -72,15 +72,15 @@ Değişiklik (proje sahibi, 2026-12-08; 1.22.0): bedelleri anlatıldıktan sonra
 ```
 
 3. Bir kayda tıklar (ya da ok tuşlarıyla seçip Enter'a basar); kutular dolar. Esc ya da sayfanın başka bir yerine tıklamak listeyi kapatır.
-4. Kasa kilitliyse liste tek satırdır: "KeyKey kilitli · açmak için tıkla". Tıklayınca KeyKey'in penceresi açılmaz, yalnızca Windows Hello Zen'in önünde çıkar; kilit açılınca liste aynı yerde kayıtlarla yenilenir. Hello kurulu değilse ya da geçilmezse KeyKey'in küçük penceresi ana parolayı sorar (Hello'yu yeniden sormaz).
+4. Kasa kilitliyse liste tek satırdır: "KeyKey kilitli · açmak için tıkla". Tıklayınca KeyKey'in penceresi açılmaz, yalnızca Windows Hello tarayıcının önünde çıkar; kilit açılınca liste aynı yerde kayıtlarla yenilenir. Hello kurulu değilse ya da geçilmezse KeyKey'in küçük penceresi ana parolayı sorar (Hello'yu yeniden sormaz).
 5. Sitenin kaydı yoksa liste tek satırdır: "KeyKey ile doldur". Kayıt adı ya da kullanıcı adı listede yalnızca adresi eşleşen kayıtlar için görünür.
 6. "Başka bir kayıt seç" ve "KeyKey ile doldur" KeyKey'in seçim penceresini (Faz 7) bu site için açar: başlıkta alan adı, önerilenler eşleşen kayıtlar, geri kalanı aramayla. Eşleşmeyen bir kayıt seçilirse "bu kayıt bu siteye ait değil" uyarısı ve ayrıca onay gelir. Doldurma yine eklentiyle yapılır.
-7. Kısayol Zen'de de çalışır (aynı seçim penceresi) ama gerekmez; Steam, Discord gibi programlar için durur.
+7. Kısayol Zen ve Firefox'ta da çalışır (aynı seçim penceresi) ama gerekmez; Steam, Discord gibi programlar için durur.
 
 ### Kısayolla
 
-1. Eklentiyi bir kez kurar: GitHub yayınındaki `keykey-zen-<sürüm>.xpi` dosyasını Zen'de açar ve "Ekle"ye basar. KeyKey'in Ayarlar → Otomatik doldurma (Windows) bölümü eklentinin bağlı olup olmadığını gösterir ve kurulum adımını anlatır.
-2. Zen'de giriş sayfasında **Ctrl+Shift+L**'ye basar. Seçim penceresi Faz 7'deki gibi açılır; başlıkta pencere başlığı yerine sitenin alan adı (`github.com`) yazar. Önerilenler adresi eşleşen kayıtlardır; tahmin uyarısı yoktur.
+1. Eklentiyi bir kez kurar: GitHub yayınındaki `keykey-zen-<sürüm>.xpi` dosyasını Zen ya da Firefox'ta açar ve "Ekle"ye basar. KeyKey'in Ayarlar → Otomatik doldurma (Windows) bölümü eklentinin bağlı olup olmadığını gösterir ve kurulum adımını anlatır.
+2. Zen ya da Firefox'ta giriş sayfasında **Ctrl+Shift+L**'ye basar. Seçim penceresi Faz 7'deki gibi açılır; başlıkta pencere başlığı yerine sitenin alan adı (`github.com`) yazar. Önerilenler adresi eşleşen kayıtlardır; tahmin uyarısı yoktur.
 3. Enter'a basar. KeyKey penceresi kapanır, kutular dolar. Kademeli girişte e-posta sayfasında yalnızca kullanıcı adı, parola sayfasında yalnızca parola dolar (sayfada hangi kutular varsa).
 4. Adresi eşleşmeyen bir kaydı seçerse ya da sayfa `http` ise, Android'deki "şüpheli durumlar" uyarısı gelir ve ayrıca onay istenir.
 
@@ -99,9 +99,9 @@ Değişiklik (proje sahibi, 2026-12-08; 1.22.0): bedelleri anlatıldıktan sonra
 ### Parçalar
 
 - **Eklenti** (`extension/`): Manifest V3, `browser_specific_settings.gecko.id = keykey@aaudraa.github.io`. İzinler: yalnızca `nativeMessaging`; içerik betiği `<all_urls>` ve `all_frames`. `tabs` izni gerekmedi: etkin sekmenin kimliği izinsiz alınır, köken çerçevenin içerik betiğinden ve gönderenin adresinden gelir. Uzak kod, `eval`, harici kaynak yok. Dosyalar: `manifest.json`, `background.js` (KeyKey'le bağlantı, oturumlar), `content.js` (sayfadaki kutular), `fields.js` (kutu seçimi; `node --test` ile sınanır), `suggest.html/.js/.css` (liste), `_locales` (Türkçe, İngilizce).
-- **Yerel köprü** (`keykey-tarayici.exe`, `windows/` altında ayrı küçük bir C++ programı): Zen, eklentinin `runtime.connectNative` çağrısıyla bunu başlatır. Köprü standart giriş ve çıkıştaki mesajları KeyKey'in adlandırılmış borusuna aktarır, kendisi bir şey yorumlamaz.
-- **KeyKey** (`keykey.exe`): boru sunucusu. Boru adı kullanıcıya ve Windows oturumuna özel (`\\.\pipe\keykey-tarayici-<kullanıcı SID'i>-<oturum numarası>`; aynı kullanıcının uzak masaüstü oturumu kendi borusunu açar), erişim yalnızca aynı Windows kullanıcısına açık, uzaktan bağlantı kapalı (`PIPE_REJECT_REMOTE_CLIENTS`). KeyKey bağlanan sürecin dosya yolunun kendi kurulum klasöründeki `keykey-tarayici.exe` olduğunu denetler.
-- **Kayıt:** Zen eklentinin köprüsünü `HKCU\Software\Mozilla\NativeMessagingHosts\io.github.aaudraa.keykey` altındaki JSON dosyasından bulur. Dosyada `allowed_extensions` yalnızca KeyKey eklentisinin kimliğidir; başka bir eklenti köprüyü başlatamaz. Kurucu yazar, kaldırıcı siler; yönetici izni gerekmez.
+- **Yerel köprü** (`keykey-tarayici.exe`, `windows/` altında ayrı küçük bir C++ programı): Zen ya da Firefox, eklentinin `runtime.connectNative` çağrısıyla bunu başlatır. Köprü standart giriş ve çıkıştaki mesajları KeyKey'in adlandırılmış borusuna aktarır, kendisi bir şey yorumlamaz.
+- **KeyKey** (`keykey.exe`): boru sunucusu. Boru adı kullanıcıya ve Windows oturumuna özel (`\\.\pipe\keykey-tarayici-<kullanıcı SID'i>-<oturum numarası>`; hata ayıklama derlemesinde `KEYKEY_TEST_INSTANCE=1` ile `-deneme` eki eklenir), erişim yalnızca aynı Windows kullanıcısına açık, uzaktan bağlantı kapalı (`PIPE_REJECT_REMOTE_CLIENTS`). KeyKey bağlanan sürecin dosya yolunun kendi kurulum klasöründeki `keykey-tarayici.exe` olduğunu denetler.
+- **Kayıt:** Zen ve Firefox eklentinin köprüsünü `HKCU\Software\Mozilla\NativeMessagingHosts\io.github.aaudraa.keykey` altındaki JSON dosyasından bulur. Dosyada `allowed_extensions` yalnızca KeyKey eklentisinin kimliğidir; başka bir eklenti köprüyü başlatamaz. Kurucu yazar, kaldırıcı siler; yönetici izni gerekmez.
 
 ### Akış
 
@@ -145,25 +145,25 @@ KeyKey bilinmeyen ya da bozuk mesajı yok sayar. Listeden gelen `fill` ancak ön
 
 ## Güvenlik
 
-- **Kimler bağlanabilir:** Köprüyü yalnızca KeyKey eklentisi başlatabilir (`allowed_extensions`); boruya yalnızca aynı kullanıcının süreçleri bağlanabilir ve KeyKey bağlananın kendi `keykey-tarayici.exe`'si olduğunu denetler. Aynı kullanıcının kötü amaçlı bir programı köprüyü kendisi başlatıp bağlanabilir; bu, o programın zaten klavyeyi dinleyebilmesi ve kasa dosyasını okuyabilmesiyle aynı sınırdır ([bilinen sınır 16](guvenlik-tasarimi.md#bilinen-sınırlar)). Böyle bir bağlantı `suggest` ile bir sitenin kayıt adlarını ve kullanıcı adlarını öğrenebilir, `fill` ile de parolayı isteyebilir; bu yüzden KeyKey, `fill`'den sonra parolayı göndermeden önce öndeki pencerenin o köprüyü başlatan tarayıcı sürecine ait olduğunu (`GetForegroundWindow`) ve bağlantının Zen'in başlattığı köprüden geldiğini (köprünün üst süreci `zen.exe`) denetler. Aynı kullanıcının programına karşı bu tam bir koruma değildir; bilinen sınır 16 burada da geçerlidir.
+- **Kimler bağlanabilir:** Köprüyü yalnızca KeyKey eklentisi başlatabilir (`allowed_extensions`); boruya yalnızca aynı kullanıcının süreçleri bağlanabilir ve KeyKey bağlananın kendi `keykey-tarayici.exe`'si olduğunu denetler. Aynı kullanıcının kötü amaçlı bir programı köprüyü kendisi başlatıp bağlanabilir; bu, o programın zaten klavyeyi dinleyebilmesi ve kasa dosyasını okuyabilmesiyle aynı sınırdır ([bilinen sınır 16](guvenlik-tasarimi.md#bilinen-sınırlar)). Böyle bir bağlantı `suggest` ile bir sitenin kayıt adlarını ve kullanıcı adlarını öğrenebilir, `fill` ile de parolayı isteyebilir; bu yüzden KeyKey, `fill`'den sonra parolayı göndermeden önce öndeki pencerenin o köprüyü başlatan tarayıcı sürecine ait olduğunu (`GetForegroundWindow`) ve bağlantının desteklenen bir tarayıcının başlattığı köprüden geldiğini (köprünün üst süreci `zen.exe` ya da `firefox.exe`) denetler. Aynı kullanıcının programına karşı bu tam bir koruma değildir; bilinen sınır 16 burada da geçerlidir.
 - **Web sayfaları:** İçerik betiği sayfaya mesaj kanalı açmaz (`window.postMessage` dinlemez), sayfanın değişkenlerine dokunmaz. Sayfanın betiği doldurulan değeri her zaman okuyabilir; bu her parola yöneticisinde ve elle yazmada da böyledir.
 - **Sekme değişimi:** Köken, öneri ya da kısayol anında ve doldurmadan hemen önce iki kez denetlenir.
 - **Öneri listesi:** kasa kilitliyken yalnızca "kilitli" yazar; adresi eşleşmeyen sitede kayıt göstermez, yalnızca "KeyKey ile doldur" satırı çıkar; `http` sayfalarda açılmaz.
 - **Bellekte:** C++ ve eklenti parolayı yalnızca mesajı iletirken tutar; C++ kopyaları `SecureZeroMemory` ile silinir. JavaScript dizgeleri silinemez; sekmenin çöp toplayıcısına kalır ([bilinen sınır 21](guvenlik-tasarimi.md#bilinen-sınırlar)).
-- **İmza:** Eklenti Mozilla'nın listelenmeyen kanalında imzalanır; imzayı proje sahibinin Mozilla hesabı atar. İmzasız eklentiyi Zen kalıcı olarak kurmaz. 1.23.0'dan itibaren `update_url` ile kendini günceller ([şifre kaydetme](sifre-kaydetme.md#eklentinin-kendini-güncellemesi)).
+- **İmza:** Eklenti Mozilla'nın listelenmeyen kanalında imzalanır; imzayı proje sahibinin Mozilla hesabı atar. İmzasız eklentiyi Zen ve Firefox kalıcı olarak kurmaz. 1.23.0'dan itibaren `update_url` ile kendini günceller ([şifre kaydetme](sifre-kaydetme.md#eklentinin-kendini-güncellemesi)).
 
 ## Denemeler
 
 - Eklentinin kutu seçimi, öneri listesinin ne zaman açıldığı, tıklama tuzağı denetimi ve listenin satırları: `node --test extension/test/*.test.js`, bağımlılıksız küçük bir DOM taklidiyle (CI'da "Kod kalitesi"). Mozilla'nın denetimi: `web-ext lint`, uyarılar hata sayılır (yayın zincirinde).
 - Dart köprüsü (öneri, anahtarlar, köken, kilit, kısayol, öne gelme): `test/features/autofill/application/browser_bridge_test.dart`; seçim penceresinin uyarıları: `quick_fill_overlay_test.dart`.
 - Köprü ve boru: Windows entegrasyon testi, köprüyü bir test eklentisi gibi başlatıp mesaj gönderir.
-- Uçtan uca: Zen'de **ayrı, tek kullanımlık bir profil** ve geçici eklentiyle (`web-ext run`); proje sahibinin profili kullanılmaz. Gerçek uygulamadaki gibi bildirim alanı simgesi açıkken koşar: 1.21.1'e kadar simgenin iletisi köprünün iletisiyle aynı numaradaydı ve simge köprünün olaylarını yutuyordu, test simgesiz koştuğu için bunu görmedi. Pencere iletilerinin numaraları `windows/runner/window_messages.h`'de toplu durur; çakışma derlemede yakalanır.
-- Proje sahibinin bilgisayarında: imzalı eklentiyle Zen'de gerçek siteler (GitHub, Google'ın kademeli girişi, Discord'un web sürümü).
+- Uçtan uca (`integration_test/zen_extension_test.dart`): `KEYKEY_ZEN_E2E` ile verilen Zen ya da Firefox'ta **ayrı, tek kullanımlık bir profil** ve geçici eklentiyle (`web-ext run`); kullanıcının profili kullanılmaz. `KEYKEY_TEST_INSTANCE=1` ile hata ayıklama derlemesi `-deneme` borusunu açar ve kurulu KeyKey açıkken de koşar; çıkışta (test düşse de) köprü kaydı ve manifest dosyası aynen geri yazılır. Gerçek uygulamadaki gibi bildirim alanı simgesi açıkken koşar: 1.21.1'e kadar simgenin iletisi köprünün iletisiyle aynı numaradaydı ve simge köprünün olaylarını yutuyordu, test simgesiz koştuğu için bunu görmedi. Pencere iletilerinin numaraları `windows/runner/window_messages.h`'de toplu durur; çakışma derlemede yakalanır.
+- Proje sahibinin bilgisayarında: imzalı eklentiyle Zen ve Firefox'ta gerçek siteler (GitHub, Google'ın kademeli girişi, Discord'un web sürümü).
 
 ## Paketleme ve imza
 
 - `resources/scripts/eklenti/`: `web-ext` kilit dosyasıyla (`npm ci --ignore-scripts`); yayına girmez.
-- Yayın zincirinin "Zen eklentisi" işi testleri, sürüm uyumunu (`extension/manifest.json` = `pubspec.yaml`) ve `web-ext lint`'i koşar. Gerçek yayında `AMO_JWT_ISSUER` ve `AMO_JWT_SECRET` sırları varsa eklentiyi Mozilla'nın listelenmeyen kanalında imzalatır ve `keykey-zen-<sürüm>.xpi` olarak yayına koyar; sırlar yoksa uyarı verir, eklenti o yayına girmez, zincir durmaz.
+- Yayın zincirinin "Zen eklentisi" işi testleri, sürüm uyumunu (`extension/manifest.json` = `pubspec.yaml`) ve `web-ext lint`'i koşar. Gerçek yayında `AMO_JWT_ISSUER` ve `AMO_JWT_SECRET` sırları varsa eklentiyi Mozilla'nın listelenmeyen kanalında imzalatır ve `keykey-zen-<sürüm>.xpi` olarak yayına koyar (dosya adı, eklenti kimliği ve `update_url` kurulu eklentilerin kendini güncellemesi için değişmez); sırlar yoksa uyarı verir, eklenti o yayına girmez, zincir durmaz.
 - **Ağ kesintisinde kurtarma:** `web-ext sign` yüklemeyi tamamlayıp onay beklerken ağ hatasıyla düşerse Mozilla aynı sürümü ikinci kez kabul etmez. Zincir bu durumda `imzasiz` demeden önce `resources/scripts/eklenti/imzali-al.mjs` ile AMO v5 API'sinden imzalı dosyayı doğrudan bekleyip indirir ve SHA-256 özetini doğrular. Yine de imzasız kalınırsa yayın durmaz; taslağı yayımlamadan `gh workflow run eklenti-ekle.yml -f surum=<sürüm>` çalıştırılarak imzalı `keykey-zen-<sürüm>.xpi` ve `updates.json` taslak sürüme eklenir (yayın taslak değilse iş akışı hata verir, var olan dosyaların üstüne yazmaz).
 
 ## Proje sahibine kalanlar

@@ -205,17 +205,19 @@ void main() {
     expect(api.calls, ['registerHotkey(12,75)', 'registerHotkey(6,76)']);
   });
 
-  testWidgets('Zen eklentisi: köprü yoksa satır yok', (tester) async {
+  testWidgets('Tarayıcı eklentisi: köprü yoksa satır yok', (tester) async {
     await open(tester);
-    expect(find.text('Zen eklentisi'), findsNothing);
+    expect(find.text('Tarayıcı eklentisi'), findsNothing);
   });
 
-  testWidgets('Zen eklentisi: bağlı değil, bağlanınca sürüm', (tester) async {
+  testWidgets('Tarayıcı eklentisi: bağlı değil, bağlanınca sürüm', (
+    tester,
+  ) async {
     final browser = FakeBrowserApi();
     final link = BrowserLink(browser, listen: false);
     await open(tester, browser: link, appVersion: '1.20.0');
     await tester.pumpAndSettle();
-    expect(find.text('Zen eklentisi'), findsOneWidget);
+    expect(find.text('Tarayıcı eklentisi'), findsOneWidget);
     expect(find.text('Bağlı değil · kurmak için dokun'), findsOneWidget);
     link
       ..onConnection(1, true)
@@ -224,13 +226,13 @@ void main() {
     expect(find.text('Bağlı · sürüm 1.20.0'), findsOneWidget);
   });
 
-  testWidgets('Zen eklentisi: başlatılamazsa (Store sürümü) satır yok', (
+  testWidgets('Tarayıcı eklentisi: başlatılamazsa (Store sürümü) satır yok', (
     tester,
   ) async {
     final browser = FakeBrowserApi()..startResult = false;
     await open(tester, browser: BrowserLink(browser, listen: false));
     await tester.pumpAndSettle();
-    expect(find.text('Zen eklentisi'), findsNothing);
+    expect(find.text('Tarayıcı eklentisi'), findsNothing);
   });
 
   // Faz 9: kaydetme önerisi. Tasarım: resources/docs/sifre-kaydetme.md.

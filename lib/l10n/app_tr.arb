@@ -528,7 +528,7 @@
   "desktopLockUntilSystemLockShort": "Bilgisayar kilitlenince",
   "desktopLockOnHideShort": "KeyKey gizlenince",
   "desktopLockOnHide": "KeyKey gizlenince (önerilen)",
-  "desktopLockHelp": "KeyKey gizlenince (önerilen): KeyKey'i görev çubuğuna küçülttüğünde ya da pencereyi kapattığında kasa kilitlenir. Gizlendikten ne kadar sonra kilitleneceğini aşağıdaki \"Arka planda kilitlenme\" ayarı belirler. Kısayolla doldurduktan sonra kasa 2 dakika daha açık kalır; kullanıcı adını, şifreyi ve 2FA kodunu art arda girerken yeniden sorulmaz. Pencere açık dururken bilgisayar 5 dakika boşta kalırsa da kilitlenir.\n\nGizlendikten 5, 15, 30 ya da 60 dakika sonra: KeyKey'i küçülttüğünde ya da kapattığında sayaç başlar. Süre dolunca kasa kendiliğinden kilitlenir, bilgisayarı kullanıyor olsan da. Süre dolmadan KeyKey'i yeniden açarsan kasa açık kalır; sayaç bir sonraki gizlemede baştan başlar. Pencere açık dururken bilgisayar seçtiğin süre boyunca hiç kullanılmazsa da kilitlenir. Bu sürede bilgisayarının başına geçen biri kasayı açık bulur.\n\nBilgisayar kilitlenince: Windows oturumun açık olduğu sürece kasa da açık kalır; KeyKey'i gizlemek ya da bilgisayarı boşta bırakmak kilitlemez. Zen'deki öneriler ve Ctrl+Shift+L hiç sormadan çalışır. Kasa yalnızca Win+L'de, ekran kapanınca ve uykuda kilitlenir. Bedeli: kilitlemeden kalktığın bilgisayara oturan biri senin adına giriş yapabilir. Başından kalkarken Win+L'ye bas; Windows'ta ekranın kendiliğinden kilitlenmesini de açık tut.\n\nKasa kendiliğinden kilitlendiğinde Windows Hello ekrana çıkmaz. KeyKey'i yeniden açtığında, Ctrl+Shift+L ile bir yere şifre girdiğinde ya da tarayıcıda KeyKey önerisine tıkladığında sorulur.\n\nİki ayarda da Win+L, ekranın kapanması ve uyku kasayı hemen kilitler.",
+  "desktopLockHelp": "KeyKey gizlenince (önerilen): KeyKey'i görev çubuğuna küçülttüğünde ya da pencereyi kapattığında kasa kilitlenir. Gizlendikten ne kadar sonra kilitleneceğini aşağıdaki \"Arka planda kilitlenme\" ayarı belirler. Kısayolla doldurduktan sonra kasa 2 dakika daha açık kalır; kullanıcı adını, şifreyi ve 2FA kodunu art arda girerken yeniden sorulmaz. Pencere açık dururken bilgisayar 5 dakika boşta kalırsa da kilitlenir.\n\nGizlendikten 5, 15, 30 ya da 60 dakika sonra: KeyKey'i küçülttüğünde ya da kapattığında sayaç başlar. Süre dolunca kasa kendiliğinden kilitlenir, bilgisayarı kullanıyor olsan da. Süre dolmadan KeyKey'i yeniden açarsan kasa açık kalır; sayaç bir sonraki gizlemede baştan başlar. Pencere açık dururken bilgisayar seçtiğin süre boyunca hiç kullanılmazsa da kilitlenir. Bu sürede bilgisayarının başına geçen biri kasayı açık bulur.\n\nBilgisayar kilitlenince: Windows oturumun açık olduğu sürece kasa da açık kalır; KeyKey'i gizlemek ya da bilgisayarı boşta bırakmak kilitlemez. Tarayıcıdaki öneriler ve Ctrl+Shift+L hiç sormadan çalışır. Kasa yalnızca Win+L'de, ekran kapanınca ve uykuda kilitlenir. Bedeli: kilitlemeden kalktığın bilgisayara oturan biri senin adına giriş yapabilir. Başından kalkarken Win+L'ye bas; Windows'ta ekranın kendiliğinden kilitlenmesini de açık tut.\n\nKasa kendiliğinden kilitlendiğinde Windows Hello ekrana çıkmaz. KeyKey'i yeniden açtığında, Ctrl+Shift+L ile bir yere şifre girdiğinde ya da tarayıcıda KeyKey önerisine tıkladığında sorulur.\n\nİki ayarda da Win+L, ekranın kapanması ve uyku kasayı hemen kilitler.",
   "settingsPlainKeyboard": "Gizli olmayan kutularda normal klavye",
   "settingsPlainKeyboardHelp": "Kayıt adı, site, klasör ve aramada büyük harf, adres tuşları ve klavyenin önerileri gelir. Bu kutulara yazılanlar klavyenin sözlüğüne ve klavye bulutuna girebilir. Parola, kullanıcı adı, notlar ve kart bilgileri her zaman öğrenmesiz klavyeyle açılır.",
   "autofillFor": "{target} için",
@@ -1035,7 +1035,7 @@
   "trayLock": "Kilitle",
   "trayQuit": "Çık",
   "desktopQuickFill": "Kısayolla doldurma",
-  "desktopQuickFillHelp": "Bir giriş kutusuna tıkla ve kısayola bas: KeyKey seçtiğin kaydın kullanıcı adını ve parolasını o pencereye yazar. Tarayıcıda siteyi pencere başlığından tahmin eder; adres çubuğuna bak. Yönetici olarak çalışan pencerelere yazamaz.",
+  "desktopQuickFillHelp": "Bir giriş kutusuna tıkla ve kısayola bas: KeyKey seçtiğin kaydın kullanıcı adını ve parolasını o pencereye yazar. Eklenti kurulu değilse tarayıcıda siteyi pencere başlığından tahmin eder; adres çubuğuna bak. Yönetici olarak çalışan pencerelere yazamaz.",
   "desktopHotkey": "Kısayol",
   "desktopHotkeyNotRegistered": "Kayıtlı değil: başka bir program kullanıyor olabilir",
   "desktopCloseToTray": "Kapatınca bildirim alanında çalış",
@@ -1043,7 +1043,7 @@
   "desktopRunAtStartup": "Windows açılınca başlat",
   "desktopRunAtStartupHelp": "KeyKey penceresiz, bildirim alanında kilitli başlar.",
   "desktopSlowTyping": "Yavaş yaz",
-  "zenExtension": "Zen eklentisi",
+  "zenExtension": "Tarayıcı eklentisi",
   "zenExtensionConnected": "Bağlı · sürüm {version}",
   "@zenExtensionConnected": {
     "placeholders": {
@@ -1053,7 +1053,7 @@
     }
   },
   "zenExtensionNotConnected": "Bağlı değil · kurmak için dokun",
-  "zenExtensionHelp": "Zen'de bir giriş kutusuna tıklayınca KeyKey o sitenin kayıtlarını kutunun altında önerir; birine tıklayınca kutular dolar. Liste yalnızca adresi eşleşen kayıtları gösterir, parola yalnızca tıkladığın kayıt için ve yalnızca o sayfaya gider.\n\nKurmak için bu satıra dokun: KeyKey'in GitHub'daki son yayını açılır. Oradaki keykey-zen-….xpi dosyasına Zen'de tıkla ve \"Ekle\"ye bas. KeyKey açıkken eklenti kendiliğinden bağlanır.",
+  "zenExtensionHelp": "Zen ve Firefox'ta bir giriş kutusuna tıklayınca KeyKey o sitenin kayıtlarını kutunun altında önerir; birine tıklayınca kutular dolar. Liste yalnızca adresi eşleşen kayıtları gösterir, parola yalnızca tıkladığın kayıt için ve yalnızca o sayfaya gider.\n\nKurmak için bu satıra dokun: KeyKey'in GitHub'daki son yayını açılır. Oradaki keykey-zen-….xpi dosyasına Zen ya da Firefox'ta tıkla ve \"Ekle\"ye bas. KeyKey açıkken eklenti kendiliğinden bağlanır.",
   "zenExtensionOutdated": "Eski sürüm {version} · güncellemek için dokun",
   "@zenExtensionOutdated": {
     "placeholders": {
@@ -1063,7 +1063,7 @@
     }
   },
   "offerSave": "Yeni şifreleri kaydetmeyi öner",
-  "offerSaveHelp": "Açıkken Zen'de bir siteye yeni bir şifreyle giriş yaptığında, kayıt olduğunda ya da şifreni değiştirdiğinde sayfanın sağ üstünde KeyKey'in küçük bir şeridi çıkar ve şifreyi kaydetmek isteyip istemediğini sorar. Şifre şeritte görünmez. Kasandaki şifreyle aynıysa şerit çıkmaz.\n\n\"Bu sitede sorma\" dediğin siteler aşağıdaki listede durur. Liste kasa kilitliyken de okunabilmesi için ayrı bir dosyada, Windows'un senin hesabına bağlı şifrelemesiyle saklanır.",
+  "offerSaveHelp": "Açıkken Zen ya da Firefox'ta bir siteye yeni bir şifreyle giriş yaptığında, kayıt olduğunda ya da şifreni değiştirdiğinde sayfanın sağ üstünde KeyKey'in küçük bir şeridi çıkar ve şifreyi kaydetmek isteyip istemediğini sorar. Şifre şeritte görünmez. Kasandaki şifreyle aynıysa şerit çıkmaz.\n\n\"Bu sitede sorma\" dediğin siteler aşağıdaki listede durur. Liste kasa kilitliyken de okunabilmesi için ayrı bir dosyada, Windows'un senin hesabına bağlı şifrelemesiyle saklanır.",
   "neverSaveSites": "Sorulmayacak siteler",
   "neverSaveSitesEmpty": "Liste boş. Şeritte \"Bu sitede sorma\" dediğin siteler burada görünür.",
   "neverSaveRemove": "{site} sitesini listeden çıkar",
@@ -1075,7 +1075,7 @@
     }
   },
   "lockedSuggestions": "Kilitliyken siteleri göster",
-  "lockedSuggestionsHelp": "Açıkken KeyKey kilitliyken de Zen'deki listede o sitedeki kayıtlarının adını ve kullanıcı adını gösterir. Birine tıklayınca Windows Hello sorulur ve o kayıt doldurulur; parolalar kasada kalır, kasa açılmadan hiçbir yere gitmez.\n\nBunun için kayıtlarının site adresi, adı ve kullanıcı adı ayrı bir dosyada, Windows'un senin hesabına bağlı şifrelemesiyle saklanır. Diskin çalınırsa ya da bilgisayardaki başka bir Windows kullanıcısı bakarsa Windows parolan olmadan açılamaz. Ama senin hesabında çalışan bir program, örneğin yanlışlıkla kurduğun zararlı bir yazılım, KeyKey kilitliyken de bu listeyi okuyabilir: hangi sitelere hangi kullanıcı adıyla üye olduğunu öğrenir, parolalarını göremez.\n\nKapatırsan liste hemen silinir ve kilitliyken listede yalnızca \"KeyKey kilitli\" satırı çıkar.",
+  "lockedSuggestionsHelp": "Açıkken KeyKey kilitliyken de tarayıcıdaki listede o sitedeki kayıtlarının adını ve kullanıcı adını gösterir. Birine tıklayınca Windows Hello sorulur ve o kayıt doldurulur; parolalar kasada kalır, kasa açılmadan hiçbir yere gitmez.\n\nBunun için kayıtlarının site adresi, adı ve kullanıcı adı ayrı bir dosyada, Windows'un senin hesabına bağlı şifrelemesiyle saklanır. Diskin çalınırsa ya da bilgisayardaki başka bir Windows kullanıcısı bakarsa Windows parolan olmadan açılamaz. Ama senin hesabında çalışan bir program, örneğin yanlışlıkla kurduğun zararlı bir yazılım, KeyKey kilitliyken de bu listeyi okuyabilir: hangi sitelere hangi kullanıcı adıyla üye olduğunu öğrenir, parolalarını göremez.\n\nKapatırsan liste hemen silinir ve kilitliyken listede yalnızca \"KeyKey kilitli\" satırı çıkar.",
   "desktopSlowTypingHelp": "Harfler arasında kısa bekler. Harf kaçıran programlar için.",
   "desktopQuickFillNote": "Kısayol başka bir programın kendi kısayoluyla çakışırsa KeyKey'inki öncelik alır; böyle olursa kısayolu değiştir.",
   "hotkeyRecordTitle": "Kısayolu değiştir",

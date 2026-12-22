@@ -8,6 +8,16 @@
 
 namespace keykey {
 
+bool TestInstanceAllowed() {
+#ifdef _DEBUG
+  wchar_t value[2] = {};
+  return ::GetEnvironmentVariableW(L"KEYKEY_TEST_INSTANCE", value, 2) == 1 &&
+         value[0] == L'1';
+#else
+  return false;
+#endif
+}
+
 std::wstring BrowserPipeName() {
   HANDLE token = nullptr;
   if (!::OpenProcessToken(::GetCurrentProcess(), TOKEN_QUERY, &token)) {
@@ -29,6 +39,9 @@ std::wstring BrowserPipeName() {
       DWORD session = 0;
       if (::ProcessIdToSessionId(::GetCurrentProcessId(), &session)) {
         name += L"-" + std::to_wstring(session);
+#ifdef _DEBUG
+        if (TestInstanceAllowed()) name += L"-deneme";
+#endif
       } else {
         name.clear();
       }
