@@ -89,6 +89,15 @@ class AutofillActivity : FlutterFragmentActivity(), AutofillApi {
         } catch (error: RuntimeException) {
             return
         }
+        // Doldurma isteğini yalnızca formu gösteren uygulamanın kendisi
+        // başlatabilir. Niyetteki yapıyı o uygulama taşıyıp paket adını ve
+        // site alanını değiştirebildiği için sistemin bildirdiği çağıran
+        // paket (sonucu alacak etkinlik) forma güvenmenin tek dayanağıdır;
+        // eşleşmezse başka bir uygulama kendini güvenilen bir uygulama ya da
+        // site gibi gösteriyordur ve istek yok sayılır ("form yok"
+        // davranışı). Kaydetme yolu buraya girmez: oradaki form niyetten
+        // değil, bellekteki tek kullanımlık anahtardan gelir.
+        if (!AutofillCaller.trusted(callingPackage, form.packageName)) return
         // Hangi önerinin dokunulduğu niyetin eyleminden bilinir; formda o
         // türün alanı yoksa istek yok sayılır.
         val card = intent.action == ACTION_FILL_CARD
