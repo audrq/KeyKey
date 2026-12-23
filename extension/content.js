@@ -141,6 +141,21 @@
     true,
   );
 
+  // Odak zaten kutudaysa (autofocus ya da kapatma sonrası) focusin gelmez;
+  // tıklama da listeyi açsın.
+  document.addEventListener(
+    'click',
+    (event) => {
+      if (!event.isTrusted) return;
+      const field = fieldOf(event);
+      if (list && field === list.host) return;
+      if (F.shouldSuggest(field, document, window)) {
+        open(field);
+      }
+    },
+    true,
+  );
+
   document.addEventListener(
     'mousedown',
     (event) => {
