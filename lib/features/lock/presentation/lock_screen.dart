@@ -18,6 +18,7 @@ import 'package:keykey/core/platform/desktop_bridge.dart';
 import 'package:keykey/core/platform/platform_capabilities.dart';
 import 'package:keykey/core/vault/biometric_bridge.dart';
 import 'package:keykey/core/vault/vault_service.dart';
+import 'package:keykey/features/autofill/application/browser_bridge.dart';
 import 'package:keykey/features/autofill/application/quick_fill_controller.dart';
 import 'package:keykey/features/lock/application/lock_notice.dart';
 import 'package:keykey/features/lock/application/unlock_prompt.dart';
@@ -79,6 +80,10 @@ class _LockScreenState extends ConsumerState<LockScreen> {
   /// Windows: pencere açılınca ya da kısayolla doldurma başlayınca Hello
   /// istenir; isteğin pencere öne geldikten sonra açılması için kısa bekleme.
   Timer? _arrivalPrompt;
+
+  /// Kaydetme şeridinin işaretini tüketen gelişin süresi: simge durumundaki
+  /// pencere öne gelirken C++ olayı iki kez yollar; ikincisi de sormaz.
+  Timer? _sameArrival;
   StreamSubscription<void>? _showRequested;
 
   /// Parola kutusu odaklansın mı (klavye açılır). Telefonda parmak izi
@@ -131,7 +136,14 @@ class _LockScreenState extends ConsumerState<LockScreen> {
 
   /// Windows: kullanıcı KeyKey'i kullanmak istiyor; Hello açıksa sorulur.
   void _promptOnArrival() {
-    if (!_biometricReady) return;
+    if (!_biometricReady || (_sameArrival?.isActive ?? false)) return;
+    // Kaydetme şeridi Hello'yu az önce sordu ve geçilmedi: ana parola.
+    if (ref.read(browserBridgeProvider.notifier).takeHelloJustTried()) {
+      _sameArrival = Timer(arrivalPromptDelay, () {});
+      _showKeyboard();
+      _passwordFocus.requestFocus();
+      return;
+    }
     // Zen eklentisi Hello'yu az önce sordu ve geçilmedi: ana parola.
     if (_biometricJustTried) {
       _showKeyboard();
@@ -260,6 +272,7 @@ class _LockScreenState extends ConsumerState<LockScreen> {
   @override
   void dispose() {
     _arrivalPrompt?.cancel();
+    _sameArrival?.cancel();
     unawaited(_showRequested?.cancel());
     _countdown.dispose();
     _shake.dispose();

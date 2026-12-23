@@ -4,7 +4,7 @@ import 'dart:math';
 import 'dart:typed_data';
 import 'dart:ui' show PlatformDispatcher;
 
-import 'package:flutter/foundation.dart' show listEquals;
+import 'package:flutter/foundation.dart' show listEquals, visibleForTesting;
 import 'package:flutter/widgets.dart' show basicLocaleListResolution;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:keykey/core/platform/browser_link.dart';
@@ -124,6 +124,7 @@ final class BrowserBridge extends Notifier<BrowserBridgeState>
           unawaited(s.cancel());
         }
         _failPending();
+        _clearOffers();
       })
       ..listen(vaultControllerProvider, (previous, next) {
         // Kasa silindi (uzaktan silme) ya da yerine başkası geldi (geri
@@ -249,6 +250,7 @@ final class BrowserBridge extends Notifier<BrowserBridgeState>
     } else {
       connections.remove(connection);
       _tokens.removeWhere((_, t) => t.connection == connection);
+      _forgetOffers(connection);
     }
     state = state.copyWith(connections: connections);
     if (open) {
@@ -288,7 +290,7 @@ final class BrowserBridge extends Notifier<BrowserBridgeState>
       case 'offerAction' when id is int:
         await _offerAction(connection, id, decoded);
       case 'offerDone':
-        _saveOffers.remove(decoded['token']);
+        _offerDone(decoded['token']);
       case 'context' || 'filled' when id is int:
         _pending.remove(id)?.complete(decoded);
     }

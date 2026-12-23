@@ -133,11 +133,74 @@ void main() {
     expect(query['prompt'], 'consent');
   });
 
-  test('yanlış state reddedilir, jeton istenmez', () async {
+  /// Dönüş adresine [query] ile istek; durum kodu ve sayfa.
+  Future<(int, String)> visit(Uri url, Map<String, String> query) async {
+    final redirect = Uri.parse(url.queryParameters['redirect_uri']!);
+    final client = HttpClient();
+    try {
+      final request = await client.getUrl(
+        redirect.replace(queryParameters: query),
+      );
+      final response = await request.close();
+      return (response.statusCode, await utf8.decodeStream(response));
+    } finally {
+      client.close(force: true);
+    }
+  }
+
+  for (final (name, forged) in [
+    ('yanlış state', {'code': 'sahte-kod', 'state': 'baskasi'}),
+    ('yanlış state ile hata', {'error': 'access_denied', 'state': 'baskasi'}),
+    ('state yok', {'code': 'sahte-kod'}),
+  ]) {
+    test('$name: 400, giriş iptal olmaz, asıl dönüş beklenir', () async {
+      final url = Completer<Uri>();
+      final (:auth, opened: _) = build(
+        respond: (opened) {
+          url.complete(opened);
+          return null;
+        },
+      );
+      final pending = auth.signIn();
+      final (status, page) = await visit(await url.future, forged);
+      expect(status, HttpStatus.badRequest);
+      expect(page, isNot(contains('KeyKey')));
+      expect(tokenRequests, isEmpty);
+
+      final (ok, _) = await visit(await url.future, approve(await url.future));
+      expect(ok, HttpStatus.ok);
+      expect(await pending, isNotNull);
+      expect(tokenRequests.single['code'], 'yetki-kodu');
+    });
+  }
+
+  test('yanlış state sonrasında da zaman aşımı çalışır', () async {
+    final url = Completer<Uri>();
     final (:auth, opened: _) = build(
-      respond: (url) => {'code': 'yetki-kodu', 'state': 'baskasi'},
+      timeout: const Duration(seconds: 1),
+      respond: (opened) {
+        url.complete(opened);
+        return null;
+      },
     );
-    expect(await auth.signIn(), isNull);
+    final pending = auth.signIn();
+    await visit(await url.future, {'code': 'sahte-kod', 'state': 'baskasi'});
+    expect(await pending, isNull);
+    expect(tokenRequests, isEmpty);
+  });
+
+  test('yanlış state sonrasında da vazgeçilebilir', () async {
+    final url = Completer<Uri>();
+    final (:auth, opened: _) = build(
+      respond: (opened) {
+        url.complete(opened);
+        return null;
+      },
+    );
+    final pending = auth.signIn();
+    await visit(await url.future, {'code': 'sahte-kod', 'state': 'baskasi'});
+    auth.cancel();
+    expect(await pending, isNull);
     expect(tokenRequests, isEmpty);
   });
 
