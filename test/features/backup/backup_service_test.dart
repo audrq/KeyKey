@@ -162,6 +162,44 @@ void main() {
     key.dispose();
   });
 
+  test('kalabalık kasanın yedeği isolate ile üretilip açılıyor', () async {
+    final records = <StoredRecord>[];
+    for (var i = 0; i < 250; i++) {
+      final id = Uint8List(16);
+      id.buffer.asByteData().setUint32(0, i);
+      records.add(
+        StoredRecord(
+          id: id,
+          type: 'login',
+          blob: Uint8List.fromList(List.filled(300, i)),
+          createdAt: DateTime.utc(2026, 1, 1, i % 60),
+          updatedAt: DateTime.utc(2026, 2, 1, i % 60),
+        ),
+      );
+    }
+    await store.transaction(() async {
+      for (final record in records) {
+        await store.putRecord(record);
+      }
+    });
+
+    final bytes = await BackupService(
+      sodium: sodium,
+      store: store,
+    ).create(session, DateTime.utc(2026, 11, 7));
+    final codec = BackupCodec(sodium);
+    final file = codec.parse(bytes);
+    final key = await VaultCrypto(sodium)
+        .unlockWithPassword(file.header, password);
+    final contents = await codec.open(file, key);
+    key.dispose();
+
+    expect(contents.records, hasLength(records.length));
+    for (final (i, record) in contents.records.indexed) {
+      expect(record.blob, records[i].blob);
+    }
+  });
+
   test('son değişiklik ayar kaydını saymıyor', () async {
     final backups = BackupService(sodium: sodium, store: store);
     expect(await backups.latestChange(), isNull);

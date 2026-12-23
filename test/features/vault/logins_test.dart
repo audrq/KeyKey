@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:keykey/core/crypto/record_cipher.dart';
 import 'package:keykey/core/storage/vault_database.dart';
 import 'package:keykey/core/storage/vault_store.dart';
 import 'package:keykey/core/vault/vault_service.dart';
@@ -15,6 +16,76 @@ import 'package:keykey/features/vault/data/login_content.dart';
 import 'package:keykey/features/vault/data/login_passkey.dart';
 import 'package:keykey/features/vault/data/login_repository.dart';
 import 'package:sodium/sodium_sumo.dart';
+
+Uint8List _loginRecordId(int value) {
+  final id = Uint8List(16);
+  id.buffer.asByteData().setUint32(0, value);
+  return id;
+}
+
+Future<void> _seedLogins(
+  VaultStore store,
+  VaultSession session,
+  int count,
+) async {
+  final now = DateTime.utc(2026);
+  final records = <StoredRecord>[];
+  for (var i = 0; i < count; i++) {
+    final id = _loginRecordId(i);
+    final Uint8List plain;
+    const type = LoginRepository.recordType;
+    if (i == 3) {
+      plain = Uint8List.fromList(utf8.encode('{"version":99}'));
+    } else {
+      plain = LoginContent(
+        name: 'site-$i',
+        password: 'parola-$i',
+      ).toJsonBytes();
+    }
+    Uint8List blob;
+    try {
+      if (i == 1) {
+        blob = session.records.encrypt(
+          recordId: id,
+          type: RecordCipher.otpType,
+          plainText: plain,
+        );
+      } else if (i == 2) {
+        blob = session.records.encrypt(
+          recordId: _loginRecordId(100000 + i),
+          type: type,
+          plainText: plain,
+        );
+      } else {
+        blob = session.records.encrypt(
+          recordId: id,
+          type: type,
+          plainText: plain,
+        );
+      }
+    } finally {
+      plain.fillRange(0, plain.length, 0);
+    }
+    if (i == 0) {
+      blob = Uint8List.fromList(blob);
+      blob[blob.length - 1] ^= 1;
+    }
+    records.add(
+      StoredRecord(
+        id: id,
+        type: type,
+        blob: blob,
+        createdAt: now,
+        updatedAt: now,
+      ),
+    );
+  }
+  await store.transaction(() async {
+    for (final record in records) {
+      await store.putRecord(record);
+    }
+  });
+}
 
 void main() {
   const password = 'ilk-Ana-Parola-47';
@@ -421,6 +492,38 @@ void main() {
         throwsA(isA<VaultLockedException>()),
       );
     });
+
+    test('toplu yükleme başlarken kilitlenince VaultLockedException, çökme '
+        'yok', () async {
+      await _seedLogins(store, session, 200);
+
+      final future = repository.loadAll();
+      session.dispose();
+
+      await expectLater(future, throwsA(isA<VaultLockedException>()));
+    });
+
+    test(
+      'toplu yüklemeden sonra oturumun anahtarı çalışmaya devam ediyor',
+      () async {
+        await _seedLogins(store, session, 200);
+
+        final loaded = await repository.loadAll();
+        expect(loaded.unreadableCount, 4);
+        expect(loaded.items, hasLength(196));
+        expect(loaded.items.map((item) => item.content.name).toSet(), {
+          for (var i = 4; i < 200; i++) 'site-$i',
+        });
+
+        final added = await repository.add(
+          const LoginContent(name: 'yeni', password: 'yeni-parola'),
+        );
+        expect(added.content.name, 'yeni');
+        final again = await repository.loadAll();
+        expect(again.items, hasLength(197));
+        expect(again.unreadableCount, 4);
+      },
+    );
   });
 
   test('içerik dosyada düz metin olarak durmuyor', () async {

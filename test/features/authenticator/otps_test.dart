@@ -44,6 +44,77 @@ class _GatedOtpRepository extends OtpRepository {
   }
 }
 
+Uint8List _otpRecordId(int value) {
+  final id = Uint8List(16);
+  id.buffer.asByteData().setUint32(0, value);
+  return id;
+}
+
+Future<void> _seedOtps(
+  VaultStore store,
+  VaultSession session,
+  int count,
+) async {
+  final now = DateTime.utc(2026);
+  final records = <StoredRecord>[];
+  final secret = ascii.encode('12345678901234567890');
+  for (var i = 0; i < count; i++) {
+    final id = _otpRecordId(i);
+    final Uint8List plain;
+    const type = OtpRepository.recordType;
+    if (i == 3) {
+      plain = Uint8List.fromList(utf8.encode('{"version":99}'));
+    } else {
+      plain = OtpContent(
+        parameters: OtpParameters.totp(secret: secret),
+        issuer: 'servis-$i',
+      ).toJsonBytes();
+    }
+    Uint8List blob;
+    try {
+      if (i == 1) {
+        blob = session.records.encrypt(
+          recordId: id,
+          type: LoginRepository.recordType,
+          plainText: plain,
+        );
+      } else if (i == 2) {
+        blob = session.records.encrypt(
+          recordId: _otpRecordId(100000 + i),
+          type: type,
+          plainText: plain,
+        );
+      } else {
+        blob = session.records.encrypt(
+          recordId: id,
+          type: type,
+          plainText: plain,
+        );
+      }
+    } finally {
+      plain.fillRange(0, plain.length, 0);
+    }
+    if (i == 0) {
+      blob = Uint8List.fromList(blob);
+      blob[blob.length - 1] ^= 1;
+    }
+    records.add(
+      StoredRecord(
+        id: id,
+        type: type,
+        blob: blob,
+        createdAt: now,
+        updatedAt: now,
+      ),
+    );
+  }
+  await store.transaction(() async {
+    for (final record in records) {
+      await store.putRecord(record);
+    }
+  });
+}
+
 void main() {
   const password = 'ilk-Ana-Parola-47';
   const secretIssuer = 'gizli-servis-adi';
@@ -311,6 +382,36 @@ void main() {
         throwsA(isA<VaultLockedException>()),
       );
     });
+
+    test('toplu yükleme başlarken kilitlenince VaultLockedException, çökme '
+        'yok', () async {
+      await _seedOtps(store, session, 200);
+
+      final future = repository.loadAll();
+      session.dispose();
+
+      await expectLater(future, throwsA(isA<VaultLockedException>()));
+    });
+
+    test(
+      'toplu yüklemeden sonra oturumun anahtarı çalışmaya devam ediyor',
+      () async {
+        await _seedOtps(store, session, 200);
+
+        final loaded = await repository.loadAll();
+        expect(loaded.unreadableCount, 4);
+        expect(loaded.items, hasLength(196));
+        expect(loaded.items.map((item) => item.content.issuer).toSet(), {
+          for (var i = 4; i < 200; i++) 'servis-$i',
+        });
+
+        final added = await repository.add(totp('yeni'));
+        expect(added.content.issuer, 'yeni');
+        final again = await repository.loadAll();
+        expect(again.items, hasLength(197));
+        expect(again.unreadableCount, 4);
+      },
+    );
   });
 
   test('içerik dosyada düz metin olarak durmuyor', () async {

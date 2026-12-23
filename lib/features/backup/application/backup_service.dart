@@ -48,12 +48,15 @@ class BackupService {
   /// Açık kasanın yedeğini üretir. Kasa kilitlenirse `VaultLockedException`.
   Future<Uint8List> create(VaultSession session, DateTime now) async {
     final records = await _store.allRecords();
-    return await _codec.encode(
+    final bytes = await _codec.encode(
       header: session.header,
       vaultKey: session.vaultKey,
       records: records,
       createdAt: now,
     );
+    // İş sürerken kasa kilitlendiyse yedeği döndürme.
+    final _ = session.vaultKey;
+    return bytes;
   }
 }
 

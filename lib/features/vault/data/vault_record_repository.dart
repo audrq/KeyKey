@@ -51,6 +51,7 @@ class VaultRecordRepository<C extends VaultItemContent<C>> {
     required this._sodium,
     required this.type,
     required this._decode,
+    required this._parseContent,
     DateTime Function()? clock,
   }) : _clock = clock ?? DateTime.now;
 
@@ -67,21 +68,39 @@ class VaultRecordRepository<C extends VaultItemContent<C>> {
   /// Çözülmüş baytları okur; uymayan içerikte
   /// [InvalidRecordContentException] fırlatır.
   final C Function(Uint8List bytes) _decode;
+
+  /// Toplu çözmede kullanılan üst düzey okuyucu; uymayan içerikte `null`
+  /// döndürür.
+  final C? Function(int index, Uint8List plain) _parseContent;
+
   final DateTime Function() _clock;
 
   /// Bütün kayıtları çözer. Açılamayan kayıt listeyi düşürmez.
   Future<LoadedRecords<C>> loadAll() async {
     final stored = await _store.recordsOfType(type);
     final cipher = _session.records;
+    final records = [
+      for (final record in stored) (id: record.id, blob: record.blob),
+    ];
+    final contents = await cipher.decryptAll<C>(type, records, _parseContent);
+    // İş sürerken kasa kilitlendiyse çözülen kayıtları döndürme.
+    final _ = _session.records;
     final items = <VaultRecord<C>>[];
     var unreadable = 0;
-    for (final record in stored) {
-      final item = _decrypt(cipher, record);
-      if (item == null) {
+    for (final (index, content) in contents.indexed) {
+      if (content == null) {
         unreadable++;
-      } else {
-        items.add(item);
+        continue;
       }
+      final record = stored[index];
+      items.add(
+        VaultRecord(
+          id: record.id,
+          content: content,
+          createdAt: record.createdAt,
+          updatedAt: record.updatedAt,
+        ),
+      );
     }
     return LoadedRecords(items: items, unreadableCount: unreadable);
   }
@@ -229,6 +248,7 @@ VaultRecordRepository<CardContent> cardRepository({
   sodium: sodium,
   type: VaultRecordRepository.cardType,
   decode: CardContent.fromJsonBytes,
+  parseContent: _parseCardContent,
   clock: clock,
 );
 
@@ -243,5 +263,22 @@ VaultRecordRepository<NoteContent> noteRepository({
   sodium: sodium,
   type: VaultRecordRepository.noteType,
   decode: NoteContent.fromJsonBytes,
+  parseContent: _parseNoteContent,
   clock: clock,
 );
+
+CardContent? _parseCardContent(int _, Uint8List plain) {
+  try {
+    return CardContent.fromJsonBytes(plain);
+  } on InvalidRecordContentException {
+    return null;
+  }
+}
+
+NoteContent? _parseNoteContent(int _, Uint8List plain) {
+  try {
+    return NoteContent.fromJsonBytes(plain);
+  } on InvalidRecordContentException {
+    return null;
+  }
+}
