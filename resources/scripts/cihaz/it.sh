@@ -74,7 +74,7 @@ for file in $files; do
   else
     echo "KALDI: $file (çıkış=$status, ${elapsed}s)"
     filtered=$(tr '\r' '\n' <"$log" \
-      | grep -E 'Expected:|Actual:|\[E\]|All tests passed|Some tests failed|^[+][0-9]+' \
+      | grep -E 'Failed to load|Expected:|Actual:|\[E\]|All tests passed|Some tests failed|^[+][0-9]+' \
       | cut -c1-200 | tail -5 || true)
     if [[ -n "$filtered" ]]; then
       printf '%s\n' "$filtered" >&2
