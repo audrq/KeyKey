@@ -462,7 +462,7 @@ Proje sahibi (2026-12-23): bakım bölümlerinde işaretsiz kalan bütün işler
 - [x] Doldurma, kart doldurma ve passkey'de köprü çağrısı hata verirse pencere boş kalmıyor, kapanıyor.
 - [ ] Geliştirme aracındaki üç `domutils` uyarısı açık kalıyor: düzeltilmiş sürümle çalışan `web-ext` yayımı yok ([bağımlılıklar](docs/bagimliliklar.md)).
 - [ ] Google Drive senkronu yeni başlıkla gerçek bir hesapta denenmedi.
-- [ ] 1.25.2 yayını: Play iç test ve kapalı test, GitHub.
+- [x] 1.25.2 yayını: Play iç test ve kapalı test, GitHub (2026-12-23, PR #91). Emülatörde (API 36) on cihaz testi geçti; bağımsız güvenlik ve arayüz incelemelerinin bulguları aynı sürümde kapandı.
 
 ## Riskler
 

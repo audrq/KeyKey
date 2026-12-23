@@ -21,7 +21,7 @@ KeyKey'deki kullanıcıya görünen değişiklikler. Sürüm numaraları [anlams
 
 ### Henüz denenmeyenler
 
-Sıkıştırılmış yanıt düzeltmesi gerçek bir WebDAV sunucusuyla (wsgidav) denendi. Google Drive yeni başlıkla gerçek serviste henüz denenmedi. Bir sorun görürsen [bildir](https://github.com/audrq/KeyKey/issues).
+Sıkıştırılmış yanıt düzeltmesi gerçek bir WebDAV sunucusuyla (wsgidav) denendi. Google Drive yeni başlıkla gerçek serviste henüz denenmedi. Yayın dosyaları otomatik denetimlerden geçti; Windows kurucusu ve Play'deki sürüm elle kurulup denenmedi (Android kodu emülatörde deneme derlemesiyle sınandı). Bir sorun görürsen [bildir](https://github.com/audrq/KeyKey/issues).
 
 ## 1.25.1
 
