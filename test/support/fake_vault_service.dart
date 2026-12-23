@@ -695,9 +695,14 @@ class FakeSettingsRepository implements SettingsRepository {
   }
 
   @override
-  Future<void> save(AppSettings settings) async {
+  Future<AppSettings> save(
+    AppSettings settings, {
+    AppSettings Function(AppSettings)? change,
+  }) async {
     if (saveError case final error?) throw error;
-    this.settings = settings;
+    final updated = change == null ? settings : change(this.settings);
+    this.settings = updated;
+    return updated;
   }
 }
 

@@ -2768,6 +2768,24 @@
       }
     }
   },
+  "loginImportPasswordHistory": "{count, plural, =1{The password history of 1 entry was not imported; KeyKey does not import password history.} other{The password history of {count} entries was not imported; KeyKey does not import password history.}}",
+  "@loginImportPasswordHistory": {
+    "description": "Notice in the import list for Bitwarden entries with password history.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "loginImportLinkedFields": "{count, plural, =1{Linked custom fields of 1 entry were not imported; KeyKey does not import linked custom fields.} other{Linked custom fields of {count} entries were not imported; KeyKey does not import linked custom fields.}}",
+  "@loginImportLinkedFields": {
+    "description": "Notice in the import list for Bitwarden entries with linked custom fields.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "exportTitle": "Export unencrypted",
   "@exportTitle": {
     "description": "Settings tile for the plaintext export."

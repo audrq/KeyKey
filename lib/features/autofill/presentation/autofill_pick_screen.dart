@@ -234,7 +234,28 @@ class _AutofillPickScreenState extends ConsumerState<AutofillPickScreen> {
         // Kopyalanamazsa doldurma yine yapılır.
       }
     }
-    await bridge.fill(username: username, password: password, notice: notice);
+    try {
+      await bridge.fill(username: username, password: password, notice: notice);
+    } on Object catch (error, stack) {
+      FlutterError.reportError(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stack,
+          library: 'KeyKey doldurma',
+        ),
+      );
+      try {
+        await bridge.cancel();
+      } on Object catch (cancelError, cancelStack) {
+        FlutterError.reportError(
+          FlutterErrorDetails(
+            exception: cancelError,
+            stack: cancelStack,
+            library: 'KeyKey doldurma',
+          ),
+        );
+      }
+    }
   }
 
   /// Ayar açıksa kayda bağlı TOTP hesabının güncel kodu. Hata doldurmayı

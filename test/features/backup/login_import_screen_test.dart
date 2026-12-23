@@ -66,9 +66,12 @@ void main() {
   Future<void> openImport(
     WidgetTester tester, {
     List<Override> overrides = const [],
+    Locale locale = const Locale('tr'),
   }) async {
+    final english = locale.languageCode == 'en';
     await pumpKeyKey(
       tester,
+      locale: locale,
       extraOverrides: overrides,
       status: VaultOpen(service.newSession()),
       service: service,
@@ -81,10 +84,10 @@ void main() {
     await tester.tap(find.byIcon(Icons.settings_outlined));
     await tester.pumpAndSettle();
     final container = ProviderScope.containerOf(
-      tester.element(find.text('Yedekle')),
+      tester.element(find.text(english ? 'Back up' : 'Yedekle')),
     );
     documents.readGate = () => container.read(externalActivityGateProvider);
-    final tile = find.text('İçe aktar');
+    final tile = find.text(english ? 'Import' : 'İçe aktar');
     await tester.scrollUntilVisible(tile, 200);
     await tester.ensureVisible(tile);
     await tester.pumpAndSettle();
@@ -304,6 +307,115 @@ void main() {
       expect(state.items, isEmpty);
     },
   );
+
+  Map<String, Object?> droppedDataLogin(String name, {String? password}) => {
+    'type': 1,
+    'name': name,
+    'passwordHistory': [
+      {'lastUsedDate': '2026-01-01T00:00:00.000Z', 'password': 'eski'},
+    ],
+    'fields': [
+      {'name': 'Kullanıcı', 'value': 'u', 'type': 3, 'linkedId': 100},
+    ],
+    'login': {'username': 'u', 'password': password ?? 'p'},
+  };
+
+  testWidgets('parola geçmişi ve bağlı alanlar önizlemede söyleniyor', (
+    tester,
+  ) async {
+    documents.nextOpen = DocumentOpened(
+      Uint8List.fromList(
+        utf8.encode(
+          jsonEncode({
+            'encrypted': false,
+            'items': [droppedDataLogin('Geçmişli')],
+          }),
+        ),
+      ),
+    );
+    await openImport(tester);
+
+    expect(
+      find.text(
+        '1 kaydın parola geçmişi alınmadı; KeyKey parola geçmişini içe '
+        'aktarmaz.',
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.text(
+        '1 kaydın bağlı özel alanları alınmadı; KeyKey bunları içe aktarmaz.',
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('alınmayan veri yoksa bildirim çıkmıyor', (tester) async {
+    documents.nextOpen = DocumentOpened(fixture('bitwarden.json'));
+    await openImport(tester);
+
+    expect(find.textContaining('parola geçmişi'), findsNothing);
+    expect(find.textContaining('bağlı özel alanlar'), findsNothing);
+  });
+
+  testWidgets('İngilizce tekil bildirimler', (tester) async {
+    documents.nextOpen = DocumentOpened(
+      Uint8List.fromList(
+        utf8.encode(
+          jsonEncode({
+            'encrypted': false,
+            'items': [droppedDataLogin('Bir')],
+          }),
+        ),
+      ),
+    );
+    await openImport(tester, locale: const Locale('en'));
+    expect(
+      find.text(
+        'The password history of 1 entry was not imported; KeyKey does not '
+        'import password history.',
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.text(
+        'Linked custom fields of 1 entry were not imported; KeyKey does not '
+        'import linked custom fields.',
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('İngilizce çoğul bildirimler', (tester) async {
+    documents.nextOpen = DocumentOpened(
+      Uint8List.fromList(
+        utf8.encode(
+          jsonEncode({
+            'encrypted': false,
+            'items': [
+              droppedDataLogin('Bir', password: 'p1'),
+              droppedDataLogin('İki', password: 'p2'),
+            ],
+          }),
+        ),
+      ),
+    );
+    await openImport(tester, locale: const Locale('en'));
+    expect(
+      find.text(
+        'The password history of 2 entries was not imported; KeyKey does '
+        'not import password history.',
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.text(
+        'Linked custom fields of 2 entries were not imported; KeyKey does '
+        'not import linked custom fields.',
+      ),
+      findsOneWidget,
+    );
+  });
 
   testWidgets("passkey'ler önizlemede sayılıp kayıtla ekleniyor", (
     tester,

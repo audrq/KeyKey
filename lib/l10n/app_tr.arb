@@ -706,6 +706,8 @@
   "keepassKeyFileCorrupt": "Anahtar dosyası bozuk.",
   "loginImportAttachments": "{count, plural, other{{count} kaydın ekleri alınmadı; KeyKey'de dosya eki yok.}}",
   "loginImportRecycleBin": "{count, plural, other{Çöp kutusundaki {count} kayıt alınmadı.}}",
+  "loginImportPasswordHistory": "{count, plural, other{{count} kaydın parola geçmişi alınmadı; KeyKey parola geçmişini içe aktarmaz.}}",
+  "loginImportLinkedFields": "{count, plural, other{{count} kaydın bağlı özel alanları alınmadı; KeyKey bunları içe aktarmaz.}}",
   "exportTitle": "Şifresiz dışa aktar",
   "exportHelp": "Başka bir parola yöneticisine geçmek için CSV ya da JSON dosyası",
   "exportWarningTitle": "Bu dosya şifresiz",

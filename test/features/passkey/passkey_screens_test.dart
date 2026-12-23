@@ -37,6 +37,11 @@ class FakePasskeyBridge implements PasskeyBridge {
   PasskeyError? failed;
   bool cancelled = false;
 
+  /// Yanıt ya da iptal Android'de hata verir.
+  bool failFinish = false;
+  bool failCancel = false;
+  int cancelCalls = 0;
+
   @override
   Future<PasskeyRequest?> request() async => passkeyRequest;
 
@@ -50,18 +55,44 @@ class FakePasskeyBridge implements PasskeyBridge {
   Future<List<AppDomain>> appDomains(String packageName) async => domains;
 
   @override
-  Future<void> finishCreate(String responseJson) async =>
-      created = responseJson;
+  Future<void> finishCreate(String responseJson) async {
+    if (failFinish) throw PlatformException(code: 'olusturulamadi');
+    created = responseJson;
+  }
 
   @override
-  Future<void> finishGet(List<PasskeyAssertion> assertions) async =>
-      got = assertions;
+  Future<void> finishGet(List<PasskeyAssertion> assertions) async {
+    if (failFinish) throw PlatformException(code: 'giris-yapilamadi');
+    got = assertions;
+  }
 
   @override
-  Future<void> fail(PasskeyError error) async => failed = error;
+  Future<void> fail(PasskeyError error) async {
+    if (failFinish) throw PlatformException(code: 'reddedilemedi');
+    failed = error;
+  }
 
   @override
-  Future<void> cancel() async => cancelled = true;
+  Future<void> cancel() async {
+    cancelCalls++;
+    if (failCancel) throw PlatformException(code: 'iptal-edilemedi');
+    cancelled = true;
+  }
+}
+
+/// [action] sürerken Flutter'a bildirilen hataları toplar.
+Future<List<FlutterErrorDetails>> captureErrors(
+  Future<void> Function() action,
+) async {
+  final errors = <FlutterErrorDetails>[];
+  final previous = FlutterError.onError;
+  FlutterError.onError = errors.add;
+  try {
+    await action();
+  } finally {
+    FlutterError.onError = previous;
+  }
+  return errors;
 }
 
 class FakeKeys implements PasskeyKeys {
@@ -419,6 +450,32 @@ void main() {
       expect(logins.items.first.content.passkeys, isEmpty);
       expect(locked(tester), isTrue);
     });
+
+    testWidgets(
+      'köprü yanıtı hata verirse bildiriliyor ve pencere iptal ediliyor',
+      (tester) async {
+        final bridge = await pump(
+          tester,
+          status: VaultOpen(service.newSession()),
+          request: create(chrome),
+        );
+        bridge.failFinish = true;
+
+        final errors = await captureErrors(() async {
+          await tester.tap(
+            find.widgetWithText(FilledButton, 'Passkey oluştur'),
+          );
+          await tester.pumpAndSettle();
+        });
+
+        expect(errors, hasLength(1));
+        expect(errors.single.library, 'KeyKey passkey');
+        expect(errors.single.exception, isA<PlatformException>());
+        expect(bridge.cancelled, isTrue);
+        expect(locked(tester), isTrue);
+        expect(find.text('Passkey oluştur'), findsNothing);
+      },
+    );
   });
 
   group('giriş', () {
