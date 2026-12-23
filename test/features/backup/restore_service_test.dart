@@ -876,6 +876,93 @@ void main() {
       });
     });
 
+    group('okunamayan ayar kaydı ek onayı kapatmıyor', () {
+      // Ayar kaydının kimliği 16 sıfır bayttır (`id(0)`).
+      Future<void> putBrokenSettings(_Vault vault) =>
+          put(vault, 0, type: 'settings', json: '{"version":99}');
+
+      Future<OpenedBackup> openA() async => await RestoreService(
+        sodium: sodium,
+        store: b.store,
+      ).openWithPassword(await backupOf(a), passwordA);
+
+      /// `b` telefonunda artık `a` kasası var; yazılan ayar kaydı.
+      Future<AppSettings> written() async {
+        final record = (await b.store.getRecord(id(0)))!;
+        return AppSettings.tryParse(
+          Uint8List.fromList(utf8.encode(readPlain(a, record))),
+        )!;
+      }
+
+      void expectSafe(AppSettings settings) {
+        expect(settings.otpRequireAuth, isTrue);
+        expect(settings.autofillCopyOtp, isFalse);
+      }
+
+      void expectDefaults(AppSettings settings) {
+        expect(settings.otpRequireAuth, isFalse);
+        expect(settings.autofillCopyOtp, isTrue);
+      }
+
+      final sync = WebDavSyncSettings(
+        folder: Uri.parse('https://bulut.example.com/dav/KeyKey/'),
+        username: 'ayse',
+        appPassword: 'p',
+      );
+
+      test('değiştirme: bozuk ayar kaydı', () async {
+        await put(a, 1);
+        await putBrokenSettings(a);
+        final opened = await openA();
+        await RestoreService(sodium: sodium, store: b.store).replace(opened);
+        expectSafe(await written());
+        opened.dispose();
+      });
+
+      test('değiştirme: ayar kaydı hiç yoksa varsayılan', () async {
+        await put(a, 1);
+        final opened = await openA();
+        await RestoreService(sodium: sodium, store: b.store).replace(opened);
+        expectDefaults(await written());
+        opened.dispose();
+      });
+
+      test('katılma: bu telefonun ayar kaydı biçime uymuyor', () async {
+        await put(a, 1);
+        await putBrokenSettings(b);
+        final opened = await openA();
+        await RestoreService(
+          sodium: sodium,
+          store: b.store,
+        ).join(opened, b.session, sync);
+        expectSafe(await written());
+        opened.dispose();
+      });
+
+      test('katılma: dosyadaki ayar kaydı bozuk, telefonda yok', () async {
+        await put(a, 1);
+        await putBrokenSettings(a);
+        final opened = await openA();
+        await RestoreService(
+          sodium: sodium,
+          store: b.store,
+        ).join(opened, b.session, sync);
+        expectSafe(await written());
+        opened.dispose();
+      });
+
+      test('katılma: hiç ayar kaydı yoksa varsayılan', () async {
+        await put(a, 1);
+        final opened = await openA();
+        await RestoreService(
+          sodium: sodium,
+          store: b.store,
+        ).join(opened, b.session, sync);
+        expectDefaults(await written());
+        opened.dispose();
+      });
+    });
+
     test('aynı kimlikte farklı türdeki kayda dokunulmuyor', () async {
       await put(a, 1, type: 'otp', updatedAt: DateTime.utc(2026, 12));
       await put(b, 1, json: '{"b":1}');

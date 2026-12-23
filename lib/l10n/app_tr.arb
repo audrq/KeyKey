@@ -661,7 +661,7 @@
   "restoreCancel": "Vazgeç",
   "restoreMerged": "{added} kayıt eklendi, {updated} kayıt güncellendi.",
   "restoreDone": "Yedek geri yüklendi.",
-  "restoreSkipped": "{count, plural, other{{count} kayıt okunamadığı için alınmayacak. Yedek dosyasını sakla.}}",
+  "restoreSkipped": "{count, plural, other{{count} kayıt okunamadığı için alınmayacak. Yedek dosyasını başka bir klasöre kopyalayıp sakla.}}",
   "restoreFailed": "Geri yükleme başarısız oldu. Kasana dokunulmadı.",
   "backupReminderNever": "Henüz yedek almadın. Bu cihaz kaybolursa kasandaki her şey de kaybolur.",
   "backupReminderStale": "Son yedeğinden sonra kasanda değişiklik var ve o yedek iki haftadan eski.",
