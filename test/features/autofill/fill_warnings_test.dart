@@ -10,7 +10,7 @@ import 'package:keykey/features/vault/data/login_repository.dart';
 void main() {
   LoginItem item(int id) => LoginItem(
     id: Uint8List.fromList([id]),
-    content: const LoginContent(name: 'Kayıt'),
+    content: const LoginContent(name: 'Kayıt', password: 'deneme'),
     createdAt: DateTime(2026),
     updatedAt: DateTime(2026),
   );
@@ -109,6 +109,44 @@ void main() {
       expect(result, same(matched));
     });
 
+    test('parola alanı olan formda parolasız kayıtla liste açılır', () {
+      // Yalnızca passkey tutan kayıt: parola alanına yazacak bir şeyi yok.
+      final passkeyOnly = LoginItem(
+        id: matched.id,
+        content: matched.content.copyWith(password: ''),
+        createdAt: matched.createdAt,
+        updatedAt: matched.updatedAt,
+      );
+      expect(
+        directFillCandidate(
+          target: app,
+          matches: only(passkeyOnly, LoginMatchKind.app),
+        ),
+        isNull,
+      );
+    });
+
+    test('yalnız kullanıcı adı istenen formda parolasız kayıt da dolar', () {
+      final passkeyOnly = LoginItem(
+        id: matched.id,
+        content: matched.content.copyWith(password: ''),
+        createdAt: matched.createdAt,
+        updatedAt: matched.updatedAt,
+      );
+      const firstStep = AutofillTarget(
+        packageName: 'io.github.aaudraa.ornekgiris',
+        certsSha256: [cert],
+        hasPasswordField: false,
+      );
+      expect(
+        directFillCandidate(
+          target: firstStep,
+          matches: only(passkeyOnly, LoginMatchKind.app),
+        ),
+        same(passkeyOnly),
+      );
+    });
+
     test('doğrulanmış sitedeki tek kayıt doğrudan dolar', () {
       final result = directFillCandidate(
         target: app,
@@ -139,7 +177,7 @@ void main() {
     // olabilir; kullanıcı kaydı listede görüp seçer.
     LoginItem at(String url) => LoginItem(
       id: Uint8List.fromList([9]),
-      content: LoginContent(name: 'Site', urls: [url]),
+      content: LoginContent(name: 'Site', password: 'deneme', urls: [url]),
       createdAt: DateTime(2026),
       updatedAt: DateTime(2026),
     );

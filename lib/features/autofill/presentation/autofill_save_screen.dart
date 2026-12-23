@@ -125,10 +125,16 @@ class _AutofillSaveScreenState extends ConsumerState<AutofillSaveScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final matches = switch (ref.watch(autofillMatchesProvider)) {
+    final matching = ref.watch(autofillMatchesProvider);
+    final matches = switch (matching) {
       AsyncData(:final value) => value,
       _ => LoginMatches.empty,
     };
+    // Eşleşmeler gelmeden kaydedilirse var olan kaydın ikizi oluşur. Okuma ya
+    // da eşleştirme başarısızsa düğme açık kalır: yazılan değer kaybolmasın.
+    final searching =
+        ref.watch(loginsControllerProvider) is LoginsLoading ||
+        (matching.isLoading && !matching.hasError);
     final existing = existingLoginFor(matches, widget.save);
     final app = _binding.app;
     final url = _binding.url ?? ref.watch(saveSiteProvider).value;
@@ -226,7 +232,7 @@ class _AutofillSaveScreenState extends ConsumerState<AutofillSaveScreen> {
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
             child: FilledButton(
-              onPressed: _busy || _name.text.trim().isEmpty
+              onPressed: _busy || searching || _name.text.trim().isEmpty
                   ? null
                   : () => unawaited(_addNew()),
               child: Text(l10n.loginSave),
