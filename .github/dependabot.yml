@@ -10,6 +10,14 @@ updates:
       pub-kucuk:
         patterns: ["*"]
         update-types: ["minor", "patch"]
+    # Flutter 3.50'ye geçince kaldır: bu sürümler Dart 3.14 istiyor.
+    ignore:
+      - dependency-name: "sodium"
+        versions: [">=4.1.4"]
+      - dependency-name: "xml"
+        versions: [">=7.2.0"]
+      - dependency-name: "very_good_analysis"
+        versions: [">=11.1.0"]
     labels: ["alan: altyapı"]
     commit-message:
       prefix: altyapı
