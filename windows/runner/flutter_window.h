@@ -36,6 +36,10 @@ class FlutterWindow : public Win32Window {
   // KeyKey'in Pigeon köprülerinin Windows karşılıklarını kaydeder.
   void RegisterPlatformApis();
 
+  // Motorun takılı kalan boyutlandırmasını çözer: Flutter penceresine hiç
+  // çizilmemiş bir boyut verir, kare gelince asıl boyuta döndürür.
+  void NudgeSurface();
+
   std::unique_ptr<keykey::WindowsBiometric> biometric_;
   std::unique_ptr<keykey::WindowsClipboard> clipboard_;
   std::unique_ptr<keykey::WindowsWebLinks> web_links_;
@@ -46,6 +50,11 @@ class FlutterWindow : public Win32Window {
   std::unique_ptr<keykey::WindowGeometry> geometry_;
 
   bool start_hidden_;
+
+  // Simge durumundan dönüş de bir göstermedir.
+  bool minimized_ = false;
+  // Süren dürtmenin deneme sayısı; yoksa 0.
+  int nudge_ = 0;
 
   // The project to run.
   flutter::DartProject project_;

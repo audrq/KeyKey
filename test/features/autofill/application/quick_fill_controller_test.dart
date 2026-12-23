@@ -11,6 +11,7 @@ import 'package:keykey/core/storage/vault_database.dart';
 import 'package:keykey/core/storage/vault_store.dart';
 import 'package:keykey/features/autofill/application/quick_fill_controller.dart';
 import 'package:keykey/features/autofill/data/quick_fill_choices.dart';
+import 'package:keykey/features/autofill/domain/browser_frame.dart';
 import 'package:keykey/features/lock/application/quick_fill_grace.dart';
 import 'package:keykey/features/lock/application/vault_controller.dart';
 import 'package:keykey/features/vault/application/logins_controller.dart';
@@ -192,6 +193,29 @@ void main() {
       await container.read(quickFillControllerProvider.notifier).cancel();
       expect(container.read(quickFillControllerProvider), isA<QuickFillIdle>());
       expect(api.calls.last, 'exitQuickFill');
+    });
+
+    test('"Hello az önce soruldu" seçim penceresiyle biter', () async {
+      void open() => controller().openForFrame(
+        BrowserFrame(
+          connection: 1,
+          tabId: 3,
+          frameId: 0,
+          origin: WebOrigin.parse('https://github.com')!,
+        ),
+        QuickFillField.password,
+        biometricTried: true,
+      );
+
+      open();
+      expect(controller().biometricJustTried, isTrue);
+      await controller().cancel();
+      expect(controller().biometricJustTried, isFalse);
+
+      open();
+      bridge.onQuickFillFocusLost();
+      await pumpEventQueue();
+      expect(controller().biometricJustTried, isFalse);
     });
 
     test('kip açıkken ikinci kısayol hedefi değiştirmez', () async {

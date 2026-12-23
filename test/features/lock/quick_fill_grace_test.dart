@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -9,6 +12,8 @@ import 'package:keykey/features/autofill/application/quick_fill_controller.dart'
 import 'package:keykey/features/lock/application/lock_clock.dart';
 import 'package:keykey/features/lock/application/quick_fill_grace.dart';
 import 'package:keykey/features/lock/application/vault_controller.dart';
+import 'package:keykey/features/vault/data/login_content.dart';
+import 'package:keykey/features/vault/data/login_repository.dart';
 import 'package:sodium/sodium_sumo.dart';
 
 import '../../support/fake_desktop_api.dart';
@@ -112,9 +117,11 @@ void main() {
     }
 
     late DesktopBridge bridge;
+    late FakeDesktopApi api;
 
     Future<ProviderContainer> pumpOpen(WidgetTester tester) async {
-      bridge = DesktopBridge(FakeDesktopApi(), listen: false);
+      api = FakeDesktopApi();
+      bridge = DesktopBridge(api, listen: false);
       await pumpKeyKey(
         tester,
         status: VaultOpen(service.newSession()),
@@ -177,6 +184,84 @@ void main() {
         isA<QuickFillActive>(),
       );
       expect(container.read(vaultControllerProvider), isA<VaultOpen>());
+    });
+
+    // Kısayolun penceresi açık, seçim yapıldı, yazma sürüyor. C++ yazmadan
+    // önce pencereyi geri gizler.
+    late Future<void> fill;
+    Future<void> startTyping(
+      WidgetTester tester,
+      ProviderContainer container, {
+      Duration waited = Duration.zero,
+    }) async {
+      api.typeGate = Completer();
+      container.read(quickFillGraceProvider.notifier).start();
+      bridge.onHotkey(
+        QuickFillTargetInfo(
+          exeName: 'steam.exe',
+          title: 'S',
+          focusKnown: true,
+          field: QuickFillField.unknown,
+        ),
+      );
+      await tester.pump();
+      clock.advance(waited);
+      fill = container
+          .read(quickFillControllerProvider.notifier)
+          .fill(
+            LoginItem(
+              id: Uint8List.fromList([1]),
+              content: const LoginContent(name: 'S', password: 'p'),
+              createdAt: DateTime(2026),
+              updatedAt: DateTime(2026),
+            ),
+            QuickFillAction.both,
+          );
+      await tester.pump();
+      expect(api.typed, hasLength(1));
+      bridge.onWindowHidden();
+      await tester.pump();
+    }
+
+    testWidgets('süre seçim penceresinde dolduysa yazma kesilmez, kasa '
+        'yazma bitince kilitlenir', (tester) async {
+      final container = await pumpOpen(tester);
+      await startTyping(tester, container, waited: const Duration(minutes: 3));
+      expect(container.read(vaultControllerProvider), isA<VaultOpen>());
+      expect(api.calls, isNot(contains('exitQuickFill')));
+      api.typeGate!.complete(TypeResult.ok);
+      await tester.pump();
+      await fill;
+      expect(container.read(vaultControllerProvider), isA<VaultLocked>());
+    });
+
+    testWidgets('süre yazma sürerken dolarsa kilit yazma bitince', (
+      tester,
+    ) async {
+      final container = await pumpOpen(tester);
+      await startTyping(
+        tester,
+        container,
+        waited: const Duration(minutes: 1, seconds: 59),
+      );
+      clock.advance(const Duration(seconds: 2));
+      await tester.pump(const Duration(seconds: 2));
+      expect(container.read(vaultControllerProvider), isA<VaultOpen>());
+      api.typeGate!.complete(TypeResult.ok);
+      await tester.pump();
+      await fill;
+      expect(container.read(vaultControllerProvider), isA<VaultLocked>());
+    });
+
+    testWidgets('yazma hiç bitmezse kasa yine kilitlenir', (tester) async {
+      final container = await pumpOpen(tester);
+      await startTyping(tester, container, waited: const Duration(minutes: 3));
+      clock.advance(const Duration(minutes: 1, seconds: 1));
+      await tester.pump(const Duration(minutes: 1, seconds: 1));
+      expect(container.read(vaultControllerProvider), isA<VaultLocked>());
+      api.typeGate!.complete(TypeResult.windowChanged);
+      await tester.pump();
+      await fill;
     });
 
     testWidgets('süre içinde ana pencere açılırsa ("Hemen") kasa kilitlenir', (

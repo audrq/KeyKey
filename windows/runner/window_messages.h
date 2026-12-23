@@ -29,10 +29,13 @@ constexpr UINT kTypeDone = WM_APP + 0x4B6;
 constexpr UINT kTrayCallback = WM_APP + 0x4B7;
 // Zen köprüsünün iş parçacıklarından gelen olaylar.
 constexpr UINT kBrowserInbox = WM_APP + 0x4B8;
+// Pencere gösteriliyor: Flutter yüzeyi takılı kaldıysa çözülsün
+// (flutter_window.cpp, NudgeSurface).
+constexpr UINT kSurfaceNudge = WM_APP + 0x4B9;
 
-constexpr std::array<UINT, 6> kAll = {kShowRequest,  kBiometricDone,
-                                      kFocusTarget,  kTypeDone,
-                                      kTrayCallback, kBrowserInbox};
+constexpr std::array<UINT, 7> kAll = {
+    kShowRequest,  kBiometricDone, kFocusTarget, kTypeDone,
+    kTrayCallback, kBrowserInbox,  kSurfaceNudge};
 
 constexpr bool AllDistinct() {
   for (std::size_t i = 0; i < kAll.size(); ++i) {

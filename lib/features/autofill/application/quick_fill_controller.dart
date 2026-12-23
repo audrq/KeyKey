@@ -137,6 +137,13 @@ final class QuickFillController extends Notifier<QuickFillState> {
   bool _typing = false;
   Timer? _armedTimer;
 
+  Completer<void>? _keystrokes;
+
+  /// Tuş vuruşları yazılıyorsa bitişi, yoksa `null`. Gizleme kilidi bunu
+  /// bekler: C++ yazmadan önce pencereyi gizler, o an gelen kilit yazmayı
+  /// keserdi.
+  Future<void>? get typingDone => _keystrokes?.future;
+
   void _onHotkey(QuickFillTarget target) {
     final current = state;
     if (current is QuickFillArmed) {
@@ -197,7 +204,10 @@ final class QuickFillController extends Notifier<QuickFillState> {
   }
 
   /// Bu pencere açılmadan hemen önce Hello soruldu (bkz. [openForFrame]).
-  bool get biometricJustTried => _biometricJustTried;
+  /// Pencere kapanınca (Esc, doldurma) geçerliliği biter: sonraki "Aç"
+  /// Hello'yu yeniden sorar.
+  bool get biometricJustTried =>
+      _biometricJustTried && state is QuickFillActive;
   bool _biometricJustTried = false;
 
   /// Eklentinin listesinden doldurulan kayıt, o sitenin son seçimi olur.
@@ -340,15 +350,22 @@ final class QuickFillController extends Notifier<QuickFillState> {
     final speed =
         ref.read(desktopSettingsProvider).value?.typingSpeed ??
         TypingSpeed.fast;
-    final result = await api.type(
-      TypeRequest(
-        steps: steps,
-        username: typeable(content.username),
-        password: typeable(content.password),
-        text: typeable(otpCode),
-        charDelayMillis: speed.charDelay.inMilliseconds,
-      ),
-    );
+    final keystrokes = _keystrokes = Completer<void>();
+    final TypeResult result;
+    try {
+      result = await api.type(
+        TypeRequest(
+          steps: steps,
+          username: typeable(content.username),
+          password: typeable(content.password),
+          text: typeable(otpCode),
+          charDelayMillis: speed.charDelay.inMilliseconds,
+        ),
+      );
+    } finally {
+      _keystrokes = null;
+      keystrokes.complete();
+    }
     // Yazarken Esc ya da kilit: geç gelen sonuç pencereyi açmaz.
     if (!stillCurrent()) return;
     if (result == TypeResult.ok) {
