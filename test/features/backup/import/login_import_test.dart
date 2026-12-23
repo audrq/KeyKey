@@ -246,6 +246,64 @@ void main() {
     });
   });
 
+  group('Bitwarden: alınmayan veriler', () {
+    LoginExport readItems(List<Map<String, Object?>> items) =>
+        LoginExportReader.read(
+          Uint8List.fromList(
+            utf8.encode(jsonEncode({'encrypted': false, 'items': items})),
+          ),
+        );
+
+    test('parola geçmişi ve bağlı alanlar kayıt başına sayılıyor', () {
+      final export = readItems([
+        {
+          'type': 1,
+          'name': 'Geçmişli',
+          'passwordHistory': [
+            {'lastUsedDate': '2026-01-01T00:00:00.000Z', 'password': 'eski'},
+          ],
+          'fields': [
+            {'name': 'Kullanıcı', 'value': 'u', 'type': 3, 'linkedId': 100},
+            {'name': 'İkinci', 'value': 'v', 'type': 3, 'linkedId': 101},
+          ],
+          'login': {'username': 'u', 'password': 'p'},
+        },
+        {
+          'type': 1,
+          'name': 'Sadece alan',
+          'fields': [
+            {'name': 'Kullanıcı', 'value': 'u', 'type': 3, 'linkedId': 100},
+          ],
+          'login': {'username': 'u', 'password': 'p'},
+        },
+        {
+          'type': 1,
+          'name': 'Temiz',
+          'passwordHistory': <Object?>[],
+          'fields': [
+            {'name': 'Not', 'value': 'x', 'type': 0, 'linkedId': null},
+          ],
+          'login': {'username': 'u', 'password': 'p'},
+        },
+        {
+          'type': 2,
+          'name': 'Bağlı not',
+          'notes': 'metin',
+          'fields': [
+            {'name': 'Kullanıcı', 'value': 'u', 'type': 3, 'linkedId': 100},
+          ],
+        },
+      ]);
+
+      expect(export.skipped, 0);
+      expect(export.withPasswordHistory, 1);
+      expect(export.withLinkedFields, 3);
+      // Veriler alınmıyor; sayılar yalnızca önizleme içindir.
+      expect(export.logins.first.fields, isEmpty);
+      expect(export.notes.single.text, 'metin');
+    });
+  });
+
   group("Bitwarden passkey'leri", () {
     LoginExport readItems(List<Map<String, Object?>> items) =>
         LoginExportReader.read(

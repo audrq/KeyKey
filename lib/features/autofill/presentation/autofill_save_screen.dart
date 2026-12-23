@@ -117,7 +117,8 @@ class _AutofillSaveScreenState extends ConsumerState<AutofillSaveScreen> {
   void _close() {
     ref.read(autofillDoneProvider.notifier).markDone();
     ref.read(vaultControllerProvider.notifier).lock();
-    unawaited(ref.read(autofillBridgeProvider).cancel());
+    final bridge = ref.read(autofillBridgeProvider);
+    unawaited(_cancelBridge(bridge));
   }
 
   @override
@@ -233,6 +234,33 @@ class _AutofillSaveScreenState extends ConsumerState<AutofillSaveScreen> {
         ],
       ),
     );
+  }
+}
+
+/// Köprüyü kapatır; hata verirse bildirilir ve bir kez daha denenir. İkinci
+/// deneme de başarısızsa bildirilip yutulur.
+Future<void> _cancelBridge(AutofillBridge bridge) async {
+  try {
+    await bridge.cancel();
+  } on Object catch (error, stack) {
+    FlutterError.reportError(
+      FlutterErrorDetails(
+        exception: error,
+        stack: stack,
+        library: 'KeyKey doldurma',
+      ),
+    );
+    try {
+      await bridge.cancel();
+    } on Object catch (cancelError, cancelStack) {
+      FlutterError.reportError(
+        FlutterErrorDetails(
+          exception: cancelError,
+          stack: cancelStack,
+          library: 'KeyKey doldurma',
+        ),
+      );
+    }
   }
 }
 

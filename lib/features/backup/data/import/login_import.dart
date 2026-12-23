@@ -101,6 +101,8 @@ final class LoginExport {
     this.withAttachments = 0,
     this.inRecycleBin = 0,
     this.skippedPasskeys = 0,
+    this.withPasswordHistory = 0,
+    this.withLinkedFields = 0,
   });
 
   final LoginExportSource source;
@@ -120,6 +122,12 @@ final class LoginExport {
   /// P-256 olmadığı, bozuk olduğu ya da kayıt başına sınırı aştığı için
   /// alınmayan passkey'ler. Kaydın kendisi yine alınır.
   final int skippedPasskeys;
+
+  /// Parola geçmişi olup geçmişi alınmayan kayıtların sayısı (Bitwarden).
+  final int withPasswordHistory;
+
+  /// Bağlı özel alanı olup alanları alınmayan kayıtların sayısı (Bitwarden).
+  final int withLinkedFields;
 }
 
 /// Bitwarden (JSON, CSV), Chrome (CSV), Firefox (CSV) ve KeePassXC (CSV) dışa
@@ -325,6 +333,8 @@ abstract final class LoginExportReader {
     final notes = <NoteContent>[];
     var skipped = 0;
     var skippedPasskeys = 0;
+    var withPasswordHistory = 0;
+    var withLinkedFields = 0;
     for (final item in items) {
       // Tür 1 giriş, 2 güvenli not, 3 kart; 4 kimlik ve 5 SSH anahtarı
       // desteklenmiyor.
@@ -355,6 +365,10 @@ abstract final class LoginExportReader {
         default:
           skipped++;
       }
+      if (record != null && item is Map<String, Object?>) {
+        if (_hasPasswordHistory(item)) withPasswordHistory++;
+        if (_hasLinkedFields(item)) withLinkedFields++;
+      }
     }
     return LoginExport(
       source: LoginExportSource.bitwardenJson,
@@ -363,8 +377,25 @@ abstract final class LoginExportReader {
       notes: notes,
       skipped: skipped,
       skippedPasskeys: skippedPasskeys,
+      withPasswordHistory: withPasswordHistory,
+      withLinkedFields: withLinkedFields,
     );
   }
+
+  static bool _hasPasswordHistory(Map<String, Object?> item) =>
+      switch (item['passwordHistory']) {
+        final List<Object?> history => history.isNotEmpty,
+        _ => false,
+      };
+
+  /// Tür 3 bağlı özel alandır (standart bir alana bağlı); alınmaz.
+  static bool _hasLinkedFields(Map<String, Object?> item) =>
+      switch (item['fields']) {
+        final List<Object?> fields => fields.any(
+          (field) => field is Map<String, Object?> && field['type'] == 3,
+        ),
+        _ => false,
+      };
 
   /// Kart ve notun özel alanları: tür 0 metin, 1 gizli, 2 onay kutusu. Tür 3
   /// bağlı alan değer taşımaz.

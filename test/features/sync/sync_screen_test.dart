@@ -1,10 +1,12 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:keykey/app/router.dart';
+import 'package:keykey/app/ui/kk_load_failed.dart';
 import 'package:keykey/app/ui/kk_snack.dart';
 import 'package:keykey/core/backup/backup_codec.dart';
 import 'package:keykey/core/crypto/crypto_exceptions.dart';
@@ -106,6 +108,25 @@ void main() {
     await tester.tap(find.text('Bağlan'));
     await tester.pumpAndSettle();
   }
+
+  testWidgets('ayarlar okunamazsa hata ve yeniden dene gösteriliyor', (
+    tester,
+  ) async {
+    settings = FakeSettingsRepository()
+      ..loadErrors.addAll(List.filled(4, const FileSystemException('meşgul')));
+    await openSync(tester);
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(KkLoadFailed), findsOneWidget);
+    expect(find.text('Yeniden dene'), findsOneWidget);
+
+    await tester.tap(find.text('Yeniden dene'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(KkLoadFailed), findsNothing);
+    expect(find.text('Nereyle eşitlensin?'), findsOneWidget);
+  });
 
   group('açma', () {
     testWidgets('ayarlarda kapalı görünüyor, satır ekrana götürüyor', (

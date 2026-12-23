@@ -9,6 +9,7 @@ import 'package:keykey/app/ui/kk_backdrop.dart';
 import 'package:keykey/app/ui/kk_bars.dart';
 import 'package:keykey/app/ui/kk_entrance.dart';
 import 'package:keykey/app/ui/kk_glass.dart';
+import 'package:keykey/app/ui/kk_load_failed.dart';
 import 'package:keykey/app/ui/kk_section.dart';
 import 'package:keykey/app/ui/kk_sheet.dart';
 import 'package:keykey/app/ui/kk_snack.dart';
@@ -353,6 +354,20 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     ref.listen(vaultControllerProvider, (previous, next) {
       if (previous is! VaultOpen && next is VaultOpen) _scheduleRenewalNotice();
     });
+    if (ref.watch(settingsLoadFailedProvider)) {
+      return KkScaffold(
+        glow: KkGlass.of(context).glow,
+        appBar: kkRootAppBar(
+          context,
+          title: l10n.navSettings,
+          actions: const [KkLockButton()],
+        ),
+        body: KkLoadFailed(
+          onRetry: () =>
+              unawaited(ref.read(settingsControllerProvider.notifier).retry()),
+        ),
+      );
+    }
     final settings = ref.watch(settingsControllerProvider);
     final capabilities = ref.watch(platformCapabilitiesProvider);
     final version = ref.watch(appVersionProvider).value;
