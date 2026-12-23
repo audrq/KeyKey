@@ -6,8 +6,10 @@
 #
 # Parola verilmezse resources/scripts/deneme-degerleri.txt'teki ana
 # parolalardan ASCII olan deneme değeri kullanılır; asla gerçek bir parola
-# kullanılmaz. Cihazda kasa zaten varsa betik çalışmayı reddeder ve uygulama
-# verisini kendiliğinden temizlemez. Ekranlar Türkçe ya da İngilizce olabilir.
+# kullanılmaz. Cihazda kasa varsa ilk ekranda görülür ve betik çalışmayı
+# reddeder; uygulama verisini kendiliğinden temizlemez. files/keykey.db ilk
+# açılışta zaten oluşabildiği için dosyanın varlığına bakılmaz. Ekranlar Türkçe
+# ya da İngilizce olabilir.
 set -euo pipefail
 export MSYS_NO_PATHCONV=1
 
@@ -42,36 +44,16 @@ if ! device shell pm path "$package" >/dev/null 2>&1; then
   exit 2
 fi
 
-# Kasa dosyası varsa hiç başlamadan reddet. run-as yoksa (salt okunur ya da
-# başka bir imza) durum bilinmez; o zaman ilk ekrandan anlaşılır.
-vault_state() {
-  local out
-  out=$(timeout 15 adb -s "$serial" shell \
-    "run-as $package sh -c 'test -e files/keykey.db && echo VAR || echo YOK'" \
-    2>/dev/null | tr -d '\r\n') || out=""
-  case "$out" in
-    *VAR*) echo var ;;
-    *YOK*) echo yok ;;
-    *) echo bilinmiyor ;;
-  esac
-}
-
-state=$(vault_state)
-if [[ "$state" == "var" ]]; then
-  echo "HATA: cihazda kasa zaten var; kur-kasa veriyi temizlemez." >&2
-  exit 2
-elif [[ "$state" == "bilinmiyor" ]]; then
-  echo "Bilgi: kasa dosyası run-as ile okunamadı; ilk ekran denetlenecek." >&2
-fi
-
 # Kilit ekranı animasyonu uiautomator dökümünü kilitleyebilir. Ölçekleri
-# çalışma boyunca sıfırla, çıkışta eski değerlerine döndür.
+# çalışma boyunca sıfırla; çıkışta yalnızca okunup değiştirilenleri eski
+# değerlerine döndür.
 anim_keys=(window_animation_scale transition_animation_scale animator_duration_scale)
 declare -A anim_old=()
+anim_changed=()
 cleanup() {
   local k val
-  for k in "${anim_keys[@]}"; do
-    val="${anim_old[$k]:-}"
+  for k in "${anim_changed[@]}"; do
+    val="${anim_old[$k]}"
     if [[ -z "$val" || "$val" == "null" ]]; then
       timeout 10 adb -s "$serial" shell settings delete global "$k" >/dev/null 2>&1 || true
     else
@@ -81,8 +63,17 @@ cleanup() {
 }
 trap cleanup EXIT
 for k in "${anim_keys[@]}"; do
-  anim_old[$k]=$(device shell settings get global "$k" | tr -d '\r') || anim_old[$k]=null
-  device shell settings put global "$k" 0 >/dev/null 2>&1 || true
+  if ! val=$(device shell settings get global "$k" 2>/dev/null | tr -d '\r') ||
+    [[ -z "$val" ]]; then
+    continue
+  fi
+  if [[ "$val" == "0" ]]; then
+    continue
+  fi
+  if device shell settings put global "$k" 0 >/dev/null 2>&1; then
+    anim_old[$k]="$val"
+    anim_changed+=("$k")
+  fi
 done
 
 screen_has() {

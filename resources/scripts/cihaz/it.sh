@@ -24,11 +24,15 @@ mode="$2"
 shift 2
 files="$*"
 
+if [[ -z "${serial//[[:space:]]/}" ]]; then
+  echo "HATA: cihaz serisi boş." >&2
+  exit 2
+fi
 if [[ "$mode" != "f" ]]; then
   echo "HATA: bilinmeyen kip: $mode (belgelenmiş tek kip: f)" >&2
   exit 2
 fi
-if [[ -z "$files" ]]; then
+if [[ -z "${files//[[:space:]]/}" ]]; then
   echo "HATA: dosya listesi boş." >&2
   exit 2
 fi
@@ -46,6 +50,7 @@ log="$(mktemp)"
 trap 'rm -f "$log"' EXIT
 
 failed=0
+ran=0
 for file in $files; do
   if [[ "$file" != */* ]]; then
     file="integration_test/$file"
@@ -55,6 +60,7 @@ for file in $files; do
     failed=1
     continue
   fi
+  ran=$((ran + 1))
   start=$SECONDS
   status=0
   timeout -k 10 "$limit" flutter test "$file" -d "$serial" --reporter expanded \
@@ -67,11 +73,21 @@ for file in $files; do
     failed=1
   else
     echo "KALDI: $file (çıkış=$status, ${elapsed}s)"
-    tr '\r' '\n' <"$log" \
+    filtered=$(tr '\r' '\n' <"$log" \
       | grep -E 'Expected:|Actual:|\[E\]|All tests passed|Some tests failed|^[+][0-9]+' \
-      | cut -c1-200 | tail -5 >&2 || true
+      | cut -c1-200 | tail -5 || true)
+    if [[ -n "$filtered" ]]; then
+      printf '%s\n' "$filtered" >&2
+    else
+      echo "Son günlük satırları:" >&2
+      tr '\r' '\n' <"$log" | tail -20 | cut -c1-200 >&2 || true
+    fi
     failed=1
   fi
 done
 
+if (( ran == 0 )); then
+  echo "HATA: hiçbir test çalışmadı." >&2
+  exit 2
+fi
 exit "$failed"

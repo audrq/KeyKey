@@ -105,6 +105,31 @@ void main() {
     expect(countOf(tester, rows), lessThan(200));
   });
 
+  testWidgets('ana sayfa aramasında kaydırma sonuçları yeniden kurmuyor', (
+    tester,
+  ) async {
+    final items = [for (var i = 0; i < recordCount; i++) login(i)];
+    await pumpVault(tester, items: items, location: AppRoutes.home);
+    await tester.enterText(
+      find.descendant(
+        of: find.byType(HomeScreen),
+        matching: find.byType(TextField),
+      ),
+      'kayıt',
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(VaultSearchResults), findsOneWidget);
+
+    var rebuilds = 0;
+    debugOnRebuildDirtyWidget = (element, _) {
+      if (element.widget is VaultSearchResults) rebuilds++;
+    };
+    addTearDown(() => debugOnRebuildDirtyWidget = null);
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -400));
+    await tester.pumpAndSettle();
+    expect(rebuilds, 0);
+  });
+
   testWidgets('klasör ekranı 2000 kayıtta yalnızca görünen satırları kurar', (
     tester,
   ) async {

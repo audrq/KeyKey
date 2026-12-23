@@ -85,6 +85,9 @@ class PasswordReportScreen extends ConsumerWidget {
                             ),
                             showDividers: false,
                             itemCount: report.weak.length,
+                            keyBuilder: (index) => ValueKey(
+                              'weak:${loginIdHex(report.weak[index].item.id)}',
+                            ),
                             itemBuilder: (context, index) {
                               final weak = report.weak[index];
                               return _LoginTile(
@@ -111,6 +114,15 @@ class PasswordReportScreen extends ConsumerWidget {
                               ),
                               showDividers: false,
                               itemCount: group.length + 1,
+                              keyBuilder: (index) {
+                                if (index == 0) {
+                                  return const ValueKey('reused-header');
+                                }
+                                final item = group[index - 1];
+                                return ValueKey(
+                                  'reused:${loginIdHex(item.id)}',
+                                );
+                              },
                               itemBuilder: (context, index) {
                                 if (index == 0) {
                                   return Padding(
@@ -273,6 +285,10 @@ class _BreachSection extends ConsumerWidget {
             decoration: GlassSurfaceDecoration(KkGlass.of(context)),
             showDividers: false,
             itemCount: leaked.length,
+            keyBuilder: (index) {
+              final (item, _) = leaked[index];
+              return ValueKey('leak:${loginIdHex(item.id)}');
+            },
             itemBuilder: (context, index) {
               final (item, count) = leaked[index];
               return _LoginTile(item: item, detail: l10n.breachSeen(count));

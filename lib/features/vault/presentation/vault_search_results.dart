@@ -73,6 +73,10 @@ class VaultEntrySections extends StatelessWidget {
             ),
             KkGroupSliver(
               itemCount: ofKind.length,
+              keyBuilder: (index) {
+                final entry = ofKind[index];
+                return ValueKey('${entry.kind.name}:${loginIdHex(entry.id)}');
+              },
               itemBuilder: (context, index) => vaultEntryTile(ofKind[index]),
             ),
             const SliverToBoxAdapter(child: SizedBox(height: 8)),
