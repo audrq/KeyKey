@@ -118,7 +118,7 @@ KeyKey/
 │   ├── design/             Logo ve kılavuz görselleri
 │   ├── assets/             Uygulamaya giren veri dosyaları ve kaynakları
 │   ├── test-apps/          Doldurma ve saldırı denemeleri için örnek uygulamalar
-│   └── scripts/            Yardımcı betikler
+│   └── scripts/            Yardımcı betikler (cihaz/: ui.sh, it.sh, kur-kasa.sh)
 └── .github/                Issue ve PR şablonları, iş akışları
 ```
 
@@ -214,7 +214,7 @@ Biçim: `<tür>(<alan>): <kısa açıklama>`. Alan isteğe bağlıdır.
 | `KeyKey_API_36` | 16 | Ana geliştirme cihazı. |
 | `Medium_Phone_API_37.0` | 17 | En yeni sürüm. |
 
-Emülatör testleri `flutter test integration_test -d <emülatör>` ile çalışır. Parmak izi, pano, kamera, otomatik yedek ve dokunma korsanlığı testleri `resources/scripts/` altındaki `*-device-test.sh` betikleriyle; hepsi birden [`all-device-tests.sh`](scripts/all-device-tests.sh) ile. Emülatörlerde gerçek güvenlik donanımı yok; güvenliğe dokunan işler gerçek bir telefonda da denenir.
+Emülatör testleri `flutter test integration_test -d <emülatör>` ile çalışır. Parmak izi, pano, kamera, otomatik yedek ve dokunma korsanlığı testleri `resources/scripts/` altındaki `*-device-test.sh` betikleriyle; hepsi birden [`all-device-tests.sh`](scripts/all-device-tests.sh) ile. Tek tek entegrasyon testi dosyaları ve deneme kasası için [`cihaz/`](scripts/cihaz/) altındaki `it.sh`, `kur-kasa.sh` ve `ui.sh` kullanılır. Emülatörlerde gerçek güvenlik donanımı yok; güvenliğe dokunan işler gerçek bir telefonda da denenir.
 
 **Her fazın ortak bitiş koşulları:** `dart format`, `flutter analyze` ve `flutter test` temiz; CI yeşil; emülatörlerde denendi; bu belge güncel; kayıtlarda gizli bilgi yok.
 
@@ -402,7 +402,7 @@ Proje sahibi bilgisayarı formatladı, projeyi `D:\Projeler\KeyKey`'e taşıdı,
 - [x] 1.24.1 yayını: GitHub ve Play kapalı test (2026-12-20). Play yüklemesi ilk denemede WIF koşulundaki eski depo adı yüzünden düştü; proje sahibi koşulu güncelledi ([api-yukleme](google-play/api-yukleme.md)), yeniden denemede geçti.
 - [x] Proje sahibi: Play Console gizlilik ve web sitesi adresleri, Google Cloud izin ekranı ve yetkili alan adı, geliştirme istemcisinin yeni SHA-1'i (2026-12-20).
 - [x] Proje sahibi: Microsoft Store'a 1.24.1 gönderimi, aynı gönderimde Properties'teki gizlilik, web sitesi ve destek adresleri (2026-12-20).
-- [ ] Format öncesi `~/tools/keykey-test` altındaki yerel deneme betikleri (`it.sh`, `kur-kasa.sh`, `ui.sh`) [geliştirme notlarındaki](docs/gelistirme-notlari.md) açıklamalardan yeniden yazılsın.
+- [x] Format öncesi kaybolan yerel deneme betikleri (`it.sh`, `kur-kasa.sh`, `ui.sh`) `resources/scripts/cihaz/` altına [geliştirme notlarındaki](docs/gelistirme-notlari.md) açıklamalardan yeniden yazıldı.
 - [ ] Proje sahibi: emülatörlere test Google hesabı.
 - [ ] `xml` 7.2.0, Flutter'ın Dart 3.14'lü sürümünü bekliyor.
 
