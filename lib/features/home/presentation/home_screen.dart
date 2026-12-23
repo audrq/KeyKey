@@ -182,47 +182,29 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         const SizedBox(height: 8),
       ],
     );
-    final scroll = CustomScrollView(
-      controller: _scroll,
+    final content = SliverMainAxisGroup(
       slivers: [
-        SliverPadding(
-          padding: EdgeInsets.only(top: 4, bottom: navClearance(context)),
-          sliver: SliverLayoutBuilder(
-            builder: (context, constraints) {
-              final overhang =
-                  (constraints.crossAxisExtent - HomeScreen.maxWidth) / 2;
-              final inset = overhang > 0 ? overhang : 0.0;
-              return SliverPadding(
-                padding: EdgeInsets.symmetric(horizontal: inset),
-                sliver: SliverMainAxisGroup(
-                  slivers: [
-                    SliverToBoxAdapter(child: header),
-                    if (searching)
-                      VaultSearchResults(query: query, includeOtps: true)
-                    else ...[
-                      SliverToBoxAdapter(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            const UpdateBanner(),
-                            const BackupReminderBanner(),
-                            if (empty)
-                              const _Welcome()
-                            else ...[
-                              const _HealthCard(),
-                              _Recents(active: active),
-                            ],
-                          ],
-                        ),
-                      ),
-                      if (!empty) _HomeOtps(otps: otps),
-                    ],
-                  ],
-                ),
-              );
-            },
+        SliverToBoxAdapter(child: header),
+        if (searching)
+          VaultSearchResults(query: query, includeOtps: true)
+        else ...[
+          SliverToBoxAdapter(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const UpdateBanner(),
+                const BackupReminderBanner(),
+                if (empty)
+                  const _Welcome()
+                else ...[
+                  const _HealthCard(),
+                  _Recents(active: active),
+                ],
+              ],
+            ),
           ),
-        ),
+          if (!empty) _HomeOtps(otps: otps),
+        ],
       ],
     );
     return PopScope(
@@ -230,7 +212,24 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop && searching) setState(_search.clear);
       },
-      child: scroll,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final overhang = (constraints.maxWidth - HomeScreen.maxWidth) / 2;
+          final inset = overhang > 0 ? overhang : 0.0;
+          return CustomScrollView(
+            controller: _scroll,
+            slivers: [
+              SliverPadding(
+                padding: EdgeInsets.only(top: 4, bottom: navClearance(context)),
+                sliver: SliverPadding(
+                  padding: EdgeInsets.symmetric(horizontal: inset),
+                  sliver: content,
+                ),
+              ),
+            ],
+          );
+        },
+      ),
     );
   }
 }

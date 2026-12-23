@@ -76,6 +76,7 @@ class KkGroupSliver extends StatelessWidget {
   const new({
     required this.itemCount,
     required this.itemBuilder,
+    this.keyBuilder,
     this.margin = const EdgeInsets.symmetric(horizontal: 16),
     this.dividerIndent = KkGroup.defaultIndent,
     this.showDividers = true,
@@ -85,6 +86,9 @@ class KkGroupSliver extends StatelessWidget {
 
   final int itemCount;
   final IndexedWidgetBuilder itemBuilder;
+
+  /// Satırın kalıcı kimliği; sıra değişince elemanı yerinde tutar.
+  final Key? Function(int index)? keyBuilder;
   final EdgeInsetsGeometry margin;
   final double dividerIndent;
   final bool showDividers;
@@ -105,6 +109,17 @@ class KkGroupSliver extends StatelessWidget {
           // Windows'un kartı: ince çizgi.
           border: glass.fluent ? Border.all(color: glass.border) : null,
         );
+    final keys = keyBuilder == null
+        ? null
+        : [for (var i = 0; i < itemCount; i++) keyBuilder!(i)];
+    Map<Key, int>? keyToIndex;
+    if (keys != null) {
+      keyToIndex = {};
+      for (var i = 0; i < itemCount; i++) {
+        final key = keys[i];
+        if (key != null) keyToIndex[key] = i;
+      }
+    }
     BorderRadius rowRadius(int index) {
       if (itemCount == 1) return BorderRadius.all(corner);
       if (index == 0) {
@@ -117,13 +132,16 @@ class KkGroupSliver extends StatelessWidget {
     }
 
     Widget rowBuilder(BuildContext context, int index) {
-      final row = Material(
-        type: MaterialType.transparency,
-        child: itemBuilder(context, index),
-      );
       final border = rowRadius(index);
-      if (border == BorderRadius.zero) return row;
-      return ClipRRect(borderRadius: border, child: row);
+      return ClipRRect(
+        key: keys?[index],
+        borderRadius: border,
+        clipBehavior: border == BorderRadius.zero ? Clip.none : Clip.antiAlias,
+        child: Material(
+          type: MaterialType.transparency,
+          child: itemBuilder(context, index),
+        ),
+      );
     }
 
     final rows = showDividers
@@ -132,8 +150,17 @@ class KkGroupSliver extends StatelessWidget {
             separatorBuilder: (_, _) =>
                 Divider(height: 1, indent: dividerIndent),
             itemBuilder: rowBuilder,
+            findItemIndexCallback: keyToIndex == null
+                ? null
+                : (key) => keyToIndex?[key],
           )
-        : SliverList.builder(itemCount: itemCount, itemBuilder: rowBuilder);
+        : SliverList.builder(
+            itemCount: itemCount,
+            itemBuilder: rowBuilder,
+            findChildIndexCallback: keyToIndex == null
+                ? null
+                : (key) => keyToIndex?[key],
+          );
     return SliverPadding(
       padding: margin,
       sliver: DecoratedSliver(

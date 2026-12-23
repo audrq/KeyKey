@@ -18,6 +18,23 @@ Widget _sliverHost(Widget sliver) => MaterialApp(
   home: Scaffold(body: CustomScrollView(slivers: [sliver])),
 );
 
+class _StatefulRow extends StatefulWidget {
+  const new(this.label);
+
+  final String label;
+
+  @override
+  State<_StatefulRow> createState() => _StatefulRowState();
+}
+
+class _StatefulRowState extends State<_StatefulRow> {
+  int taps = 0;
+
+  @override
+  Widget build(BuildContext context) =>
+      ListTile(title: Text(widget.label), onTap: () => setState(() => taps++));
+}
+
 void main() {
   testWidgets('grup kutusu yüzey renginde, köşe 24, satır aralarında ayraç', (
     tester,
@@ -55,6 +72,7 @@ void main() {
       _sliverHost(
         KkGroupSliver(
           itemCount: 3,
+          keyBuilder: (index) => ValueKey('satır-$index'),
           itemBuilder: (context, index) =>
               ListTile(title: Text('Satır $index'), onTap: () {}),
         ),
@@ -72,7 +90,103 @@ void main() {
       matching: find.byKey(KkGroup.surfaceKey),
     );
     expect(surface, findsOneWidget);
+    expect(
+      tester.widget(find.byKey(const ValueKey('satır-0'))),
+      isA<ClipRRect>(),
+    );
   });
+
+  for (final showDividers in [true, false]) {
+    final suffix = showDividers ? 'ayraçlı' : 'ayraçsız';
+    testWidgets('tembel grupta satır durumu itemCount değişince korunuyor '
+        '($suffix)', (tester) async {
+      var labels = ['A', 'B'];
+      late StateSetter setHostState;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.dark,
+          home: Scaffold(
+            body: StatefulBuilder(
+              builder: (context, setState) {
+                setHostState = setState;
+                return CustomScrollView(
+                  slivers: [
+                    KkGroupSliver(
+                      itemCount: labels.length,
+                      showDividers: showDividers,
+                      keyBuilder: (index) => ValueKey(labels[index]),
+                      itemBuilder: (context, index) =>
+                          _StatefulRow(labels[index]),
+                    ),
+                  ],
+                );
+              },
+            ),
+          ),
+        ),
+      );
+      Finder rowOf(String label) => find.byWidgetPredicate(
+        (widget) => widget is _StatefulRow && widget.label == label,
+      );
+      final rowB = rowOf('B');
+      final stateB = tester.state<_StatefulRowState>(rowB);
+      await tester.tap(rowB);
+      await tester.pump();
+      expect(stateB.taps, 1);
+
+      setHostState(() => labels = ['A', 'B', 'C']);
+      await tester.pump();
+      expect(identical(tester.state<_StatefulRowState>(rowB), stateB), isTrue);
+      expect(stateB.taps, 1);
+    });
+
+    testWidgets('tembel grupta satır durumu sıra değişince korunuyor '
+        '($suffix)', (tester) async {
+      var labels = ['A', 'B'];
+      late StateSetter setHostState;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.dark,
+          home: Scaffold(
+            body: StatefulBuilder(
+              builder: (context, setState) {
+                setHostState = setState;
+                return CustomScrollView(
+                  slivers: [
+                    KkGroupSliver(
+                      itemCount: labels.length,
+                      showDividers: showDividers,
+                      keyBuilder: (index) => ValueKey(labels[index]),
+                      itemBuilder: (context, index) =>
+                          _StatefulRow(labels[index]),
+                    ),
+                  ],
+                );
+              },
+            ),
+          ),
+        ),
+      );
+      Finder rowOf(String label) => find.byWidgetPredicate(
+        (widget) => widget is _StatefulRow && widget.label == label,
+      );
+      final rowA = rowOf('A');
+      final stateA = tester.state<_StatefulRowState>(rowA);
+      await tester.tap(rowA);
+      await tester.pump();
+      expect(stateA.taps, 1);
+
+      setHostState(() => labels = ['B', 'A']);
+      await tester.pump();
+      expect(identical(tester.state<_StatefulRowState>(rowA), stateA), isTrue);
+      expect(stateA.taps, 1);
+
+      setHostState(() => labels = ['A']);
+      await tester.pump();
+      expect(identical(tester.state<_StatefulRowState>(rowA), stateA), isTrue);
+      expect(stateA.taps, 1);
+    });
+  }
 
   testWidgets('tembel grupta ilk ve son satır köşeleri kırpılıyor', (
     tester,
@@ -87,29 +201,32 @@ void main() {
       ),
     );
 
-    BorderRadius? clipOf(String text) {
+    ClipRRect? clipOf(String text) {
       final row = find.widgetWithText(ListTile, text);
-      final clip = tester
-          .element(row)
-          .findAncestorWidgetOfExactType<ClipRRect>();
-      return clip?.borderRadius as BorderRadius?;
+      return tester.element(row).findAncestorWidgetOfExactType<ClipRRect>();
     }
 
+    final first = clipOf('Satır 0');
+    final middle = clipOf('Satır 1');
+    final last = clipOf('Satır 2');
     expect(
-      clipOf('Satır 0'),
+      first?.borderRadius,
       const BorderRadius.only(
         topLeft: Radius.circular(24),
         topRight: Radius.circular(24),
       ),
     );
-    expect(clipOf('Satır 1'), isNull);
+    expect(first?.clipBehavior, Clip.antiAlias);
+    expect(middle?.borderRadius, BorderRadius.zero);
+    expect(middle?.clipBehavior, Clip.none);
     expect(
-      clipOf('Satır 2'),
+      last?.borderRadius,
       const BorderRadius.only(
         bottomLeft: Radius.circular(24),
         bottomRight: Radius.circular(24),
       ),
     );
+    expect(last?.clipBehavior, Clip.antiAlias);
   });
 
   testWidgets('tembel grupta tek satır dört köşeden kırpılıyor', (

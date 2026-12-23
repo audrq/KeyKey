@@ -137,10 +137,10 @@ class _OtpRowsGroupState extends ConsumerState<OtpRowsGroup> {
       active: items.any((item) => item.content.parameters.isTimeBased),
       builder: (context, now) => KkGroupSliver(
         itemCount: items.length,
+        keyBuilder: (index) => ValueKey(otpIdHex(items[index])),
         itemBuilder: (context, index) {
           final item = items[index];
           return Consumer(
-            key: ValueKey(otpIdHex(item)),
             builder: (context, ref, _) {
               final loginId = item.content.loginId;
               return OtpCodeTile(
