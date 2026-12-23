@@ -383,6 +383,15 @@ data class ParsedForm(
         get() = listOf(FieldKind.USERNAME, FieldKind.PASSWORD, FieldKind.NEW_PASSWORD)
             .any { fields[it].orEmpty().isNotEmpty() }
 
+    /**
+     * "KeyKey ile doldur" bu formda bir şey doldurabilir mi. Yeni parola
+     * alanları kullanıcıya bırakılır; yalnızca onları taşıyan formda öneri
+     * çıkmaz, kaydetme yine önerilir.
+     */
+    val hasFillableCredentials: Boolean
+        get() = listOf(FieldKind.USERNAME, FieldKind.PASSWORD)
+            .any { fields[it].orEmpty().isNotEmpty() }
+
     /** Doldurulabilir kart alanlarının sırası, artan. PIN alanı girmez. */
     val cardIndices: List<Int>
         get() = fields.filterKeys { it.isCard && it != FieldKind.CARD_PIN }.values.flatten().sorted()

@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:keykey/app/secret_field.dart';
 import 'package:keykey/app/ui/kk_card.dart';
 import 'package:keykey/app/ui/kk_group.dart';
+import 'package:keykey/app/ui/kk_load_failed.dart';
 import 'package:keykey/app/ui/record_avatar.dart';
 import 'package:keykey/core/platform/bridge_failure.dart';
 import 'package:keykey/core/platform/sensitive_clipboard.dart';
@@ -284,6 +285,10 @@ class _AutofillPickScreenState extends ConsumerState<AutofillPickScreen> {
         expanded: expanded,
         child: switch (confirming) {
           final Widget confirm => confirm,
+          null when state is LoginsFailed => KkLoadFailed(
+            onRetry: () =>
+                unawaited(ref.read(loginsControllerProvider.notifier).retry()),
+          ),
           null when ready => _picker(context, l10n, state, matches, cancel),
           null => Padding(
             padding: const EdgeInsets.all(32),

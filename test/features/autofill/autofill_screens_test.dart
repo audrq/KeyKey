@@ -193,6 +193,19 @@ class SlowRecentRecordsStore extends FakeRecentRecordsStore {
   }
 }
 
+/// Okumayı [gate] tamamlanana kadar bekletir.
+class SlowLoginRepository extends FakeLoginRepository {
+  new({super.items});
+
+  final gate = Completer<void>();
+
+  @override
+  Future<LoadedLogins> loadAll() async {
+    await gate.future;
+    return await super.loadAll();
+  }
+}
+
 /// `assetlinks.json` yerine geçer; sorulan alan adlarını kaydeder.
 class FakeAssetLinks implements AssetLinksSource {
   new(this.bodies);
@@ -3301,5 +3314,120 @@ void main() {
         expect(saved.folder, 'Finans');
       },
     );
+  });
+
+  group('kayıtlar okunamayınca', () {
+    const failed =
+        'Kayıtlar okunamadı. Cihazın depolamasında geçici bir sorun olabilir.';
+
+    Future<void> pumpFrames(WidgetTester tester) async {
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+    }
+
+    testWidgets('seçim ekranı dönüp durmuyor, yeniden deneyince listeliyor', (
+      tester,
+    ) async {
+      logins.loadErrors.add(StateError('isolate öldü'));
+      final bridge = await pumpAutofill(
+        tester,
+        status: VaultOpen(service.newSession()),
+        settle: false,
+      );
+      await pumpFrames(tester);
+
+      expect(find.text(failed), findsOneWidget);
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+      expect(bridge.filled, isNull);
+
+      await tester.tap(find.text('Yeniden dene'));
+      await tester.pumpAndSettle();
+
+      expect(find.text(failed), findsNothing);
+      expect(find.text('Örnek hesap'), findsOneWidget);
+    });
+
+    testWidgets('kart ekranı dönüp durmuyor, yeniden deneyince listeliyor', (
+      tester,
+    ) async {
+      cards.loadErrors.add(StateError('isolate öldü'));
+      await pumpAutofill(
+        tester,
+        status: VaultOpen(service.newSession()),
+        target: const AutofillTarget(
+          packageName: 'io.github.aaudraa.ornekgiris',
+          appLabel: 'Örnek Giriş',
+          certsSha256: [cert],
+          forCard: true,
+        ),
+        settle: false,
+      );
+      await pumpFrames(tester);
+
+      expect(find.text(failed), findsOneWidget);
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+
+      await tester.tap(find.text('Yeniden dene'));
+      await tester.pumpAndSettle();
+
+      expect(find.text(failed), findsNothing);
+      expect(find.text('Örnek kart'), findsOneWidget);
+    });
+  });
+
+  group('kaydet düğmesi', () {
+    const saveApp = AutofillTarget(
+      packageName: 'io.github.aaudraa.ornekgiris',
+      appLabel: 'Örnek Giriş',
+      certsSha256: [cert],
+      save: AutofillSave(username: 'veli', password: 'yeni-parola-1'),
+    );
+
+    VoidCallback? saveAction(WidgetTester tester) => tester
+        .widget<FilledButton>(find.widgetWithText(FilledButton, 'Kaydet'))
+        .onPressed;
+
+    testWidgets('eşleşmeler yüklenirken kapalı, yinelenen kayıt oluşmuyor', (
+      tester,
+    ) async {
+      final slow = SlowLoginRepository(items: logins.items);
+      await pumpAutofill(
+        tester,
+        status: VaultOpen(service.newSession()),
+        target: saveApp,
+        loginRepository: slow,
+        settle: false,
+      );
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+
+      expect(saveAction(tester), isNull);
+
+      slow.gate.complete();
+      await tester.pumpAndSettle();
+
+      expect(saveAction(tester), isNotNull);
+      expect(find.textContaining('Örnek hesap'), findsOneWidget);
+    });
+
+    testWidgets('kayıtlar okunamazsa yine kaydedilebiliyor', (tester) async {
+      logins.loadErrors.add(StateError('isolate öldü'));
+      await pumpAutofill(
+        tester,
+        status: VaultOpen(service.newSession()),
+        target: saveApp,
+      );
+
+      expect(saveAction(tester), isNotNull);
+      await tester.tap(find.widgetWithText(FilledButton, 'Kaydet'));
+      await tester.pumpAndSettle();
+
+      expect(
+        logins.items.map((item) => item.content.password),
+        contains('yeni-parola-1'),
+      );
+    });
   });
 }
