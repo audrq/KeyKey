@@ -14,6 +14,9 @@ final class FakeDesktopApi implements DesktopApi {
 
   /// KeyKey'in penceresi ekranda mı (`isWindowShown`).
   bool windowShown = true;
+
+  /// Verilirse `isWindowShown` yanıtı bu tamamlanana kadar gecikir.
+  Completer<bool>? shownGate;
   TypeResult typeResult = TypeResult.ok;
 
   /// Bilgisayarın boşta kaldığı süre (`idleMilliseconds`).
@@ -65,7 +68,8 @@ final class FakeDesktopApi implements DesktopApi {
   Future<bool> isPackaged() async => packaged;
 
   @override
-  Future<bool> isWindowShown() async => windowShown;
+  Future<bool> isWindowShown() async =>
+      await (shownGate?.future ?? Future.value(windowShown));
 
   @override
   Future<void> showMainWindow() async => calls.add('showMainWindow');

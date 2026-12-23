@@ -174,6 +174,42 @@ void main() {
     });
   }
 
+  // `HttpClient` bozuk kodlamayı düzelterek gönderir: istek ham soketle.
+  for (final bad in ['state=%', 'state=%zz', 'state=%FF', '%=1']) {
+    test('bozuk yüzde kodu ($bad): 400, dinleme sürer', () async {
+      final url = Completer<Uri>();
+      final (:auth, opened: _) = build(
+        respond: (opened) {
+          url.complete(opened);
+          return null;
+        },
+      );
+      final pending = auth.signIn();
+      final redirect = Uri.parse(
+        (await url.future).queryParameters['redirect_uri']!,
+      );
+      final socket = await Socket.connect(
+        InternetAddress.loopbackIPv4,
+        redirect.port,
+      );
+      addTearDown(socket.destroy);
+      socket.write(
+        'GET /?$bad HTTP/1.1\r\n'
+        'Host: 127.0.0.1\r\n'
+        'Connection: close\r\n\r\n',
+      );
+      final reply = await utf8
+          .decodeStream(socket)
+          .timeout(const Duration(seconds: 5));
+      expect(reply, startsWith('HTTP/1.1 400'));
+      expect(tokenRequests, isEmpty);
+
+      final (ok, _) = await visit(await url.future, approve(await url.future));
+      expect(ok, HttpStatus.ok);
+      expect(await pending, isNotNull);
+    });
+  }
+
   test('yanlış state sonrasında da zaman aşımı çalışır', () async {
     final url = Completer<Uri>();
     final (:auth, opened: _) = build(

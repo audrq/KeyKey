@@ -129,7 +129,13 @@ final class GoogleDesktopAuth implements DesktopGoogleAuth {
         await request.response.close();
         return;
       }
-      final query = request.uri.queryParameters;
+      Map<String, String> query;
+      try {
+        query = request.uri.queryParameters;
+      } on FormatException {
+        // Bozuk kodlama (ör. `%FF`): aşağıda `state` tutmaz, 400 döner.
+        query = const {};
+      }
       // `state` tutmayan istek Google'ın dönüşü değil (başka bir sayfa ya da
       // program): giriş iptal edilmez, asıl dönüş beklenir.
       if (query['state'] != state) {
