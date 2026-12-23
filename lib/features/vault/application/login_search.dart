@@ -70,10 +70,18 @@ String foldForSearch(String text) {
   return buffer.toString().toLowerCase();
 }
 
+/// Arama metinleri kayıt nesnesine bağlı önbellekte durur; kayıt
+/// bırakılınca çöp toplayıcıyla birlikte gider (kilitte çözülmüş metin
+/// kalmaz).
+final Expando<String> _searchTextCache = Expando('loginSearchText');
+final Expando<String> _sortKeyCache = Expando('loginSortKey');
+
 /// Aramanın baktığı alanlar. Parola, not ve özel alanlara bakılmaz.
 String _searchText(LoginItem item) {
+  final cached = _searchTextCache[item];
+  if (cached != null) return cached;
   final content = item.content;
-  return foldForSearch(
+  final text = foldForSearch(
     [
       content.name,
       content.username,
@@ -81,6 +89,16 @@ String _searchText(LoginItem item) {
       if (content.folder != null) content.folder!,
     ].join('\n'),
   );
+  _searchTextCache[item] = text;
+  return text;
+}
+
+String _sortKey(LoginItem item) {
+  final cached = _sortKeyCache[item];
+  if (cached != null) return cached;
+  final key = foldForSearch(item.content.name);
+  _sortKeyCache[item] = key;
+  return key;
 }
 
 /// Arama için önceden hazırlanmış bir kayıt.
@@ -115,9 +133,7 @@ List<LoginItem> sortLogins(List<LoginItem> items, LoginSort sort) {
   final sorted = [...items];
   switch (sort) {
     case LoginSort.name:
-      final keys = {
-        for (final item in sorted) item: foldForSearch(item.content.name),
-      };
+      final keys = {for (final item in sorted) item: _sortKey(item)};
       sorted.sort((a, b) => keys[a]!.compareTo(keys[b]!));
     case LoginSort.recentlyUpdated:
       sorted.sort((a, b) => b.updatedAt.compareTo(a.updatedAt));

@@ -33,11 +33,13 @@ class VaultSectionsScreen extends ConsumerWidget {
         VaultEntriesFailed() => KkLoadFailed(
           onRetry: () => retryVaultEntries(ref),
         ),
-        VaultEntriesLoaded(:final indexed) => ListView(
-          padding: EdgeInsets.only(top: 4, bottom: navClearance(context)),
-          children: [
-            VaultEntrySections(
-              entries: filterEntries(indexed, filter.copyWith(sort: sort)),
+        VaultEntriesLoaded(:final indexed) => CustomScrollView(
+          slivers: [
+            SliverPadding(
+              padding: EdgeInsets.only(top: 4, bottom: navClearance(context)),
+              sliver: VaultEntrySections(
+                entries: filterEntries(indexed, filter.copyWith(sort: sort)),
+              ),
             ),
           ],
         ),

@@ -13,6 +13,11 @@ Widget _host(Widget child, {double textScale = 1}) => MaterialApp(
   ),
 );
 
+Widget _sliverHost(Widget sliver) => MaterialApp(
+  theme: AppTheme.dark,
+  home: Scaffold(body: CustomScrollView(slivers: [sliver])),
+);
+
 void main() {
   testWidgets('grup kutusu yüzey renginde, köşe 24, satır aralarında ayraç', (
     tester,
@@ -42,6 +47,108 @@ void main() {
       ),
       findsNothing,
     );
+  });
+
+  testWidgets("tembel grup satırının saydam Material'ı grup yüzeyinin "
+      'içinde', (tester) async {
+    await tester.pumpWidget(
+      _sliverHost(
+        KkGroupSliver(
+          itemCount: 3,
+          itemBuilder: (context, index) =>
+              ListTile(title: Text('Satır $index'), onTap: () {}),
+        ),
+      ),
+    );
+
+    final row = find.widgetWithText(ListTile, 'Satır 0');
+    final material = tester
+        .element(row)
+        .findAncestorWidgetOfExactType<Material>();
+    expect(material, isNotNull);
+    expect(material!.type, MaterialType.transparency);
+    final surface = find.ancestor(
+      of: find.byWidget(material),
+      matching: find.byKey(KkGroup.surfaceKey),
+    );
+    expect(surface, findsOneWidget);
+  });
+
+  testWidgets('tembel grupta ilk ve son satır köşeleri kırpılıyor', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _sliverHost(
+        KkGroupSliver(
+          itemCount: 3,
+          itemBuilder: (context, index) =>
+              ListTile(title: Text('Satır $index'), onTap: () {}),
+        ),
+      ),
+    );
+
+    BorderRadius? clipOf(String text) {
+      final row = find.widgetWithText(ListTile, text);
+      final clip = tester
+          .element(row)
+          .findAncestorWidgetOfExactType<ClipRRect>();
+      return clip?.borderRadius as BorderRadius?;
+    }
+
+    expect(
+      clipOf('Satır 0'),
+      const BorderRadius.only(
+        topLeft: Radius.circular(24),
+        topRight: Radius.circular(24),
+      ),
+    );
+    expect(clipOf('Satır 1'), isNull);
+    expect(
+      clipOf('Satır 2'),
+      const BorderRadius.only(
+        bottomLeft: Radius.circular(24),
+        bottomRight: Radius.circular(24),
+      ),
+    );
+  });
+
+  testWidgets('tembel grupta tek satır dört köşeden kırpılıyor', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _sliverHost(
+        KkGroupSliver(
+          itemCount: 1,
+          itemBuilder: (context, index) =>
+              ListTile(title: Text('Satır $index'), onTap: () {}),
+        ),
+      ),
+    );
+
+    final row = find.widgetWithText(ListTile, 'Satır 0');
+    final clip = tester.element(row).findAncestorWidgetOfExactType<ClipRRect>();
+    expect(clip?.borderRadius, BorderRadius.circular(24));
+  });
+
+  testWidgets('tembel grupta ayraçlar ve özel yüzey', (tester) async {
+    final glass = AppTheme.dark.extension<KkGlass>()!;
+    await tester.pumpWidget(
+      _sliverHost(
+        KkGroupSliver(
+          itemCount: 2,
+          showDividers: false,
+          decoration: GlassSurfaceDecoration(glass),
+          itemBuilder: (context, index) =>
+              ListTile(title: Text('Satır $index')),
+        ),
+      ),
+    );
+
+    expect(find.byType(Divider), findsNothing);
+    final surface = tester.widget<DecoratedSliver>(
+      find.byKey(KkGroup.surfaceKey),
+    );
+    expect(surface.decoration, isA<GlassSurfaceDecoration>());
   });
 
   testWidgets('ayraç avatarın sağından başlar', (tester) async {

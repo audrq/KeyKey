@@ -66,7 +66,9 @@ class _KasaScreenState extends ConsumerState<KasaScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final state = ref.watch(vaultEntriesProvider);
-    final loginsReady = ref.watch(loginsControllerProvider) is LoginsLoaded;
+    final loginsReady = ref.watch(
+      loginsControllerProvider.select((state) => state is LoginsLoaded),
+    );
     return DesktopCommandScope(
       commands: DesktopCommands(search: _focusSearch),
       child: KkScaffold(
@@ -133,47 +135,64 @@ class _KasaScreenState extends ConsumerState<KasaScreen> {
       );
     }
     final query = _search.text;
-    return ListView(
+    final searching = query.trim().isNotEmpty;
+    final scroll = CustomScrollView(
       controller: _scroll,
-      padding: EdgeInsets.only(top: 4, bottom: navClearance(context)),
-      children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: SecretField(
-            controller: _search,
-            plain: PlainKeyboard.text,
-            focusNode: _searchFocus,
-            label: active.isEmpty
-                ? l10n.vaultSearchAll
-                : l10n.vaultSearchAllCount(active.length),
-            obscure: false,
-            search: true,
-            textInputAction: TextInputAction.search,
-            onChanged: (_) => setState(() {}),
+      slivers: [
+        SliverPadding(
+          padding: EdgeInsets.only(top: 4, bottom: navClearance(context)),
+          sliver: SliverMainAxisGroup(
+            slivers: [
+              SliverPadding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                sliver: SliverToBoxAdapter(
+                  child: SecretField(
+                    controller: _search,
+                    plain: PlainKeyboard.text,
+                    focusNode: _searchFocus,
+                    label: active.isEmpty
+                        ? l10n.vaultSearchAll
+                        : l10n.vaultSearchAllCount(active.length),
+                    obscure: false,
+                    search: true,
+                    textInputAction: TextInputAction.search,
+                    onChanged: (_) => setState(() {}),
+                  ),
+                ),
+              ),
+              if (state.unreadableCount > 0)
+                SliverPadding(
+                  padding: const EdgeInsets.only(top: 12),
+                  sliver: SliverToBoxAdapter(
+                    child: KkStatusCard(
+                      tone: KkTone.bad,
+                      icon: Icons.warning_amber_rounded,
+                      title: l10n.vaultUnreadable(state.unreadableCount),
+                    ),
+                  ),
+                ),
+              const SliverToBoxAdapter(child: SizedBox(height: 8)),
+              if (searching)
+                VaultSearchResults(query: query)
+              else
+                SliverToBoxAdapter(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: _sections(context, l10n, active, trashed),
+                  ),
+                ),
+            ],
           ),
         ),
-        if (state.unreadableCount > 0)
-          Padding(
-            padding: const EdgeInsets.only(top: 12),
-            child: KkStatusCard(
-              tone: KkTone.bad,
-              icon: Icons.warning_amber_rounded,
-              title: l10n.vaultUnreadable(state.unreadableCount),
-            ),
-          ),
-        const SizedBox(height: 8),
-        if (query.trim().isNotEmpty)
-          PopScope(
-            canPop: false,
-            onPopInvokedWithResult: (didPop, _) {
-              // Geri tuşu önce aramayı kapatır, bölümler geri gelir.
-              if (!didPop) setState(_search.clear);
-            },
-            child: VaultSearchResults(query: query),
-          )
-        else
-          ..._sections(context, l10n, active, trashed),
       ],
+    );
+    return PopScope(
+      canPop: !searching,
+      onPopInvokedWithResult: (didPop, _) {
+        // Geri tuşu önce aramayı kapatır, bölümler geri gelir.
+        if (!didPop && searching) setState(_search.clear);
+      },
+      child: scroll,
     );
   }
 

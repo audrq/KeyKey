@@ -291,6 +291,65 @@ ColorFilter kkSaturation(double amount) {
   ]);
 }
 
+/// [GlassSurface] görünümünün sliver karşılığı için dolgu, kenar ve gölge.
+/// [DecoratedSliver] kutusuz yüzeylerde kullanılır.
+class GlassSurfaceDecoration extends Decoration {
+  const new(this.glass, {this.borderRadius});
+
+  final KkGlass glass;
+  final BorderRadius? borderRadius;
+
+  @override
+  BoxPainter createBoxPainter([VoidCallback? onChanged]) =>
+      _GlassSurfaceBoxPainter(
+        glass,
+        borderRadius ?? BorderRadius.circular(glass.cardRadius),
+        onChanged,
+      );
+
+  @override
+  bool operator ==(Object other) =>
+      other is GlassSurfaceDecoration &&
+      identical(other.glass, glass) &&
+      other.borderRadius == borderRadius;
+
+  @override
+  int get hashCode => Object.hash(identityHashCode(glass), borderRadius);
+}
+
+class _GlassSurfaceBoxPainter extends BoxPainter {
+  new(this.glass, this.radius, VoidCallback? onChanged) : super(onChanged) {
+    _surface = BoxDecoration(
+      color: glass.fill,
+      borderRadius: radius,
+      border: Border.all(color: glass.border),
+    ).createBoxPainter(onChanged);
+  }
+
+  final KkGlass glass;
+  final BorderRadius radius;
+  late final BoxPainter _surface;
+
+  @override
+  void paint(Canvas canvas, Offset offset, ImageConfiguration configuration) {
+    final size = configuration.size!;
+    if (!glass.fluent) {
+      canvas
+        ..save()
+        ..translate(offset.dx, offset.dy);
+      _OuterShadowPainter(glass.shadow, radius).paint(canvas, size);
+      canvas.restore();
+    }
+    _surface.paint(canvas, offset, configuration);
+  }
+
+  @override
+  void dispose() {
+    _surface.dispose();
+    super.dispose();
+  }
+}
+
 /// Gölgeyi yalnızca yüzeyin dışına çizer. `BoxShadow` yarı saydam kartın
 /// altını da karartır ve yazının kontrastını düşürürdü.
 class _OuterShadowPainter extends CustomPainter {

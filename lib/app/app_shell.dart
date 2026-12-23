@@ -206,8 +206,12 @@ class _AppShellState extends ConsumerState<AppShell>
     final l10n = AppLocalizations.of(context);
     // Bağlı uygulamaların simgeleri kayda eklenir (masaüstünde görünsün).
     ref.watch(appIconBackfillProvider);
-    final passwordEnabled = ref.watch(loginsControllerProvider) is LoginsLoaded;
-    final otpEnabled = ref.watch(otpsControllerProvider) is OtpsLoaded;
+    final passwordEnabled = ref.watch(
+      loginsControllerProvider.select((state) => state is LoginsLoaded),
+    );
+    final otpEnabled = ref.watch(
+      otpsControllerProvider.select((state) => state is OtpsLoaded),
+    );
     final showPanel = _open || _panel.isAnimating || _panel.value > 0;
     // Ana parola ya da kurtarma anahtarı başka telefonda değişti: bir kez
     // söylenir.
