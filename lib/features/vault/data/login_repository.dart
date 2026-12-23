@@ -58,15 +58,32 @@ class LoginRepository {
   Future<LoadedLogins> loadAll() async {
     final stored = await _store.recordsOfType(recordType);
     final cipher = _session.records;
+    final records = [
+      for (final record in stored) (id: record.id, blob: record.blob),
+    ];
+    final contents = await cipher.decryptAll<LoginContent>(
+      recordType,
+      records,
+      _parseLoginContent,
+    );
+    // İş sürerken kasa kilitlendiyse çözülen kayıtları döndürme.
+    final _ = _session.records;
     final items = <LoginItem>[];
     var unreadable = 0;
-    for (final record in stored) {
-      final item = _decrypt(cipher, record);
-      if (item == null) {
+    for (final (index, content) in contents.indexed) {
+      if (content == null) {
         unreadable++;
-      } else {
-        items.add(item);
+        continue;
       }
+      final record = stored[index];
+      items.add(
+        LoginItem(
+          id: record.id,
+          content: content,
+          createdAt: record.createdAt,
+          updatedAt: record.updatedAt,
+        ),
+      );
     }
     return LoadedLogins(items: items, unreadableCount: unreadable);
   }
@@ -242,5 +259,13 @@ class LoginRepository {
     } finally {
       plain.fillRange(0, plain.length, 0);
     }
+  }
+}
+
+LoginContent? _parseLoginContent(int _, Uint8List plain) {
+  try {
+    return LoginContent.fromJsonBytes(plain);
+  } on InvalidLoginContentException {
+    return null;
   }
 }

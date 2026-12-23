@@ -17,6 +17,72 @@ import 'package:keykey/features/vault/data/vault_record_repository.dart';
 import 'package:keykey/features/vault/presentation/login_ids.dart';
 import 'package:sodium/sodium_sumo.dart';
 
+Uint8List _recordId(int value) {
+  final id = Uint8List(16);
+  id.buffer.asByteData().setUint32(0, value);
+  return id;
+}
+
+Future<void> _seedRecords(
+  VaultStore store,
+  VaultSession session, {
+  required String type,
+  required int count,
+  required Uint8List Function(int index) plainFor,
+  int idBase = 0,
+}) async {
+  final now = DateTime.utc(2026);
+  final records = <StoredRecord>[];
+  for (var i = 0; i < count; i++) {
+    final id = _recordId(idBase + i);
+    final plain = i == 3
+        ? Uint8List.fromList(utf8.encode('{"version":99}'))
+        : plainFor(i);
+    Uint8List blob;
+    try {
+      if (i == 1) {
+        blob = session.records.encrypt(
+          recordId: id,
+          type: LoginRepository.recordType,
+          plainText: plain,
+        );
+      } else if (i == 2) {
+        blob = session.records.encrypt(
+          recordId: _recordId(idBase + 100000 + i),
+          type: type,
+          plainText: plain,
+        );
+      } else {
+        blob = session.records.encrypt(
+          recordId: id,
+          type: type,
+          plainText: plain,
+        );
+      }
+    } finally {
+      plain.fillRange(0, plain.length, 0);
+    }
+    if (i == 0) {
+      blob = Uint8List.fromList(blob);
+      blob[blob.length - 1] ^= 1;
+    }
+    records.add(
+      StoredRecord(
+        id: id,
+        type: type,
+        blob: blob,
+        createdAt: now,
+        updatedAt: now,
+      ),
+    );
+  }
+  await store.transaction(() async {
+    for (final record in records) {
+      await store.putRecord(record);
+    }
+  });
+}
+
 void main() {
   const password = 'ilk-Ana-Parola-47';
   const secretNumber = '4111111111111111';
@@ -295,6 +361,70 @@ void main() {
       expect(await store.getRecord(old.id), isNull);
       // Silme kaydı çöpe atılan sürümün zamanını taşıyor.
       expect((await store.allTombstones()).single.deletedAt, old.updatedAt);
+    });
+
+    test('toplu yükleme başlarken kilitlenince VaultLockedException, çökme '
+        'yok', () async {
+      await _seedRecords(
+        store,
+        session,
+        type: VaultRecordRepository.cardType,
+        count: 200,
+        plainFor: (i) => CardContent(
+          name: 'kart-$i',
+          number: '4111111111111111',
+        ).toJsonBytes(),
+      );
+
+      final future = cardsFor(session).loadAll();
+      session.dispose();
+
+      await expectLater(future, throwsA(isA<VaultLockedException>()));
+    });
+
+    test('toplu yüklemeden sonra kart ve not anahtarları çalışmaya devam '
+        'ediyor', () async {
+      await _seedRecords(
+        store,
+        session,
+        type: VaultRecordRepository.cardType,
+        count: 200,
+        plainFor: (i) => CardContent(
+          name: 'kart-$i',
+          number: '4111111111111111',
+        ).toJsonBytes(),
+      );
+      await _seedRecords(
+        store,
+        session,
+        type: VaultRecordRepository.noteType,
+        count: 200,
+        idBase: 1000000,
+        plainFor: (i) =>
+            NoteContent(name: 'not-$i', text: 'metin-$i').toJsonBytes(),
+      );
+
+      final cards = await cardsFor(session).loadAll();
+      expect(cards.unreadableCount, 4);
+      expect(cards.items, hasLength(196));
+      expect(cards.items.map((item) => item.content.name).toSet(), {
+        for (var i = 4; i < 200; i++) 'kart-$i',
+      });
+      final notes = await notesFor(session).loadAll();
+      expect(notes.unreadableCount, 4);
+      expect(notes.items, hasLength(196));
+      expect(notes.items.map((item) => item.content.name).toSet(), {
+        for (var i = 4; i < 200; i++) 'not-$i',
+      });
+
+      final addedCard = await cardsFor(session)
+          .add(CardContent(name: 'yeni-kart'));
+      expect(addedCard.content.name, 'yeni-kart');
+      final addedNote = await notesFor(session)
+          .add(NoteContent(name: 'yeni-not'));
+      expect(addedNote.content.name, 'yeni-not');
+      expect((await cardsFor(session).loadAll()).items, hasLength(197));
+      expect((await notesFor(session).loadAll()).items, hasLength(197));
     });
   });
 
