@@ -78,6 +78,8 @@ Hesapsız parola yöneticisi ve 2FA. Telefonundaki KeyKey'le isteğe bağlı, u�
 Partner Center → Mağaza listelemeleri → Türkçe → "Bu sürümdeki yenilikler". Her gönderimde güncellenir; 1.26.0 için (Store'a son gönderilen 1.24.1):
 
 ```text
+• Pencere beyaz kalmasın diye: KeyKey açılırken çizimin takılıp beyaz ya da donuk kalmasına yol açabilen bir durum giderildi.
+• Yedekten dönüş daha sağlam: Yedekte okunamayan tek bir kayıt varsa kalan her şey yine geri geliyor.
 • Google Drive girişi daha güvenli: Google Drive'a bağlanırken tarayıcıdaki giriş adımını başka bir program ya da sayfa yarıda kesemiyor.
 • Kopyaladığın parola panoda kalmıyor: 30 saniye dolduğunda başka bir program panoyu kullanıyorsa KeyKey artık vazgeçmiyor, temizleyene kadar yeniden deniyor.
 • Değişikliklerin silinmiyor: Bir kaydı iki cihazda aynı anda düzenlesen de öteki cihazdaki yeni parola, kart, not ya da 2FA anahtarı korunuyor.
