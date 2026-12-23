@@ -7,6 +7,9 @@
 // web-ext sign yüklemeyi tamamlayıp "Waiting for approval..." sırasında ağ
 // hatasıyla düşerse Mozilla aynı sürümü ikinci kez kabul etmez; bu betik
 // imzalı dosyayı doğrudan AMO v5 sürüm ayrıntısı uç noktasından alır.
+// Listelenen ve listelenmeyen kanalda dosya durumu beklemede `unreviewed`,
+// onaylanınca `public`, reddedilince ya da devre dışı kalınca `disabled`
+// olur; yalnızca public olunca indirilir.
 // Yalnızca Node yerleşik modüllerini kullanır (bağımlılıksız).
 
 import { createHash, createHmac, randomBytes } from 'node:crypto';

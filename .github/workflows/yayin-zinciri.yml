@@ -274,10 +274,13 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
-  # Zen eklentisi: denetlenir, gerçek yayında Mozilla'nın listelenmeyen
-  # kanalında imzalanır (imzayı proje sahibinin Mozilla hesabının API
-  # anahtarı atar: AMO_JWT_ISSUER, AMO_JWT_SECRET). Anahtar yoksa eklenti
-  # o yayına girmez, zincir durmaz. Araç kilit dosyasıyla kurulur.
+  # Zen eklentisi: denetlenir, gerçek yayında Mozilla'nın listelenen
+  # kanalında imzalanır (imzayı Mozilla'nın altyapısı atar; API anahtarı
+  # proje sahibinin Mozilla hesabından gelir: AMO_JWT_ISSUER, AMO_JWT_SECRET).
+  # İlk listelemenin meta verisi resources/firefox-eklenti/magaza.json'dan
+  # gider. Anahtar yoksa eklenti o yayına girmez, zincir durmaz. İnceleme
+  # uzarsa eklenti o yayına sonradan eklenti-ekle.yml ile girer. Araç kilit
+  # dosyasıyla kurulur.
   eklenti:
     name: Zen eklentisi
     runs-on: ubuntu-24.04
@@ -300,10 +303,10 @@ jobs:
             echo "HATA: pubspec.yaml '$surum', extension/manifest.json '$eklenti'." >&2
             exit 1
           fi
-          # --self-hosted: eklenti GitHub'dan dağıtılır, update_url'si var.
+          # Listelenen kanal: manifestte update_url yok, eklenti Mozilla
+          # mağazasında listelenir.
           resources/scripts/eklenti/node_modules/.bin/web-ext lint \
-            --source-dir extension --ignore-files 'test/**' --warnings-as-errors \
-            --self-hosted
+            --source-dir extension --ignore-files 'test/**' --warnings-as-errors
           echo "surum=$surum" >> "$GITHUB_ENV"
       - name: İmza
         if: ${{ !inputs.prova }}
@@ -325,13 +328,17 @@ jobs:
           if grep -q '^version: [0-9.]*-' pubspec.yaml; then
             imzasiz "Ön sürüm; Zen eklentisi bu yayına girmez."
           fi
-          # İmza başarısızsa (ağ kesintisi, onay gecikti) Mozilla sürümü
+          # İmza başarısızsa (ağ kesintisi, inceleme gecikti) Mozilla sürümü
           # zaten almış olabilir; önce AMO API'sinden doğrudan beklenip alınır.
-          # Yine de olmazsa yayın durmaz.
+          # İnceleme bekleme süresini aşarsa eklenti bu yayına girmez; taslak
+          # yayımlanmadan eklenti-ekle.yml ile sonradan eklenir. Yine de olmazsa
+          # yayın durmaz.
           xpi="eklenti/keykey-zen-${surum}.xpi"
           if resources/scripts/eklenti/node_modules/.bin/web-ext sign \
               --source-dir extension --ignore-files 'test/**' \
-              --channel unlisted --artifacts-dir imza \
+              --channel listed \
+              --amo-metadata resources/firefox-eklenti/magaza.json \
+              --artifacts-dir imza \
               --api-key "$AMO_JWT_ISSUER" --api-secret "$AMO_JWT_SECRET" \
               --approval-timeout 1200000; then
             cp imza/*.xpi "$xpi"
@@ -341,7 +348,8 @@ jobs:
               imzasiz "Mozilla imzası başarısız; Zen eklentisi bu yayına girmez. Taslağı yayınlamadan eklenti-ekle.yml çalıştır."
             fi
           fi
-          # Zen eklentiyi buradan günceller (manifest.json, update_url).
+          # updates.json eski kurulumlar (1.25.2 ve öncesi, update_url) için
+          # son sürüme geçiş; yeni sürümler Mozilla mağazasından güncellenir.
           node resources/scripts/eklenti/updates.mjs "$surum" > eklenti/updates.json
       - if: ${{ !inputs.prova }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

@@ -1,6 +1,8 @@
 // Zen eklentisinin güncelleme bildirimi (Firefox'un updates.json biçimi).
-// Yayın zinciri imzalı .xpi'nin yanına koyar; eklentinin manifest.json'daki
-// update_url'si en son yayındakini okur. Kullanım: node updates.mjs 1.23.0
+// Yayın zinciri imzalı .xpi'nin yanına koyar. 1.25.2 ve öncesi eklentiler
+// manifest.json'daki update_url ile en son yayındakini okur; 1.25.3'ten
+// itibaren listelenen kanalda update_url yoktur, güncellemeler Mozilla'nın
+// eklenti sitesinden gelir. Kullanım: node updates.mjs 1.23.0
 // Tasarım: resources/docs/sifre-kaydetme.md, "Eklentinin kendini güncellemesi".
 import { fileURLToPath } from 'node:url';
 

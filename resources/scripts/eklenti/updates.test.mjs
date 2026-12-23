@@ -1,4 +1,5 @@
-// Zen'in eklenti güncellemesini bulduğu updates.json (Faz 9).
+// Eski kurulumların (1.25.2 ve öncesi, update_url) güncellemesini bulduğu
+// updates.json (Faz 9).
 // Tasarım: resources/docs/sifre-kaydetme.md, "Eklentinin kendini güncellemesi".
 import test from 'node:test';
 import assert from 'node:assert/strict';
