@@ -7,6 +7,7 @@ import 'package:keykey/app/router.dart';
 import 'package:keykey/app/ui/kk_backdrop.dart';
 import 'package:keykey/app/ui/kk_bars.dart';
 import 'package:keykey/app/ui/kk_glass.dart';
+import 'package:keykey/app/ui/kk_group.dart';
 import 'package:keykey/app/ui/record_avatar.dart';
 import 'package:keykey/app/web_page.dart';
 import 'package:keykey/core/vault/password_policy.dart';
@@ -37,64 +38,116 @@ class PasswordReportScreen extends ConsumerWidget {
       appBar: kkAppBar(context, title: l10n.reportTitle),
       body: report == null
           ? const Center(child: CircularProgressIndicator())
-          : ListView(
-              padding: const EdgeInsets.only(bottom: 16),
-              children: [
-                Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Text(l10n.reportInfo),
-                ),
-                const _BreachSection(),
-                if (report.isClean)
-                  _Group(
-                    children: [
-                      ListTile(
-                        leading: Icon(
-                          Icons.check_circle_rounded,
-                          color: KkGlass.of(context).accent,
+          : CustomScrollView(
+              slivers: [
+                SliverPadding(
+                  padding: const EdgeInsets.only(bottom: 16),
+                  sliver: SliverMainAxisGroup(
+                    slivers: [
+                      SliverPadding(
+                        padding: const EdgeInsets.all(16),
+                        sliver: SliverToBoxAdapter(
+                          child: Text(l10n.reportInfo),
                         ),
-                        title: Text(l10n.reportClean),
                       ),
-                    ],
-                  )
-                else ...[
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    child: Text(l10n.reportOpenHint),
-                  ),
-                  if (report.weak.isNotEmpty) ...[
-                    _SectionHeader(l10n.reportWeakTitle(report.weak.length)),
-                    _Group(
-                      children: [
-                        for (final weak in report.weak)
-                          _LoginTile(
-                            item: weak.item,
-                            detail: weak.strength == PasswordStrength.tooShort
-                                ? l10n.reportWeakShort
-                                : l10n.reportWeakGuessable,
+                      const _BreachSection(),
+                      if (report.isClean)
+                        SliverToBoxAdapter(
+                          child: _Group(
+                            children: [
+                              ListTile(
+                                leading: Icon(
+                                  Icons.check_circle_rounded,
+                                  color: KkGlass.of(context).accent,
+                                ),
+                                title: Text(l10n.reportClean),
+                              ),
+                            ],
                           ),
-                      ],
-                    ),
-                  ],
-                  if (report.reused.isNotEmpty) ...[
-                    _SectionHeader(
-                      l10n.reportReusedTitle(report.reused.length),
-                    ),
-                    for (final group in report.reused)
-                      _Group(
-                        children: [
-                          Padding(
-                            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-                            child: Text(
-                              l10n.reportReusedGroup(group.length),
-                              style: Theme.of(context).textTheme.labelLarge,
+                        )
+                      else ...[
+                        SliverPadding(
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          sliver: SliverToBoxAdapter(
+                            child: Text(l10n.reportOpenHint),
+                          ),
+                        ),
+                        if (report.weak.isNotEmpty) ...[
+                          SliverToBoxAdapter(
+                            child: _SectionHeader(
+                              l10n.reportWeakTitle(report.weak.length),
                             ),
                           ),
-                          for (final item in group) _LoginTile(item: item),
+                          KkGroupSliver(
+                            margin: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+                            decoration: GlassSurfaceDecoration(
+                              KkGlass.of(context),
+                            ),
+                            showDividers: false,
+                            itemCount: report.weak.length,
+                            keyBuilder: (index) => ValueKey(
+                              'weak:${loginIdHex(report.weak[index].item.id)}',
+                            ),
+                            itemBuilder: (context, index) {
+                              final weak = report.weak[index];
+                              return _LoginTile(
+                                item: weak.item,
+                                detail:
+                                    weak.strength == PasswordStrength.tooShort
+                                    ? l10n.reportWeakShort
+                                    : l10n.reportWeakGuessable,
+                              );
+                            },
+                          ),
                         ],
-                      ),
-                  ],
-                ],
+                        if (report.reused.isNotEmpty) ...[
+                          SliverToBoxAdapter(
+                            child: _SectionHeader(
+                              l10n.reportReusedTitle(report.reused.length),
+                            ),
+                          ),
+                          for (final group in report.reused)
+                            KkGroupSliver(
+                              margin: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+                              decoration: GlassSurfaceDecoration(
+                                KkGlass.of(context),
+                              ),
+                              showDividers: false,
+                              itemCount: group.length + 1,
+                              keyBuilder: (index) {
+                                if (index == 0) {
+                                  return const ValueKey('reused-header');
+                                }
+                                final item = group[index - 1];
+                                return ValueKey(
+                                  'reused:${loginIdHex(item.id)}',
+                                );
+                              },
+                              itemBuilder: (context, index) {
+                                if (index == 0) {
+                                  return Padding(
+                                    padding: const EdgeInsets.fromLTRB(
+                                      16,
+                                      12,
+                                      16,
+                                      0,
+                                    ),
+                                    child: Text(
+                                      l10n.reportReusedGroup(group.length),
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .labelLarge,
+                                    ),
+                                  );
+                                }
+                                return _LoginTile(item: group[index - 1]);
+                              },
+                            ),
+                        ],
+                      ],
+                    ],
+                  ),
+                ),
               ],
             ),
     );
@@ -133,102 +186,113 @@ class _BreachSection extends ConsumerWidget {
       child: FilledButton.tonal(onPressed: start, child: Text(label)),
     );
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        _Group(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Semantics(
-                    header: true,
-                    child: Text(
-                      l10n.breachTitle,
-                      style: theme.textTheme.titleMedium,
+    return SliverMainAxisGroup(
+      slivers: [
+        SliverToBoxAdapter(
+          child: _Group(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Semantics(
+                      header: true,
+                      child: Text(
+                        l10n.breachTitle,
+                        style: theme.textTheme.titleMedium,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(l10n.breachIntro),
-                  Align(
-                    alignment: AlignmentDirectional.centerStart,
-                    child: TextButton.icon(
-                      onPressed: () =>
-                          openWebPage(context, ref, _pwnedPasswordsPage),
-                      icon: const Icon(Icons.open_in_new_rounded, size: 18),
-                      label: Text(l10n.breachSource),
+                    const SizedBox(height: 8),
+                    Text(l10n.breachIntro),
+                    Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: TextButton.icon(
+                        onPressed: () =>
+                            openWebPage(context, ref, _pwnedPasswordsPage),
+                        icon: const Icon(Icons.open_in_new_rounded, size: 18),
+                        label: Text(l10n.breachSource),
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 4),
-                  ...switch (state) {
-                    BreachIdle() => [action(l10n.breachCheck)],
-                    BreachRunning(:final done, :final total) => [
-                      LinearProgressIndicator(
-                        value: total == 0 ? null : done / total,
-                      ),
-                      const SizedBox(height: 8),
-                      Text(l10n.breachProgress(done, total)),
-                    ],
-                    BreachFailed() => [
-                      Text(
-                        l10n.breachFailed,
-                        style: TextStyle(color: theme.colorScheme.error),
-                      ),
-                      const SizedBox(height: 8),
-                      action(l10n.breachRetry),
-                    ],
-                    BreachDone() => [
-                      if (unchecked > 0)
-                        Row(
-                          children: [
-                            Icon(
-                              Icons.info_outline_rounded,
-                              color: theme.colorScheme.onSurfaceVariant,
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Text(l10n.breachUnchecked(unchecked)),
-                            ),
-                          ],
-                        )
-                      else if (leaked.isEmpty)
-                        Row(
-                          children: [
-                            Icon(
-                              Icons.check_circle_rounded,
-                              color: KkGlass.of(context).accent,
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(child: Text(l10n.breachClean)),
-                          ],
+                    const SizedBox(height: 4),
+                    ...switch (state) {
+                      BreachIdle() => [action(l10n.breachCheck)],
+                      BreachRunning(:final done, :final total) => [
+                        LinearProgressIndicator(
+                          value: total == 0 ? null : done / total,
                         ),
-                      Align(
-                        alignment: AlignmentDirectional.centerEnd,
-                        child: TextButton(
-                          onPressed: start,
-                          child: Text(l10n.breachRecheck),
+                        const SizedBox(height: 8),
+                        Text(l10n.breachProgress(done, total)),
+                      ],
+                      BreachFailed() => [
+                        Text(
+                          l10n.breachFailed,
+                          style: TextStyle(color: theme.colorScheme.error),
                         ),
-                      ),
-                    ],
-                  },
-                ],
+                        const SizedBox(height: 8),
+                        action(l10n.breachRetry),
+                      ],
+                      BreachDone() => [
+                        if (unchecked > 0)
+                          Row(
+                            children: [
+                              Icon(
+                                Icons.info_outline_rounded,
+                                color: theme.colorScheme.onSurfaceVariant,
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Text(l10n.breachUnchecked(unchecked)),
+                              ),
+                            ],
+                          )
+                        else if (leaked.isEmpty)
+                          Row(
+                            children: [
+                              Icon(
+                                Icons.check_circle_rounded,
+                                color: KkGlass.of(context).accent,
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(child: Text(l10n.breachClean)),
+                            ],
+                          ),
+                        Align(
+                          alignment: AlignmentDirectional.centerEnd,
+                          child: TextButton(
+                            onPressed: start,
+                            child: Text(l10n.breachRecheck),
+                          ),
+                        ),
+                      ],
+                    },
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
         if (leaked.isNotEmpty) ...[
-          _SectionHeader(l10n.breachFoundTitle(leaked.length)),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Text(l10n.breachFoundHint),
+          SliverToBoxAdapter(
+            child: _SectionHeader(l10n.breachFoundTitle(leaked.length)),
           ),
-          _Group(
-            children: [
-              for (final (item, count) in leaked)
-                _LoginTile(item: item, detail: l10n.breachSeen(count)),
-            ],
+          SliverPadding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            sliver: SliverToBoxAdapter(child: Text(l10n.breachFoundHint)),
+          ),
+          KkGroupSliver(
+            margin: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+            decoration: GlassSurfaceDecoration(KkGlass.of(context)),
+            showDividers: false,
+            itemCount: leaked.length,
+            keyBuilder: (index) {
+              final (item, _) = leaked[index];
+              return ValueKey('leak:${loginIdHex(item.id)}');
+            },
+            itemBuilder: (context, index) {
+              final (item, count) = leaked[index];
+              return _LoginTile(item: item, detail: l10n.breachSeen(count));
+            },
           ),
         ],
       ],

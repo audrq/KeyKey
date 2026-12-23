@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:keykey/app/router.dart';
 import 'package:keykey/app/ui/kk_backdrop.dart';
 import 'package:keykey/app/ui/kk_bars.dart';
+import 'package:keykey/app/ui/kk_load_failed.dart';
 import 'package:keykey/app/ui/kk_section.dart';
 import 'package:keykey/app/ui/kk_sheet.dart';
 import 'package:keykey/app/ui/kk_snack.dart';
@@ -158,6 +159,15 @@ class SyncScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
+    if (ref.watch(settingsLoadFailedProvider)) {
+      return KkScaffold(
+        appBar: kkAppBar(context, title: l10n.syncTitle),
+        body: KkLoadFailed(
+          onRetry: () =>
+              unawaited(ref.read(settingsControllerProvider.notifier).retry()),
+        ),
+      );
+    }
     final settings = ref.watch(settingsControllerProvider);
     if (settings == null) {
       return KkScaffold(

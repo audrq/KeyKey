@@ -2,6 +2,27 @@
 
 KeyKey'deki kullanıcıya görünen değişiklikler. Sürüm numaraları [anlamsal sürümlemeye](https://semver.org/lang/tr/) uyar. Yayımlanmamış değişiklikler "Yayımlanmamış" başlığı altında birikir; yayında başlık sürümün adını alır ([yayın](docs/yayin.md)).
 
+## 1.25.2
+
+### Değişenler
+
+- **Büyük kasalar takılmıyor:** Çok kayıtlı bir kasada açma, kaydırma, arama, parola raporu ve doldurma seçicileri beklemiyor. Listeler yalnızca görünen satırları kuruyor; kayıtların şifresi arka planda çözülüyor, yedek hazırlanırken uygulama donmuyor.
+
+### Güvenlik
+
+- **Senkron sıkıştırılmış yanıt istemiyor:** KeyKey sunucudan sıkıştırılmış yanıt istemiyor, gelirse de açmadan reddediyor; boyut sınırı herhangi bir şey açılmadan önce geçerli.
+
+### Düzeltilenler
+
+- **Doldurma penceresi boş kalmıyor (Android):** Otomatik doldurma, kart doldurma ya da passkey penceresi bilgiyi sisteme veremezse açık ve boş kalmıyor, kendiliğinden kapanıyor.
+- **İçe aktarma 2FA ile çakışmıyor:** İçe aktarma sürerken 2FA hesabı eklenip değiştirilse de ikisi birbirini bekleyip uygulamayı dondurmuyor.
+- **Ayarlar okunamazsa ekran boş kalmıyor:** Açılışta ayarlar okunamazsa Ayarlar ve Senkron ekranları sorunu söyleyip **Yeniden dene** düğmesini gösteriyor. Bir ayarı değiştirdiğinde diske tek seferde yazılıyor ve yalnızca bu kasanın ayarlarına uygulanıyor.
+- **Bitwarden'den içe aktarmada eksikler önizlemede yazıyor:** İçe aktarılacak kayıtlarda parola geçmişi ya da bağlı özel alan varsa KeyKey bunları almayacağını önceden söylüyor.
+
+### Henüz denenmeyenler
+
+Sıkıştırılmış yanıt düzeltmesi gerçek bir WebDAV sunucusuyla (wsgidav) denendi. Google Drive yeni başlıkla gerçek serviste henüz denenmedi. Bir sorun görürsen [bildir](https://github.com/audrq/KeyKey/issues).
+
 ## 1.25.1
 
 ### Düzeltilenler

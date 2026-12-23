@@ -483,6 +483,62 @@ void main() {
     });
   });
 
+  group('sıkıştırma', () {
+    test('sıkıştırılmış dosya yanıtı açılmadan reddediliyor', () async {
+      server
+        ..gzipFileReads = true
+        ..put(_other, List.filled(200000, 0));
+      await expectLater(
+        client(maxFileBytes: 1000).read(_other),
+        fails(SyncFailureKind.badResponse),
+      );
+    });
+
+    test('sıkıştırılmış liste yanıtı açılmadan reddediliyor', () async {
+      server
+        ..gzipLists = true
+        ..put(_other, [1]);
+      await expectLater(
+        client(maxListBytes: 50).list(),
+        fails(SyncFailureKind.badResponse),
+      );
+    });
+
+    test('sıkıştırılmış hata gövdesi boş sayılıyor, durum kodu yeniden '
+        'denemeyi yönetiyor', () async {
+      server
+        ..gzipErrors = true
+        ..faults.add(
+          FakeDriveFault(
+            (r) => r.path == '/drive/v3/files',
+            HttpStatus.serviceUnavailable,
+          ),
+        );
+      expect(await client().list(), isEmpty);
+      expect(
+        server.requests.where((r) => r.path == '/drive/v3/files'),
+        hasLength(2),
+      );
+    });
+
+    test('sıkıştırılmış 401 gövdesi izin yenilemeyi tetikliyor', () async {
+      tokens = ['eski', 'izin-1'];
+      server.gzipErrors = true;
+      expect(await client().list(), isEmpty);
+      expect(tokenCalls, [false, true]);
+    });
+
+    test('Content-Length olmayan parçalı yanıtlar çalışıyor', () async {
+      server
+        ..chunked = true
+        ..put(_other, [7, 8, 9]);
+      expect(await client().list(), hasLength(1));
+      expect(await client().read(_other), [7, 8, 9]);
+      await client().write(_own, Uint8List.fromList([4, 5]));
+      expect(server.named(_own).single.bytes, [4, 5]);
+    });
+  });
+
   group('istekler', () {
     test('User-Agent KeyKey, Bearer izin, çerez yok', () async {
       await client().write(_own, Uint8List.fromList([1]));
@@ -492,6 +548,10 @@ void main() {
         expect(
           request.headers.value(HttpHeaders.authorizationHeader),
           'Bearer izin-1',
+        );
+        expect(
+          request.headers.value(HttpHeaders.acceptEncodingHeader),
+          'identity',
         );
       }
     });

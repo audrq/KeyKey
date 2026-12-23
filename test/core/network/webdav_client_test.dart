@@ -22,6 +22,13 @@ final class _FakeDav {
   Duration delay = Duration.zero;
   bool folderExists = true;
 
+  /// Gövde taşıyan yanıtların `Content-Encoding` başlığı; `gzip` ise gövde
+  /// sıkıştırılır (istemci sıkıştırma istemese de).
+  String? contentEncoding;
+
+  /// `true` ise gövde taşıyan yanıtlar `Content-Length` olmadan parçalı gider.
+  bool chunked = false;
+
   late HttpServer _server;
 
   int get port => _server.port;
@@ -65,12 +72,13 @@ final class _FakeDav {
         } else {
           response
             ..statusCode = 207
-            ..headers.contentType = ContentType('application', 'xml')
-            ..write(propfindBody ?? _listing());
+            ..headers.contentType = ContentType('application', 'xml');
+          await _writeBody(response, utf8.encode(propfindBody ?? _listing()));
         }
       case 'MKCOL':
         folderExists = true;
         response.statusCode = HttpStatus.created;
+        _controlEncoding(response);
       case 'PUT':
         files[name!] = body.takeBytes();
         response.statusCode = HttpStatus.created;
@@ -79,7 +87,10 @@ final class _FakeDav {
         if (data == null) {
           response.statusCode = HttpStatus.notFound;
         } else {
-          response.add(corruptReads ? [...data.reversed, 0] : data);
+          await _writeBody(
+            response,
+            corruptReads ? [...data.reversed, 0] : data,
+          );
         }
       case 'MOVE':
         if (moveStatus != HttpStatus.created) {
@@ -95,10 +106,36 @@ final class _FakeDav {
         response.statusCode = files.remove(name) == null
             ? HttpStatus.notFound
             : HttpStatus.noContent;
+        _controlEncoding(response);
       default:
         response.statusCode = HttpStatus.methodNotAllowed;
     }
     await response.close();
+  }
+
+  void _controlEncoding(HttpResponse response) {
+    final encoding = contentEncoding;
+    if (encoding != null) {
+      response.headers.set(HttpHeaders.contentEncodingHeader, encoding);
+    }
+  }
+
+  Future<void> _writeBody(HttpResponse response, List<int> data) async {
+    var body = data;
+    final encoding = contentEncoding;
+    if (encoding != null) {
+      response.headers.set(HttpHeaders.contentEncodingHeader, encoding);
+      if (encoding.toLowerCase() == 'gzip') body = gzip.encode(data);
+    }
+    if (chunked) {
+      for (var i = 0; i < body.length; i += 16) {
+        final end = i + 16 < body.length ? i + 16 : body.length;
+        response.add(body.sublist(i, end));
+        await response.flush();
+      }
+    } else {
+      response.add(body);
+    }
   }
 
   String _listing() =>
@@ -354,6 +391,56 @@ void main() {
     });
   });
 
+  group('sıkıştırma', () {
+    const name = 'keykey-sync-a1b2c3.keykey';
+
+    test('gzip yanıt açılmadan reddediliyor', () async {
+      dav
+        ..contentEncoding = 'gzip'
+        ..files[name] = Uint8List(200000);
+      await expectLater(
+        client(maxFileBytes: 1000).read(name),
+        fails(SyncFailureKind.badResponse),
+      );
+      await expectLater(
+        client(maxListBytes: 32).list(),
+        fails(SyncFailureKind.badResponse),
+      );
+    });
+
+    test('Content-Encoding: identity kabul ediliyor', () async {
+      dav
+        ..contentEncoding = 'identity'
+        ..files[name] = bytes(10);
+      expect(await client().read(name), bytes(10));
+    });
+
+    test('gövdesi okunmayan oluşturma ve silme sıkıştırılmış yanıtta da '
+        'çalışıyor', () async {
+      dav
+        ..folderExists = false
+        ..contentEncoding = 'gzip'
+        ..files[name] = bytes(3);
+
+      await client().delete(name);
+      await client().ensureFolder();
+
+      expect(dav.files, isEmpty);
+      expect(dav.folderExists, isTrue);
+    });
+
+    test('Content-Length olmayan parçalı yanıtlar çalışıyor', () async {
+      final data = bytes(5000);
+      dav
+        ..chunked = true
+        ..files[name] = data;
+      expect(await client().read(name), data);
+      expect([for (final f in await client().list()) f.name], [name]);
+      await client().write('keykey-sync-b.keykey', bytes(100));
+      expect(dav.files['keykey-sync-b.keykey'], bytes(100));
+    });
+  });
+
   group('güvenlik', () {
     test('şifresiz uzak adres reddediliyor, yerel kabul ediliyor', () {
       for (final bad in [
@@ -397,6 +484,7 @@ void main() {
         expect(request.headers.value('authorization'), expected);
         expect(request.headers.value('user-agent'), 'KeyKey');
         expect(request.headers.value('cookie'), isNull);
+        expect(request.headers.value('accept-encoding'), 'identity');
       }
     });
 

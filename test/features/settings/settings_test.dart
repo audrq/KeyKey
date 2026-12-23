@@ -1,10 +1,12 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:keykey/app/ui/glass_nav_bar.dart';
+import 'package:keykey/app/ui/kk_load_failed.dart';
 import 'package:keykey/app/ui/kk_section.dart';
 import 'package:keykey/app/ui/kk_switch.dart';
 import 'package:keykey/core/platform/platform_capabilities.dart';
@@ -574,6 +576,64 @@ void main() {
         findsOneWidget,
       );
     });
+  });
+
+  testWidgets('ayarlar okunamazsa hata ve yeniden dene gösteriliyor', (
+    tester,
+  ) async {
+    final settings = FakeSettingsRepository()
+      ..loadErrors.addAll(List.filled(4, const FileSystemException('meşgul')));
+    await pumpKeyKey(
+      tester,
+      status: VaultOpen(service.newSession()),
+      service: service,
+      settings: settings,
+    );
+    await tester.tap(find.byIcon(Icons.settings_outlined));
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(KkLoadFailed), findsOneWidget);
+    expect(
+      find.text(
+        'Kayıtlar okunamadı. Cihazın depolamasında geçici bir sorun olabilir.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Yeniden dene'), findsOneWidget);
+    // Hata ekranı normal ekranın yerine geçmiyor; yalnızca ayar kaydını
+    // isteyen satırlar kapalı kalıyor.
+    final changePassword = find.text(
+      'Ana parolayı değiştir',
+      skipOffstage: false,
+    );
+    expect(changePassword, findsOneWidget);
+    expect(
+      find.text('Yeni kurtarma anahtarı', skipOffstage: false),
+      findsOneWidget,
+    );
+    expect(find.text('Yedekten geri yükle', skipOffstage: false), findsWidgets);
+    expect(
+      tester.getTopLeft(find.byType(KkLoadFailed)).dy,
+      lessThan(tester.getTopLeft(changePassword).dy),
+    );
+    expect(
+      tester
+          .widget<KkSwitchTile>(
+            find.widgetWithText(
+              KkSwitchTile,
+              '2FA kodlarını göstermeden önce doğrula',
+            ),
+          )
+          .onChanged,
+      isNull,
+    );
+
+    await tester.tap(find.text('Yeniden dene'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(KkLoadFailed), findsNothing);
+    expect(find.text('2FA kodlarını göstermeden önce doğrula'), findsOneWidget);
   });
 
   testWidgets('şimdi kilitle kasayı kilitliyor', (tester) async {

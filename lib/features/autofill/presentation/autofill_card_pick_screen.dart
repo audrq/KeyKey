@@ -8,6 +8,7 @@ import 'package:keykey/app/ui/kk_glass.dart';
 import 'package:keykey/app/ui/kk_group.dart';
 import 'package:keykey/app/ui/kk_metrics.dart';
 import 'package:keykey/app/ui/record_avatar.dart';
+import 'package:keykey/core/platform/bridge_failure.dart';
 import 'package:keykey/features/autofill/application/autofill_bridge.dart';
 import 'package:keykey/features/autofill/presentation/autofill_app.dart';
 import 'package:keykey/features/autofill/presentation/autofill_block_link.dart';
@@ -139,12 +140,21 @@ class _AutofillCardPickScreenState
       await markUsedBeforeLock(ref, item.id);
       done.markDone();
       vault.lock();
-      await bridge.fillCard(
-        card: card,
-        notice: notice,
-        field: field,
-        otherField: otherField,
-      );
+      try {
+        await bridge.fillCard(
+          card: card,
+          notice: notice,
+          field: field,
+          otherField: otherField,
+        );
+      } on Object catch (error, stack) {
+        await reportBridgeFailureAndCancel(
+          error,
+          stack,
+          library: 'KeyKey doldurma',
+          cancel: bridge.cancel,
+        );
+      }
     } finally {
       if (mounted) {
         setState(() => _busy = false);
@@ -267,21 +277,31 @@ class _AutofillCardPickScreenState
           onClose: cancel,
         ),
         Flexible(
-          child: ListView(
+          child: CustomScrollView(
             shrinkWrap: true,
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            children: [
-              if (!hasCards)
-                _note(l10n.autofillCardEmpty)
-              else if (cards.isEmpty)
-                _note(l10n.vaultNoResults)
-              else
-                KkGroup(
-                  margin: EdgeInsets.zero,
-                  children: [for (final item in cards) _tile(l10n, item, now)],
+            slivers: [
+              SliverPadding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                sliver: SliverMainAxisGroup(
+                  slivers: [
+                    if (!hasCards)
+                      SliverToBoxAdapter(child: _note(l10n.autofillCardEmpty))
+                    else if (cards.isEmpty)
+                      SliverToBoxAdapter(child: _note(l10n.vaultNoResults))
+                    else
+                      KkGroupSliver(
+                        margin: EdgeInsets.zero,
+                        itemCount: cards.length,
+                        itemBuilder: (context, index) =>
+                            _tile(l10n, cards[index], now),
+                      ),
+                    // Listenin sonunda: büyük yazıda sabit alt kısım taşmasın.
+                    SliverToBoxAdapter(
+                      child: AutofillBlockLink(target: widget.target),
+                    ),
+                  ],
                 ),
-              // Listenin sonunda: büyük yazıda sabit alt kısım taşmasın.
-              AutofillBlockLink(target: widget.target),
+              ),
             ],
           ),
         ),

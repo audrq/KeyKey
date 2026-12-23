@@ -6,6 +6,7 @@ import 'package:keykey/app/secret_field.dart';
 import 'package:keykey/app/ui/kk_card.dart';
 import 'package:keykey/app/ui/kk_group.dart';
 import 'package:keykey/app/ui/record_avatar.dart';
+import 'package:keykey/core/platform/bridge_failure.dart';
 import 'package:keykey/core/platform/sensitive_clipboard.dart';
 import 'package:keykey/features/autofill/application/app_site_check.dart';
 import 'package:keykey/features/autofill/application/autofill_bridge.dart';
@@ -230,11 +231,20 @@ class _AutofillPickScreenState extends ConsumerState<AutofillPickScreen> {
     if (code != null) {
       try {
         await clipboard.copy(code);
-      } on Exception {
+      } on Object {
         // Kopyalanamazsa doldurma yine yapılır.
       }
     }
-    await bridge.fill(username: username, password: password, notice: notice);
+    try {
+      await bridge.fill(username: username, password: password, notice: notice);
+    } on Object catch (error, stack) {
+      await reportBridgeFailureAndCancel(
+        error,
+        stack,
+        library: 'KeyKey doldurma',
+        cancel: bridge.cancel,
+      );
+    }
   }
 
   /// Ayar açıksa kayda bağlı TOTP hesabının güncel kodu. Hata doldurmayı
@@ -334,39 +344,58 @@ class _AutofillPickScreenState extends ConsumerState<AutofillPickScreen> {
           onClose: cancel,
         ),
         Flexible(
-          child: ListView(
+          child: CustomScrollView(
             shrinkWrap: true,
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            children: [
-              if (state.items.isEmpty)
-                _note(l10n.autofillEmpty)
-              else if (top.isEmpty && rest.isEmpty)
-                _note(l10n.vaultNoResults)
-              else ...[
-                if (!searching && matched.isEmpty)
-                  _note(l10n.autofillNoMatch(targetName)),
-                if (top.isNotEmpty) ...[
-                  if (showAll) _header(context, l10n.autofillMatching),
-                  KkGroup(
-                    margin: EdgeInsets.zero,
-                    children: [for (final item in top) _tile(item, matches)],
-                  ),
-                ],
-                if (rest.isNotEmpty) ...[
-                  _header(
-                    context,
-                    top.isEmpty
-                        ? l10n.autofillAllLogins
-                        : l10n.autofillOtherLogins,
-                  ),
-                  KkGroup(
-                    margin: EdgeInsets.zero,
-                    children: [for (final item in rest) _tile(item, matches)],
-                  ),
-                ],
-              ],
-              // Listenin sonunda: büyük yazıda sabit alt kısım taşmasın.
-              AutofillBlockLink(target: widget.target),
+            slivers: [
+              SliverPadding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                sliver: SliverMainAxisGroup(
+                  slivers: [
+                    if (state.items.isEmpty)
+                      SliverToBoxAdapter(child: _note(l10n.autofillEmpty))
+                    else if (top.isEmpty && rest.isEmpty)
+                      SliverToBoxAdapter(child: _note(l10n.vaultNoResults))
+                    else ...[
+                      if (!searching && matched.isEmpty)
+                        SliverToBoxAdapter(
+                          child: _note(l10n.autofillNoMatch(targetName)),
+                        ),
+                      if (top.isNotEmpty) ...[
+                        if (showAll)
+                          SliverToBoxAdapter(
+                            child: _header(context, l10n.autofillMatching),
+                          ),
+                        KkGroupSliver(
+                          margin: EdgeInsets.zero,
+                          itemCount: top.length,
+                          itemBuilder: (context, index) =>
+                              _tile(top[index], matches),
+                        ),
+                      ],
+                      if (rest.isNotEmpty) ...[
+                        SliverToBoxAdapter(
+                          child: _header(
+                            context,
+                            top.isEmpty
+                                ? l10n.autofillAllLogins
+                                : l10n.autofillOtherLogins,
+                          ),
+                        ),
+                        KkGroupSliver(
+                          margin: EdgeInsets.zero,
+                          itemCount: rest.length,
+                          itemBuilder: (context, index) =>
+                              _tile(rest[index], matches),
+                        ),
+                      ],
+                    ],
+                    // Listenin sonunda: büyük yazıda sabit alt kısım taşmasın.
+                    SliverToBoxAdapter(
+                      child: AutofillBlockLink(target: widget.target),
+                    ),
+                  ],
+                ),
+              ),
             ],
           ),
         ),

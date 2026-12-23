@@ -79,7 +79,11 @@ final class BackupFile {
 /// Biçim güvenlik tasarımı belgesinin "Yedek biçimi" bölümündedir. Bu sınıf
 /// kayıtların içini bilmez, onları veritabanındaki şifreli halleriyle taşır.
 final class BackupCodec {
-  const new(this._sodium);
+  const new(
+    this._sodium, {
+    this._isolateRecordThreshold = defaultIsolateRecordThreshold,
+    this._isolateChunkThreshold = defaultIsolateChunkThreshold,
+  });
 
   static const magic = 'KEYKEYBK';
   static const formatVersion = 1;
@@ -131,15 +135,68 @@ final class BackupCodec {
   static const _recordIdLength = 16;
   static const _lengthBytes = 4;
 
-  final SodiumSumo _sodium;
+  /// Bu sayıdan az kayıtlı yedekler bu isolate'te kodlanır.
+  static const defaultIsolateRecordThreshold = 200;
 
-  SecretStream get _stream => _sodium.crypto.secretStream;
+  /// Tek parçalık yedekler bu isolate'te açılır; kayıt sayısı şifre
+  /// açılmadan bilinmediği için içerik boyunun aynası olan parçalara
+  /// bakılır.
+  static const defaultIsolateChunkThreshold = 2;
+
+  final SodiumSumo _sodium;
+  final int _isolateRecordThreshold;
+  final int _isolateChunkThreshold;
+
+  SecretStream get _stream => _secretStream(_sodium);
+
+  static SecretStream _secretStream(SodiumSumo sodium) =>
+      sodium.crypto.secretStream;
 
   /// Kasanın yedeğini üretir. [sync] verilirse senkron dosyasıdır: ayar
   /// kaydı taşıyamaz, silme kayıtları kayıtlarla birlikte sınıra sayılır.
   Future<Uint8List> encode({
     required VaultHeader header,
     required SecureKey vaultKey,
+    required List<StoredRecord> records,
+    required DateTime createdAt,
+    SyncInfo? sync,
+  }) async {
+    final sodium = _sodium;
+    // Yedek alt anahtarı ilk await'ten önce türetilir; isolate'e yalnızca bu
+    // alt anahtarın kopyası gider. Kasa bu arada kilitlense de iş sürer.
+    final key = _deriveKey(sodium, vaultKey);
+    try {
+      final count = records.length + (sync?.deleted.length ?? 0);
+      if (count < _isolateRecordThreshold) {
+        return await _encodeAll(
+          sodium: sodium,
+          key: key,
+          header: header,
+          records: records,
+          createdAt: createdAt,
+          sync: sync,
+        );
+      }
+      return await sodium.runIsolated(
+        (secureKeys, _) => _encodeAll(
+          sodium: sodium,
+          key: secureKeys.single,
+          header: header,
+          records: records,
+          createdAt: createdAt,
+          sync: sync,
+        ),
+        secureKeys: [key],
+      );
+    } finally {
+      key.dispose();
+    }
+  }
+
+  static Future<Uint8List> _encodeAll({
+    required SodiumSumo sodium,
+    required SecureKey key,
+    required VaultHeader header,
     required List<StoredRecord> records,
     required DateTime createdAt,
     SyncInfo? sync,
@@ -161,14 +218,15 @@ final class BackupCodec {
 
     final payload = utf8.encode(_payloadJson(records, createdAt, sync));
     try {
+      final stream = _secretStream(sodium);
       // Boyut şifrelemeden önce kesin olarak bilinir: her parça uzunluk
       // alanı ve doğrulama etiketiyle büyür.
       final chunks = (payload.length + chunkSize - 1) ~/ chunkSize;
       final size =
           prefixBytes.length +
-          _stream.headerBytes +
+          stream.headerBytes +
           payload.length +
-          chunks * (_lengthBytes + _stream.aBytes);
+          chunks * (_lengthBytes + stream.aBytes);
       if (size > maxFileSize) throw const BackupTooLargeException();
       final ad = _associatedData(prefixBytes);
       final messages = <SecretStreamPlainMessage>[];
@@ -186,15 +244,10 @@ final class BackupCodec {
           ),
         );
       }
-      final key = _deriveKey(vaultKey);
       final List<SecretStreamCipherMessage> cipher;
-      try {
-        cipher = await _stream
-            .pushEx(messageStream: Stream.fromIterable(messages), key: key)
-            .toList();
-      } finally {
-        key.dispose();
-      }
+      cipher = await stream
+          .pushEx(messageStream: Stream.fromIterable(messages), key: key)
+          .toList();
       // İlk mesaj akış başlığıdır, gerisi parçalar.
       final out = BytesBuilder(copy: false)
         ..add(prefixBytes)
@@ -279,7 +332,30 @@ final class BackupCodec {
   /// [CorruptedDataException]; içerik biçime uymuyorsa
   /// [InvalidBackupException] fırlatır.
   Future<BackupContents> open(BackupFile file, SecureKey vaultKey) async {
-    final plain = await _decryptChunks(file, vaultKey);
+    final sodium = _sodium;
+    // Yedek alt anahtarı ilk await'ten önce türetilir; isolate'e yalnızca bu
+    // alt anahtarın kopyası gider.
+    final key = _deriveKey(sodium, vaultKey);
+    try {
+      if (file._chunks.length < _isolateChunkThreshold) {
+        return await _openAll(sodium: sodium, key: key, file: file);
+      }
+      return await sodium.runIsolated(
+        (secureKeys, _) =>
+            _openAll(sodium: sodium, key: secureKeys.single, file: file),
+        secureKeys: [key],
+      );
+    } finally {
+      key.dispose();
+    }
+  }
+
+  static Future<BackupContents> _openAll({
+    required SodiumSumo sodium,
+    required SecureKey key,
+    required BackupFile file,
+  }) async {
+    final plain = await _decryptChunks(sodium, file, key);
     final payload = BytesBuilder(copy: false);
     for (final message in plain) {
       payload.add(message.message);
@@ -300,15 +376,16 @@ final class BackupCodec {
   ///
   /// Parçalar akışa tek tek verilir, böylece FINAL'den sonraki parça
   /// kütüphaneye hiç ulaşmadan reddedilir.
-  Future<List<SecretStreamPlainMessage>> _decryptChunks(
+  static Future<List<SecretStreamPlainMessage>> _decryptChunks(
+    SodiumSumo sodium,
     BackupFile file,
-    SecureKey vaultKey,
+    SecureKey key,
   ) async {
+    final stream = _secretStream(sodium);
     final ad = _associatedData(file._prefix);
-    final key = _deriveKey(vaultKey);
     final input = StreamController<SecretStreamCipherMessage>();
     final output = StreamIterator(
-      _stream.pullEx(cipherStream: input.stream, key: key),
+      stream.pullEx(cipherStream: input.stream, key: key),
     );
     final plain = <SecretStreamPlainMessage>[];
     try {
@@ -338,11 +415,12 @@ final class BackupCodec {
       rethrow;
     } finally {
       await output.cancel();
-      key.dispose();
     }
   }
 
-  SecureKey _deriveKey(SecureKey vaultKey) => _sodium.crypto.kdfHkdfSha256
+  static SecureKey _deriveKey(SodiumSumo sodium, SecureKey vaultKey) => sodium
+      .crypto
+      .kdfHkdfSha256
       .expand(masterKey: vaultKey, context: backupContext, outLen: _keyLength);
 
   static Uint8List _associatedData(Uint8List prefix) =>

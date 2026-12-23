@@ -132,7 +132,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       (_, 0) => l10n.homeSummary(records),
       _ => l10n.homeSummary(l10n.homeSummaryAnd(records, otpCount)),
     };
-    final body = Column(
+    final searching = query.trim().isNotEmpty;
+    final header = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
@@ -179,38 +180,56 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             ),
           ),
         const SizedBox(height: 8),
-        if (query.trim().isNotEmpty)
-          PopScope(
-            canPop: false,
-            onPopInvokedWithResult: (didPop, _) {
-              if (!didPop) setState(_search.clear);
-            },
-            child: VaultSearchResults(query: query, includeOtps: true),
-          )
+      ],
+    );
+    final content = SliverMainAxisGroup(
+      slivers: [
+        SliverToBoxAdapter(child: header),
+        if (searching)
+          VaultSearchResults(query: query, includeOtps: true)
         else ...[
-          const UpdateBanner(),
-          const BackupReminderBanner(),
-          if (empty)
-            const _Welcome()
-          else ...[
-            const _HealthCard(),
-            _Recents(active: active),
-            _HomeOtps(otps: otps),
-          ],
+          SliverToBoxAdapter(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const UpdateBanner(),
+                const BackupReminderBanner(),
+                if (empty)
+                  const _Welcome()
+                else ...[
+                  const _HealthCard(),
+                  _Recents(active: active),
+                ],
+              ],
+            ),
+          ),
+          if (!empty) _HomeOtps(otps: otps),
         ],
       ],
     );
-    return ListView(
-      controller: _scroll,
-      padding: EdgeInsets.only(top: 4, bottom: navClearance(context)),
-      children: [
-        Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: HomeScreen.maxWidth),
-            child: body,
-          ),
-        ),
-      ],
+    return PopScope(
+      canPop: !searching,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && searching) setState(_search.clear);
+      },
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final overhang = (constraints.maxWidth - HomeScreen.maxWidth) / 2;
+          final inset = overhang > 0 ? overhang : 0.0;
+          return CustomScrollView(
+            controller: _scroll,
+            slivers: [
+              SliverPadding(
+                padding: EdgeInsets.only(top: 4, bottom: navClearance(context)),
+                sliver: SliverPadding(
+                  padding: EdgeInsets.symmetric(horizontal: inset),
+                  sliver: content,
+                ),
+              ),
+            ],
+          );
+        },
+      ),
     );
   }
 }
@@ -310,15 +329,18 @@ class _HomeOtps extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final items = homeOtps(otps, ref.watch(recentRecordsProvider));
-    if (items.isEmpty) return const SizedBox.shrink();
+    if (items.isEmpty) {
+      return const SliverToBoxAdapter(child: SizedBox.shrink());
+    }
     final l10n = AppLocalizations.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        KkSectionHeader(
-          title: l10n.homeOtps,
-          onMore: () => context.go(AppRoutes.authenticator),
-          moreLabel: l10n.vaultSeeAll,
+    return SliverMainAxisGroup(
+      slivers: [
+        SliverToBoxAdapter(
+          child: KkSectionHeader(
+            title: l10n.homeOtps,
+            onMore: () => context.go(AppRoutes.authenticator),
+            moreLabel: l10n.vaultSeeAll,
+          ),
         ),
         OtpRowsGroup(items: items),
       ],

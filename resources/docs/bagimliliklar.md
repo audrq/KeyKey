@@ -11,7 +11,7 @@ KeyKey GPL-3.0 ile yayımlanır. Bu yüzden içine giren her şeyin lisansı GPL
 | Lisans uyumu | Uyumlu. Kodların hepsi izin veren lisanslarla geliyor: BSD-2/3-Clause, MIT, Apache-2.0, ISC; SQLite kamu malı. GPL'li, LGPL'li ya da lisanssız paket yok. Apache-2.0 GPL-3.0 ile uyumlu (GPL-2.0 ile uyumlu olmazdı). **1.14.0'dan itibaren bir istisna:** Google Drive senkronu için eklenen `play-services-auth` ve getirdikleri kapalı kaynak (Google'ın Android SDK lisansı). GPL-3.0'lı bir uygulamanın kapalı kaynak bir kütüphaneyle dağıtılabilmesi için telif sahipleri lisansa [ek izin](../LISANS-EK-IZNI.md) (GPL-3.0 madde 7) ekledi (2026-11-30). |
 | Veri dosyaları | Public Suffix List MPL-2.0; GPL ile birlikte dağıtılabilir, dosya değiştirilmeden gömülü. EFF sözcük listesi CC BY 3.0, atıf istiyor. SecLists parola listesi MIT. Üçü de kod değil, uygulamanın okuduğu veri. Atıfları Lisanslar ekranında. |
 | Kullanılmayan paket | Yok. Doğrudan bağımlılıkların hepsi kodda kullanılıyor (aşağıdaki tablo). |
-| Güncellik | Uygulamaya giren doğrudan bağımlılıkların hepsi son kararlı sürümde. Geliştirme aracı `very_good_analysis` 11.1.0 ve `sodium` 4.1.5 Flutter 3.50'yi bekliyor. Bekleyenler ve nedenleri [Güncellik](#güncellik) bölümünde. |
+| Güncellik | Uygulamaya giren doğrudan bağımlılıkların hepsi kullanılabilir son kararlı sürümde; `sodium` 4.1.4+, `xml` 7.2.0 ve geliştirme aracı `very_good_analysis` 11.1.0 Dart 3.14 (Flutter 3.50) istediği için bekliyor. Bekleyenler ve nedenleri [Güncellik](#güncellik) bölümünde. |
 | Derlemede indirilen | Uygulamaya giren hazır yerel kütüphane yok. SQLite repodaki kaynaktan derleniyor. Ayrıntı: [Derlemede indirilenler](#derlemede-indirilenler). |
 | Lisanslar ekranı | Android kütüphaneleri ve SQLite eksikti, eklendi. Ayrıntı: [Lisanslar ekranı](#lisanslar-ekranı). |
 | Ağ | Hiçbir bağımlılık ağa çıkmıyor. Ağ kodu KeyKey'in kendi beş dosyasında, Dart'ın `dart:io` `HttpClient`'ıyla: `lib/core/network/pwned_passwords_client.dart` (sızıntı kontrolü), `lib/core/network/webdav_client.dart` (senkron), `lib/core/network/drive_client.dart` (Google Drive senkronu), `lib/core/network/asset_links_client.dart` (uygulamanın sitesini doğrulama) ve `lib/core/network/google_desktop_auth.dart` (Windows'ta Google girişi; `dart:io` `HttpServer` yalnızca `127.0.0.1`'de). Windows'un C++ kodunda ağ yok; bunu da aynı test denetler. Senkron için yalnızca XML okuyucu `xml` eklendi (saf Dart). Başka yerde ağ kodu olmadığını `test/core/network/network_audit_test.dart` denetler. Pwned Passwords verisi uygulamaya gömülmez; atıfı (CC BY 4.0) parola raporunda. |
@@ -268,6 +268,8 @@ Bu denetimde güncellenenler: `flutter_riverpod` 3.4.3 → 3.5.0, `sqlite3` 3.9.
 
 2026-12-07'deki bakımda güncellenenler: `go_router` 18.1.4 → 18.1.5, Kotlin 2.4.21 → 2.5.0, Gradle 9.9.2 → 9.9.3 ve `androidx.biometric` 1.1.0 → 1.4.0. Biyometri kütüphanesinin 1.1.0'dan sonraki ilk kararlı sürümü Android 36.1 API'leriyle derlenmeyi istiyor; `compileSdk` 36.1 oldu, hedef SDK (`targetSdk`) değişmedi. KeyKey'in kullandığı `BiometricPrompt`, `CryptoObject` ve `BIOMETRIC_STRONG` aynı kaldı.
 
+2026-12-23'teki bakımda `pigeon` 30.0.4 → 31.1.0 güncellendi. Yeniden üretilen köprüde Dart, C++ ve Kotlin dosyalarında sürüm satırı değişti; Kotlin dosyasında kullanılmayan `EventChannel` ve `StandardMethodCodec` içe aktarmaları kalktı. Köprü `dart run pigeon --input pigeons/platform_api.dart` ve ardından `dart format lib/core/platform/platform_api.g.dart` ile üretildi. `sodium` 4.1.5+3, `xml` 7.2.0 ve `very_good_analysis` 11.1.0 Dart 3.14 (Flutter 3.50) istediği için alınmadı; `sodium` 4.1.3 yayımlanmadığından 4.1.2+1'de kalındı.
+
 Bekleyenler:
 
 | Paket | Kullanılan | Son | Neden bekliyor |
@@ -276,8 +278,9 @@ Bekleyenler:
 | `material_color_utilities`, `test_api` | 0.13.0, 0.7.12 | 0.13.1, 0.7.15 | Flutter SDK'sı bu sürümlere sabitliyor; Flutter güncellenince gelir |
 | `built_collection` | 5.1.2 | 6.0.0 | Yalnızca kod üretim araçlarında; uygulamaya girmez |
 | Flutter | 3.47.9 | 3.50.1 | 3.50'de Material bileşenleri `material_ui` paketine ayrıldı, `flutter/material.dart` eskidi. `go_router` 18.1.4'ten beri `material_ui`'yi kullanıyor (yalnızca kendi sayfa sınıflarında); `flutter_zxing` 4.0.0 ve `camera` 0.12.2 hâlâ `flutter/material.dart` kullanıyor (2026-12-07). Paketler geçince Flutter yükseltilir |
-| `sodium` | 4.1.2+1 | 4.1.5+1 | Dart 3.14 (Flutter 3.50) istiyor. İçindeki libsodium aynı sürüm (1.0.22); değişen derleme betiğindeki küçük düzeltmeler |
+| `sodium` | 4.1.2+1 | 4.1.5+3 | Dart 3.14 (Flutter 3.50) istiyor; 4.1.3 yayımlanmadı. İçindeki libsodium aynı sürüm (1.0.22); değişen derleme betiğindeki küçük düzeltmeler |
 | `very_good_analysis` | 11.0.0 | 11.1.0 | Dart 3.14 (Flutter 3.50) istiyor; yalnızca kod kuralları, uygulamaya girmez |
+| `xml` | 7.1.0 | 7.2.0 | Dart 3.14 (Flutter 3.50) istiyor; getirdiği `petitparser` de 7.2.0 oluyor. Saf Dart, ağa çıkmaz, yerel kod yok |
 
 ## Bilinen açıklar
 
@@ -285,4 +288,5 @@ Bütün Dart paketleri (104) ve Gradle kütüphaneleri (84), sürümleriyle birl
 
 - **Bulunan:** Guava 33.5.0'da [GHSA-xxph-c9ww-hj94](https://osv.dev/vulnerability/GHSA-xxph-c9ww-hj94) (yüksek). Bazı koleksiyonlar Java serileştirmesiyle okunurken saldırganın verdiği boyutta bellek ayırıyor ve uygulama çöküyor. Guava'yı KeyKey değil CameraX eklentisi getiriyor. KeyKey Java serileştirmesi (`ObjectInputStream`) kullanmadığı için açık tetiklenemez. Yine de `build.gradle.kts`'te düzeltilmiş 33.8.0 sürümü zorlandı.
 - **Sonra:** Bulgu yok.
+- **Bekleyen (2026-12-23):** `domutils` 3.2.2'de üç açık (GHSA-42h4-gpjh-8xhf, GHSA-qx47-vpjg-465w, GHSA-pvqx-4ghw-x6gp; çok iç içe HTML'de aşırı işlemci kullanımı), düzeltme 4.1.0'da. Yalnızca eklentiyi denetleyen geliştirme aracında (`web-ext` → `addons-linter` → `cheerio`); uygulamaya ve eklentiye girmez, okuduğu tek HTML bizim eklentimizinki. `cheerio` 1.2.0 düzeltilmiş sürümle çalışmıyor: `domutils` tek başına da, `css-select`, `domhandler` ve `htmlparser2` ile birlikte de zorlanınca `web-ext lint` düşüyor. `cheerio` ya da `addons-linter` güncellenince alınır.
 - **Sınır:** OSV yerel kütüphaneleri (libsodium, SQLite, zxing-cpp) paket olarak kapsamıyor. Bunların son sürümde olduğuna ayrıca bakıldı.

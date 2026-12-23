@@ -94,9 +94,24 @@ final class NoteEntry extends VaultEntry {
   DateTime get updatedAt => item.updatedAt;
 }
 
+/// Arama metinleri ve sıralama anahtarları kayıt nesnesine bağlı
+/// önbellekte durur; kayıt bırakılınca çöp toplayıcıyla birlikte gider
+/// (kilitte çözülmüş metin kalmaz).
+final Expando<String> _searchTextCache = Expando('vaultSearchText');
+final Expando<String> _sortKeyCache = Expando('vaultSortKey');
+
+Object _cacheKey(VaultEntry entry) => switch (entry) {
+  LoginEntry(:final item) => item,
+  CardEntry(:final item) => item,
+  NoteEntry(:final item) => item,
+};
+
 /// Aramanın baktığı alanlar. Sır taşıyan alanlara (parola, kart numarası,
 /// güvenlik kodu, not metni) bakılmaz.
 String _searchText(VaultEntry entry) {
+  final key = _cacheKey(entry);
+  final cached = _searchTextCache[key];
+  if (cached != null) return cached;
   final fields = switch (entry) {
     LoginEntry(:final item) => [
       item.content.name,
@@ -110,7 +125,18 @@ String _searchText(VaultEntry entry) {
     ],
     NoteEntry(:final item) => [item.content.name],
   };
-  return foldForSearch([...fields, ?entry.folder].join('\n'));
+  final text = foldForSearch([...fields, ?entry.folder].join('\n'));
+  _searchTextCache[key] = text;
+  return text;
+}
+
+String _sortKey(VaultEntry entry) {
+  final key = _cacheKey(entry);
+  final cached = _sortKeyCache[key];
+  if (cached != null) return cached;
+  final folded = foldForSearch(entry.title);
+  _sortKeyCache[key] = folded;
+  return folded;
 }
 
 /// Arama için önceden hazırlanmış bir satır.
@@ -144,9 +170,7 @@ List<VaultEntry> sortEntries(List<VaultEntry> entries, LoginSort sort) {
   final sorted = [...entries];
   switch (sort) {
     case LoginSort.name:
-      final keys = {
-        for (final entry in sorted) entry: foldForSearch(entry.title),
-      };
+      final keys = {for (final entry in sorted) entry: _sortKey(entry)};
       sorted.sort((a, b) => keys[a]!.compareTo(keys[b]!));
     case LoginSort.recentlyUpdated:
       sorted.sort((a, b) => b.updatedAt.compareTo(a.updatedAt));

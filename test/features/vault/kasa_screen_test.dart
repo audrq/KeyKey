@@ -203,6 +203,47 @@ void main() {
     },
   );
 
+  testWidgets('arama alanı yazarken ve temizlerken aynı durumda kalıyor', (
+    tester,
+  ) async {
+    await pumpKasa(tester, logins: [login(1, 'Posta')]);
+    final editable = inKasa(find.byType(EditableText));
+    final scrollable = find.descendant(
+      of: find.byType(CustomScrollView),
+      matching: find.byWidgetPredicate(
+        (widget) =>
+            widget is Scrollable && widget.axisDirection == AxisDirection.down,
+      ),
+    );
+    final editableBefore = tester.state<EditableTextState>(editable);
+    final scrollBefore = tester.state<ScrollableState>(scrollable);
+    await tester.tap(editable);
+    await tester.pumpAndSettle();
+    await tester.enterText(editable, 'p');
+    await tester.pumpAndSettle();
+    expect(
+      identical(tester.state<EditableTextState>(editable), editableBefore),
+      isTrue,
+    );
+    expect(
+      identical(tester.state<ScrollableState>(scrollable), scrollBefore),
+      isTrue,
+    );
+    expect(tester.widget<EditableText>(editable).focusNode.hasFocus, isTrue);
+
+    await tester.enterText(editable, '');
+    await tester.pumpAndSettle();
+    expect(
+      identical(tester.state<EditableTextState>(editable), editableBefore),
+      isTrue,
+    );
+    expect(
+      identical(tester.state<ScrollableState>(scrollable), scrollBefore),
+      isTrue,
+    );
+    expect(tester.widget<EditableText>(editable).focusNode.hasFocus, isTrue);
+  });
+
   testWidgets('klasör satırı sayısıyla, klasör ekranını açar', (tester) async {
     await pumpKasa(
       tester,

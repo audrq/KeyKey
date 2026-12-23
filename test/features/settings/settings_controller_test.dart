@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:fake_async/fake_async.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:keykey/features/lock/application/vault_controller.dart';
@@ -17,11 +18,14 @@ class _GatedSaveRepository extends FakeSettingsRepository {
   Completer<void>? gate;
 
   @override
-  Future<void> save(AppSettings settings) async {
+  Future<AppSettings> save(
+    AppSettings settings, {
+    AppSettings Function(AppSettings)? change,
+  }) async {
     final wait = gate;
     gate = null;
     await wait?.future;
-    await super.save(settings);
+    return await super.save(settings, change: change);
   }
 }
 
@@ -99,6 +103,135 @@ void main() {
     await Future<void>.delayed(const Duration(seconds: 1));
 
     expect(container.read(settingsControllerProvider), isNotNull);
+  });
+
+  test('diskteki ayarlara uygulanan değişiklik yayımlanıyor', () async {
+    final service = FakeVaultService(sodium);
+    final repository = FakeSettingsRepository(
+      AppSettings.defaults.copyWith(autofillCopyOtp: false),
+    );
+    final container = ProviderContainer(
+      overrides: [
+        vaultServiceProvider.overrideWithValue(service),
+        initialVaultStatusProvider.overrideWithValue(
+          VaultOpen(service.newSession()),
+        ),
+        settingsRepositoryFactoryProvider.overrideWithValue((_) => repository),
+      ],
+    );
+    addTearDown(container.dispose);
+    container.listen(settingsControllerProvider, (_, _) {});
+    await pumpEventQueue();
+    // Otomatik doldurma motoru diskteki ayarı değiştirdi; bellekteki kopya
+    // hâlâ eski.
+    repository.settings = AppSettings.defaults.copyWith(
+      autofillCopyOtp: false,
+      plainKeyboard: true,
+    );
+
+    await container
+        .read(settingsControllerProvider.notifier)
+        .setOtpRequireAuth(value: true);
+
+    final published = container.read(settingsControllerProvider)!;
+    expect(published.otpRequireAuth, isTrue);
+    expect(published.plainKeyboard, isTrue);
+    expect(repository.settings.otpRequireAuth, isTrue);
+    expect(repository.settings.plainKeyboard, isTrue);
+  });
+
+  group('okuma hatası', () {
+    FakeSettingsRepository failingRepository() {
+      final repository = FakeSettingsRepository(
+        const AppSettings(otpRequireAuth: false, autofillCopyOtp: false),
+      );
+      for (var i = 0; i < 4; i++) {
+        repository.loadErrors.add(const FileSystemException('meşgul'));
+      }
+      return repository;
+    }
+
+    ProviderContainer containerFor(FakeSettingsRepository repository) {
+      final service = FakeVaultService(sodium);
+      return ProviderContainer(
+          overrides: [
+            vaultServiceProvider.overrideWithValue(service),
+            initialVaultStatusProvider.overrideWithValue(
+              VaultOpen(service.newSession()),
+            ),
+            settingsRepositoryFactoryProvider.overrideWithValue(
+              (_) => repository,
+            ),
+          ],
+        )
+        ..listen(settingsControllerProvider, (_, _) {})
+        ..listen(settingsLoadFailedProvider, (_, _) {});
+    }
+
+    test('denemeler bitince bayrak yanıyor, yeniden deneme okuyor', () {
+      fakeAsync((async) {
+        final repository = failingRepository();
+        final container = containerFor(repository);
+        addTearDown(container.dispose);
+        async.flushMicrotasks();
+        expect(container.read(settingsControllerProvider), isNull);
+        expect(container.read(settingsLoadFailedProvider), isFalse);
+
+        async.elapse(const Duration(seconds: 5));
+        expect(container.read(settingsControllerProvider), isNull);
+        expect(container.read(settingsLoadFailedProvider), isTrue);
+
+        unawaited(container.read(settingsControllerProvider.notifier).retry());
+        async.flushMicrotasks();
+        expect(container.read(settingsLoadFailedProvider), isFalse);
+        expect(
+          container.read(settingsControllerProvider)?.autofillCopyOtp,
+          isFalse,
+        );
+      });
+    });
+
+    test('kilit bayrağı sıfırlıyor', () {
+      fakeAsync((async) {
+        final container = containerFor(failingRepository());
+        addTearDown(container.dispose);
+        async
+          ..flushMicrotasks()
+          ..elapse(const Duration(seconds: 5));
+        expect(container.read(settingsLoadFailedProvider), isTrue);
+
+        container.read(vaultControllerProvider.notifier).lock();
+
+        expect(container.read(settingsControllerProvider), isNull);
+        expect(container.read(settingsLoadFailedProvider), isFalse);
+      });
+    });
+
+    test('Exception dışı hata ve başarısız yeniden deneme bayrağı geri '
+        'getiriyor', () {
+      fakeAsync((async) {
+        final repository = FakeSettingsRepository(
+          const AppSettings(otpRequireAuth: false, autofillCopyOtp: false),
+        )..loadErrors.addAll(List.filled(4, StateError('isolate öldü')));
+        final container = containerFor(repository);
+        addTearDown(container.dispose);
+        async.flushMicrotasks();
+        expect(container.read(settingsLoadFailedProvider), isFalse);
+
+        async.elapse(const Duration(seconds: 5));
+        expect(container.read(settingsControllerProvider), isNull);
+        expect(container.read(settingsLoadFailedProvider), isTrue);
+
+        repository.loadErrors.addAll(
+          List.filled(4, StateError('isolate öldü')),
+        );
+        unawaited(container.read(settingsControllerProvider.notifier).retry());
+        async.flushMicrotasks();
+        expect(container.read(settingsLoadFailedProvider), isFalse);
+        async.elapse(const Duration(seconds: 5));
+        expect(container.read(settingsLoadFailedProvider), isTrue);
+      });
+    });
   });
 
   test('peş peşe iki değişiklik birbirini ezmiyor', () async {

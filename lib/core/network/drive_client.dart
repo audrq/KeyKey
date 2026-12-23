@@ -309,10 +309,12 @@ final class DriveClient implements SyncTransport {
   /// Bir işlem için istemci açar, ilk işlemden önce hesabı denetler, sonunda
   /// istemciyi kapatır ve G/Ç hatalarını [SyncTransportException]'a çevirir.
   Future<T> _session<T>(Future<T> Function(HttpClient client) body) async {
+    // Sıkıştırma istenmez: açılmış veri sınırı aşsa da tek bir parçanın
+    // tamamı bellekte açılırdı.
     final client = HttpClient()
       ..connectionTimeout = connectTimeout
       ..userAgent = 'KeyKey'
-      ..autoUncompress = true;
+      ..autoUncompress = false;
     try {
       if (!_verified) {
         await _verifyAccount(client);
@@ -431,7 +433,8 @@ final class DriveClient implements SyncTransport {
     request
       ..followRedirects = false
       ..maxRedirects = 0
-      ..headers.set(HttpHeaders.authorizationHeader, 'Bearer $token');
+      ..headers.set(HttpHeaders.authorizationHeader, 'Bearer $token')
+      ..headers.set(HttpHeaders.acceptEncodingHeader, 'identity');
     headers.forEach(request.headers.set);
     if (body != null) {
       request
@@ -444,7 +447,13 @@ final class DriveClient implements SyncTransport {
     return (
       status: status,
       // Hata gövdesi yalnızca nedeni için, küçük bir sınırla okunur.
-      body: await _read(response, success ? limit : _smallLimit),
+      // Sıkıştırılmış hata gövdesi boş sayılır; durum kodu izni yenilemeyi
+      // ve yeniden denemeyi yönetir.
+      body: await _read(
+        response,
+        success ? limit : _smallLimit,
+        encodedIsEmpty: !success,
+      ),
       location: response.headers.value(HttpHeaders.locationHeader),
     );
   }
@@ -504,10 +513,20 @@ final class DriveClient implements SyncTransport {
     }
   }
 
-  static Future<Uint8List> _read(HttpClientResponse response, int limit) async {
+  static Future<Uint8List> _read(
+    HttpClientResponse response,
+    int limit, {
+    bool encodedIsEmpty = false,
+  }) async {
     if (response.contentLength > limit) {
       await response.listen(null).cancel();
       throw const SyncTransportException(SyncFailureKind.tooLarge);
+    }
+    final encoding = response.headers.value(HttpHeaders.contentEncodingHeader);
+    if (encoding != null && encoding.toLowerCase() != 'identity') {
+      await response.listen(null).cancel();
+      if (encodedIsEmpty) return Uint8List(0);
+      throw const SyncTransportException(SyncFailureKind.badResponse);
     }
     final bytes = BytesBuilder(copy: false);
     await for (final chunk in response) {

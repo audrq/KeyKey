@@ -41,8 +41,8 @@ Widget vaultEntryTile(VaultEntry entry) => switch (entry) {
 
 /// Kayıtları türlerine göre başlıklı bölümlerde gösterir: Parolalar,
 /// Kartlar, Notlar; satırlar grup kutusunda. Kaydı olmayan türün bölümü
-/// yoktur; hiç kayıt yoksa "Eşleşen kayıt yok." yazar. Kaydırılmaz; bir
-/// kaydırma görünümünün içinde durur.
+/// yoktur; hiç kayıt yoksa "Eşleşen kayıt yok." yazar. Satırlar tembel
+/// kurulur; bir kaydırma görünümünün sliver'ı olarak durur.
 class VaultEntrySections extends StatelessWidget {
   const new({required this.entries, super.key});
 
@@ -53,25 +53,33 @@ class VaultEntrySections extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     if (entries.isEmpty) {
-      return Padding(
-        padding: const EdgeInsets.all(32),
-        child: Text(l10n.vaultNoResults, textAlign: TextAlign.center),
+      return SliverToBoxAdapter(
+        child: Padding(
+          padding: const EdgeInsets.all(32),
+          child: Text(l10n.vaultNoResults, textAlign: TextAlign.center),
+        ),
       );
     }
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
+    return SliverMainAxisGroup(
+      slivers: [
         for (final kind in VaultKind.values)
           if (entries.where((entry) => entry.kind == kind).toList()
               case final ofKind when ofKind.isNotEmpty) ...[
-            KkSectionHeader(
-              title: vaultKindTitle(l10n, kind),
-              count: ofKind.length,
+            SliverToBoxAdapter(
+              child: KkSectionHeader(
+                title: vaultKindTitle(l10n, kind),
+                count: ofKind.length,
+              ),
             ),
-            KkGroup(
-              children: [for (final entry in ofKind) vaultEntryTile(entry)],
+            KkGroupSliver(
+              itemCount: ofKind.length,
+              keyBuilder: (index) {
+                final entry = ofKind[index];
+                return ValueKey('${entry.kind.name}:${loginIdHex(entry.id)}');
+              },
+              itemBuilder: (context, index) => vaultEntryTile(ofKind[index]),
             ),
-            const SizedBox(height: 8),
+            const SliverToBoxAdapter(child: SizedBox(height: 8)),
           ],
       ],
     );
@@ -146,7 +154,9 @@ class VaultSearchResults extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final state = ref.watch(vaultEntriesProvider);
-    if (state is! VaultEntriesLoaded) return const SizedBox.shrink();
+    if (state is! VaultEntriesLoaded) {
+      return const SliverToBoxAdapter(child: SizedBox.shrink());
+    }
     final matches = filterEntries(
       state.indexed,
       LoginFilter(query: query, sort: watchVaultSort(ref)),
@@ -158,11 +168,12 @@ class VaultSearchResults extends ConsumerWidget {
           }
         : const <OtpItem>[];
     if (otps.isEmpty) return VaultEntrySections(entries: matches);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
+    return SliverMainAxisGroup(
+      slivers: [
         if (matches.isNotEmpty) VaultEntrySections(entries: matches),
-        KkSectionHeader(title: l10n.homeOtps, count: otps.length),
+        SliverToBoxAdapter(
+          child: KkSectionHeader(title: l10n.homeOtps, count: otps.length),
+        ),
         OtpRowsGroup(items: otps),
       ],
     );

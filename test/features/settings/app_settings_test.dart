@@ -15,6 +15,8 @@ import 'package:keykey/features/vault/application/login_search.dart';
 import 'package:keykey/features/vault/data/login_repository.dart';
 import 'package:sodium/sodium_sumo.dart';
 
+import '../../core/storage/test_data.dart';
+
 void main() {
   late SodiumSumo sodium;
   late VaultDatabase database;
@@ -109,6 +111,65 @@ void main() {
     final settings = await repository.load();
     expect(settings.otpRequireAuth, isTrue);
     expect(settings.autofillCopyOtp, isTrue);
+  });
+
+  group('yazma', () {
+    test('kasa diskte yoksa ya da başka kasaysa yazmıyor', () async {
+      await repository.save(AppSettings.defaults);
+
+      await store.replaceVault(sampleHeader(fill: 2), []);
+      await expectLater(
+        repository.save(AppSettings.requireAuth),
+        throwsA(isA<VaultLockedException>()),
+      );
+      expect(await store.allRecords(), isEmpty);
+
+      await store.eraseVault();
+      await expectLater(
+        repository.save(AppSettings.requireAuth),
+        throwsA(isA<VaultLockedException>()),
+      );
+      expect(await store.allRecords(), isEmpty);
+    });
+
+    test('değişiklik diskteki ayarlara uygulanıyor', () async {
+      await repository.save(
+        AppSettings.defaults.copyWith(autofillCopyOtp: false),
+      );
+
+      final written = await repository.save(
+        AppSettings.defaults,
+        change: (current) => current.copyWith(otpRequireAuth: true),
+      );
+
+      expect(written.otpRequireAuth, isTrue);
+      expect(written.autofillCopyOtp, isFalse);
+      final loaded = await repository.load();
+      expect(loaded.otpRequireAuth, isTrue);
+      expect(loaded.autofillCopyOtp, isFalse);
+    });
+
+    test(
+      'kayıt yoksa ya da okunamazsa bellekteki ayarlara uygulanıyor',
+      () async {
+        final missing = await repository.save(
+          AppSettings.defaults.copyWith(autofillCopyOtp: false),
+          change: (current) => current.copyWith(otpRequireAuth: true),
+        );
+        expect(missing.otpRequireAuth, isTrue);
+        expect(missing.autofillCopyOtp, isFalse);
+        expect((await repository.load()).otpRequireAuth, isTrue);
+
+        await putRaw(Uint8List.fromList([1, 2, 3]));
+        final unreadable = await repository.save(
+          AppSettings.defaults.copyWith(autofillCopyOtp: false),
+          change: (current) => current.copyWith(otpRequireAuth: true),
+        );
+        expect(unreadable.otpRequireAuth, isTrue);
+        expect(unreadable.autofillCopyOtp, isFalse);
+        expect((await repository.load()).otpRequireAuth, isTrue);
+      },
+    );
   });
 
   test('kod kopyalama ayarı yazılıp okunuyor', () async {

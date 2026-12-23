@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:keykey/core/crypto/crypto_exceptions.dart';
 import 'package:keykey/core/crypto/record_cipher.dart';
 import 'package:keykey/core/network/secure_url.dart';
@@ -593,24 +594,64 @@ class SettingsRepository {
     }
   }
 
-  Future<void> save(AppSettings settings) async {
-    final plain = settings.toJsonBytes();
-    try {
-      final now = _clock();
+  /// [change] verilirse kayıttaki güncel ayarlara, kayıt yoksa ya da
+  /// okunamıyorsa [settings]'e uygulanır; diske tek işlemde yazılır ve
+  /// yazılan ayarlar döner. Verilmezse [settings] olduğu gibi yazılır.
+  ///
+  /// Diskteki kasa oturumun kasası değilse (silinmiş ya da yerine başka kasa
+  /// konmuş) hiçbir şey yazılmaz ve [VaultLockedException] fırlatılır.
+  Future<AppSettings> save(
+    AppSettings settings, {
+    AppSettings Function(AppSettings)? change,
+  }) {
+    return _store.transaction(() async {
+      final header = await _store.readHeader();
+      if (header == null ||
+          !listEquals(header.vaultId, _session.header.vaultId)) {
+        throw const VaultLockedException();
+      }
       final existing = await _store.getRecord(recordId);
-      await _store.putRecord(
-        StoredRecord(
-          id: recordId,
-          type: recordType,
-          blob: _session.records.encrypt(
-            recordId: recordId,
+      final updated = change == null
+          ? settings
+          : change(_decodeStored(existing) ?? settings);
+      final plain = updated.toJsonBytes();
+      try {
+        final now = _clock();
+        await _store.putRecord(
+          StoredRecord(
+            id: recordId,
             type: recordType,
-            plainText: plain,
+            blob: _session.records.encrypt(
+              recordId: recordId,
+              type: recordType,
+              plainText: plain,
+            ),
+            createdAt: existing?.createdAt ?? now,
+            updatedAt: now,
           ),
-          createdAt: existing?.createdAt ?? now,
-          updatedAt: now,
-        ),
+        );
+      } finally {
+        plain.fillRange(0, plain.length, 0);
+      }
+      return updated;
+    });
+  }
+
+  /// Kayıttaki ayarlar; kayıt yoksa, türü başka ise ya da açılamıyorsa `null`.
+  AppSettings? _decodeStored(StoredRecord? stored) {
+    if (stored == null || stored.type != recordType) return null;
+    final Uint8List plain;
+    try {
+      plain = _session.records.decrypt(
+        recordId: recordId,
+        type: recordType,
+        blob: stored.blob,
       );
+    } on CorruptedDataException {
+      return null;
+    }
+    try {
+      return AppSettings.tryParse(plain);
     } finally {
       plain.fillRange(0, plain.length, 0);
     }

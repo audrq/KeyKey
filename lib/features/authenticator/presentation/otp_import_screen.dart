@@ -97,7 +97,9 @@ class _OtpImportScreenState extends ConsumerState<OtpImportScreen> {
       // Tek işlemde: yarıda kalırsa hiçbiri kalmaz, yeniden denenebilir.
       final int count;
       try {
-        count = await transaction(() => otpsController.addAll(contents));
+        count = await otpsController.runExclusive(
+          (addOtps) => transaction(() => addOtps(contents)),
+        );
       } on VaultLockedException {
         // Kasa kilitlendi, yönlendirme kilit ekranına gidiyor.
         return;

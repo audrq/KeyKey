@@ -124,7 +124,7 @@ class OtpsController extends Notifier<OtpsState> {
         // Yükleme sürerken kilitlendi, anahtarlar artık yok.
         if (generation == _generation) rethrow;
         return;
-      } on Exception {
+      } on Object {
         if (generation == _generation && state is! OtpsLoaded) {
           state = const OtpsFailed();
         }
@@ -167,7 +167,10 @@ class OtpsController extends Notifier<OtpsState> {
 
   /// İçe aktarılan hesapları sırayla ekler. Yarıda kilitlenirse o ana kadar
   /// yazılanlar kalır.
-  Future<int> addAll(List<OtpContent> contents) => _serial(() async {
+  Future<int> addAll(List<OtpContent> contents) =>
+      _serial(() => _addAll(contents));
+
+  Future<int> _addAll(List<OtpContent> contents) async {
     final repository = _openRepository;
     final added = <OtpItem>[];
     try {
@@ -178,7 +181,19 @@ class OtpsController extends Notifier<OtpsState> {
       _replaceItems((items) => [...items, ...added]);
     }
     return added.length;
-  });
+  }
+
+  /// [action]'i 2FA yazma sırasını tutarak çalıştırır ve ona sıraya girmeyen
+  /// bir `addAll` verir. Çağıran işlemi (transaction) [action] içinde açar:
+  /// böylece kilit sırası her zaman kuyruk → işlem olur ve sıraya girmiş bir
+  /// 2FA yazması işlemi beklemez.
+  ///
+  /// [action] içinde bu denetleyicinin başka genel metodu ([add], [update],
+  /// [saveEdit], [nextHotpCode] vb.) çağrılmamalıdır; aynı kuyruğu bekleyip
+  /// kendini kilitler.
+  Future<T> runExclusive<T>(
+    Future<T> Function(Future<int> Function(List<OtpContent>) addAll) action,
+  ) => _serial(() => action(_addAll));
 
   /// [content], [item]'dan türetilmiş yeni içeriktir.
   ///

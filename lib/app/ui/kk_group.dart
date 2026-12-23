@@ -69,6 +69,109 @@ class KkGroup extends StatelessWidget {
   }
 }
 
+/// [KkGroup]'in tembel liste karşılığı: satırları kendisi kurar, ayraçları
+/// koyar; her satırın kendi saydam [Material]'ı vardır ve ilk/son satır
+/// grubun köşe yarıçapıyla kırpılır.
+class KkGroupSliver extends StatelessWidget {
+  const new({
+    required this.itemCount,
+    required this.itemBuilder,
+    this.keyBuilder,
+    this.margin = const EdgeInsets.symmetric(horizontal: 16),
+    this.dividerIndent = KkGroup.defaultIndent,
+    this.showDividers = true,
+    this.decoration,
+    super.key,
+  });
+
+  final int itemCount;
+  final IndexedWidgetBuilder itemBuilder;
+
+  /// Satırın kalıcı kimliği; sıra değişince elemanı yerinde tutar.
+  final Key? Function(int index)? keyBuilder;
+  final EdgeInsetsGeometry margin;
+  final double dividerIndent;
+  final bool showDividers;
+
+  /// Verilmezse [KkGroup] yüzeyi; parola raporu cam yüzeyi buradan verir.
+  final Decoration? decoration;
+
+  @override
+  Widget build(BuildContext context) {
+    final glass = KkGlass.of(context);
+    final corner = Radius.circular(glass.cardRadius);
+    final radius = BorderRadius.circular(glass.cardRadius);
+    final surface =
+        decoration ??
+        BoxDecoration(
+          color: glass.fill,
+          borderRadius: radius,
+          // Windows'un kartı: ince çizgi.
+          border: glass.fluent ? Border.all(color: glass.border) : null,
+        );
+    final keys = keyBuilder == null
+        ? null
+        : [for (var i = 0; i < itemCount; i++) keyBuilder!(i)];
+    Map<Key, int>? keyToIndex;
+    if (keys != null) {
+      keyToIndex = {};
+      for (var i = 0; i < itemCount; i++) {
+        final key = keys[i];
+        if (key != null) keyToIndex[key] = i;
+      }
+    }
+    BorderRadius rowRadius(int index) {
+      if (itemCount == 1) return BorderRadius.all(corner);
+      if (index == 0) {
+        return BorderRadius.only(topLeft: corner, topRight: corner);
+      }
+      if (index == itemCount - 1) {
+        return BorderRadius.only(bottomLeft: corner, bottomRight: corner);
+      }
+      return BorderRadius.zero;
+    }
+
+    Widget rowBuilder(BuildContext context, int index) {
+      final border = rowRadius(index);
+      return ClipRRect(
+        key: keys?[index],
+        borderRadius: border,
+        clipBehavior: border == BorderRadius.zero ? Clip.none : Clip.antiAlias,
+        child: Material(
+          type: MaterialType.transparency,
+          child: itemBuilder(context, index),
+        ),
+      );
+    }
+
+    final rows = showDividers
+        ? SliverList.separated(
+            itemCount: itemCount,
+            separatorBuilder: (_, _) =>
+                Divider(height: 1, indent: dividerIndent),
+            itemBuilder: rowBuilder,
+            findItemIndexCallback: keyToIndex == null
+                ? null
+                : (key) => keyToIndex?[key],
+          )
+        : SliverList.builder(
+            itemCount: itemCount,
+            itemBuilder: rowBuilder,
+            findChildIndexCallback: keyToIndex == null
+                ? null
+                : (key) => keyToIndex?[key],
+          );
+    return SliverPadding(
+      padding: margin,
+      sliver: DecoratedSliver(
+        key: KkGroup.surfaceKey,
+        decoration: surface,
+        sliver: KkGroup.scope(child: rows),
+      ),
+    );
+  }
+}
+
 class _KkGroupScope extends InheritedWidget {
   const new({required super.child});
 

@@ -157,6 +157,109 @@ void main() {
     expect(filter.copyWith(clearKind: true).kind, isNull);
   });
 
+  group('önbellek', () {
+    test('aynı kayıtta arama metni yeniden hesaplanmıyor', () {
+      final base = login('İş Posta').item;
+      final a = IndexedEntry(LoginEntry(base));
+      final b = IndexedEntry(LoginEntry(base));
+      expect(identical(a.searchText, b.searchText), isTrue);
+
+      final changed = LoginItem(
+        id: base.id,
+        content: const LoginContent(name: 'Banka'),
+        createdAt: base.createdAt,
+        updatedAt: base.updatedAt,
+      );
+      final c = IndexedEntry(LoginEntry(changed));
+      expect(identical(a.searchText, c.searchText), isFalse);
+      expect(c.searchText, 'banka\n');
+    });
+
+    test('kart ve notta da önbellek kayıt nesnesine bağlı', () {
+      final cardEntry = card('Maaş', cardholder: 'Ayşe');
+      final a = IndexedEntry(cardEntry);
+      final b = IndexedEntry(CardEntry(cardEntry.item));
+      expect(identical(a.searchText, b.searchText), isTrue);
+
+      final noteEntry = note('Ev Wi-Fi');
+      final c = IndexedEntry(noteEntry);
+      final d = IndexedEntry(NoteEntry(noteEntry.item));
+      expect(identical(c.searchText, d.searchText), isTrue);
+    });
+
+    test('süzme ve sıralama sonuçları önceki hesapla aynı', () {
+      final mixed = index([
+        login('İş Posta', folder: 'Kişisel'),
+        card(
+          'Maaş',
+          number: '4111111111111111',
+          cardholder: 'Ayşe Yılmaz',
+          folder: 'İş',
+        ),
+        card('Yedek', number: '5555555555554444'),
+        note('Ev Wi-Fi', text: 'parola: kirmizi-kapi', folder: 'İş'),
+        card('Atılan', trashedAt: DateTime.utc(2026)),
+      ]);
+
+      String oldSearch(VaultEntry entry) {
+        final fields = switch (entry) {
+          LoginEntry(:final item) => [
+            item.content.name,
+            item.content.username,
+            ...item.content.urls,
+          ],
+          CardEntry(:final item) => [
+            item.content.name,
+            item.content.cardholder,
+            ?item.content.cardBrand?.label,
+          ],
+          NoteEntry(:final item) => [item.content.name],
+        };
+        return foldForSearch([...fields, ?entry.folder].join('\n'));
+      }
+
+      List<String> reference(LoginFilter filter) {
+        final words = foldForSearch(filter.query)
+            .split(RegExp(r'\s+'))
+            .where((word) => word.isNotEmpty)
+            .toList();
+        final matches = <VaultEntry>[];
+        for (final indexed in mixed) {
+          final entry = indexed.entry;
+          if (entry.isTrashed) continue;
+          if (filter.kind != null && entry.kind != filter.kind) continue;
+          if (filter.favoritesOnly && !entry.favorite) continue;
+          if (filter.folder != null && entry.folder != filter.folder) continue;
+          if (words.every(oldSearch(entry).contains)) matches.add(entry);
+        }
+        if (filter.sort == LoginSort.name) {
+          matches.sort(
+            (a, b) => foldForSearch(a.title).compareTo(foldForSearch(b.title)),
+          );
+        } else {
+          matches.sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
+        }
+        return names(matches);
+      }
+
+      for (final filter in const [
+        LoginFilter(),
+        LoginFilter(query: 'is'),
+        LoginFilter(query: 'ayse'),
+        LoginFilter(kind: VaultKind.card),
+        LoginFilter(kind: VaultKind.note),
+        LoginFilter(folder: 'İş'),
+        LoginFilter(query: 'i', sort: LoginSort.recentlyUpdated),
+      ]) {
+        expect(
+          names(filterEntries(mixed, filter)),
+          reference(filter),
+          reason: '${filter.kind}/${filter.query}/${filter.sort}',
+        );
+      }
+    });
+  });
+
   group('vaultEntriesProvider', () {
     late ProviderContainer container;
     late SodiumSumo sodium;

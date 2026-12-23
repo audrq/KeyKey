@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:keykey/app/router.dart';
+import 'package:keykey/app/ui/kk_group.dart';
 import 'package:keykey/core/network/pwned_passwords_client.dart';
 import 'package:keykey/features/lock/application/vault_controller.dart';
 import 'package:keykey/features/vault/application/breach_check.dart';
@@ -115,6 +116,42 @@ void main() {
     expect(inReport(find.text('Eski Oyun')), findsNothing);
     expect(inReport(find.textContaining('qwerty')), findsNothing);
     expect(inReport(find.textContaining('Ortak')), findsNothing);
+  });
+
+  testWidgets("satırların Material'ı yüzeyin içinde, köşeler kırpılıyor", (
+    tester,
+  ) async {
+    await openReport(tester);
+
+    final banka = inReport(find.widgetWithText(ListTile, 'Banka'));
+    final material = tester
+        .element(banka)
+        .findAncestorWidgetOfExactType<Material>();
+    expect(material, isNotNull);
+    expect(material!.type, MaterialType.transparency);
+    expect(
+      find.ancestor(
+        of: find.byWidget(material),
+        matching: find.byKey(KkGroup.surfaceKey),
+      ),
+      findsOneWidget,
+    );
+    final weakClip = tester
+        .element(banka)
+        .findAncestorWidgetOfExactType<ClipRRect>();
+    expect(weakClip?.borderRadius, BorderRadius.circular(24));
+
+    final posta = inReport(find.widgetWithText(ListTile, 'Posta'));
+    final reusedClip = tester
+        .element(posta)
+        .findAncestorWidgetOfExactType<ClipRRect>();
+    expect(
+      reusedClip?.borderRadius,
+      const BorderRadius.only(
+        bottomLeft: Radius.circular(24),
+        bottomRight: Radius.circular(24),
+      ),
+    );
   });
 
   testWidgets(

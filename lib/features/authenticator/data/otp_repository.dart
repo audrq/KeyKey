@@ -59,15 +59,32 @@ class OtpRepository {
   Future<LoadedOtps> loadAll() async {
     final stored = await _store.recordsOfType(recordType);
     final cipher = _session.records;
+    final records = [
+      for (final record in stored) (id: record.id, blob: record.blob),
+    ];
+    final contents = await cipher.decryptAll<OtpContent>(
+      recordType,
+      records,
+      _parseOtpContent,
+    );
+    // İş sürerken kasa kilitlendiyse çözülen kayıtları döndürme.
+    final _ = _session.records;
     final items = <OtpItem>[];
     var unreadable = 0;
-    for (final record in stored) {
-      final item = _decrypt(cipher, record);
-      if (item == null) {
+    for (final (index, content) in contents.indexed) {
+      if (content == null) {
         unreadable++;
-      } else {
-        items.add(item);
+        continue;
       }
+      final record = stored[index];
+      items.add(
+        OtpItem(
+          id: record.id,
+          content: content,
+          createdAt: record.createdAt,
+          updatedAt: record.updatedAt,
+        ),
+      );
     }
     return LoadedOtps(items: items, unreadableCount: unreadable);
   }
@@ -198,5 +215,13 @@ class OtpRepository {
     } finally {
       plain.fillRange(0, plain.length, 0);
     }
+  }
+}
+
+OtpContent? _parseOtpContent(int _, Uint8List plain) {
+  try {
+    return OtpContent.fromJsonBytes(plain);
+  } on InvalidOtpContentException {
+    return null;
   }
 }

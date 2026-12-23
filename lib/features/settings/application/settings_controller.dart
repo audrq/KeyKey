@@ -22,6 +22,20 @@ final plainKeyboardProvider = Provider<bool>(
 final settingsControllerProvider =
     NotifierProvider<SettingsController, AppSettings?>(SettingsController.new);
 
+/// Ayarlar denemelerden sonra diskten okunamadı; ekranlar hata ve
+/// "yeniden dene" gösterir. Kasa kilitlenince temizlenir.
+final settingsLoadFailedProvider = NotifierProvider<SettingsLoadFailed, bool>(
+  SettingsLoadFailed.new,
+);
+
+class SettingsLoadFailed extends Notifier<bool> {
+  @override
+  bool build() => false;
+
+  void markFailed() => state = true;
+  void clear() => state = false;
+}
+
 class SettingsController extends Notifier<AppSettings?> {
   SettingsRepository? _repository;
   int _generation = 0;
@@ -56,6 +70,7 @@ class SettingsController extends Notifier<AppSettings?> {
     _generation++;
     _repository = null;
     state = null;
+    ref.read(settingsLoadFailedProvider.notifier).clear();
   }
 
   /// Geçici okuma hatasında (meşgul veritabanı, giriş/çıkış hatası) birkaç
@@ -70,13 +85,20 @@ class SettingsController extends Notifier<AppSettings?> {
       } on VaultLockedException {
         if (generation == _generation) rethrow;
         return;
-      } on Exception {
-        if (attempt >= _loadRetries.length) return;
+      } on Object {
+        if (generation != _generation) return;
+        if (attempt >= _loadRetries.length) {
+          ref.read(settingsLoadFailedProvider.notifier).markFailed();
+          return;
+        }
         await Future<void>.delayed(_loadRetries[attempt]);
         if (generation != _generation) return;
         continue;
       }
-      if (generation == _generation) state = settings;
+      if (generation == _generation) {
+        ref.read(settingsLoadFailedProvider.notifier).clear();
+        state = settings;
+      }
       return;
     }
   }
@@ -86,6 +108,18 @@ class SettingsController extends Notifier<AppSettings?> {
     Duration(milliseconds: 800),
     Duration(seconds: 3),
   ];
+
+  /// Ayarlar denemelerden sonra okunamadıysa yeniden dener.
+  Future<void> retry() async {
+    final repository = _repository;
+    if (repository == null || !ref.read(settingsLoadFailedProvider)) return;
+    ref.read(settingsLoadFailedProvider.notifier).clear();
+    try {
+      await _load(repository, _generation);
+    } on VaultLockedException {
+      // Okuma sürerken kilitlendi; kilit ekranı zaten geliyor.
+    }
+  }
 
   Future<void> setOtpRequireAuth({required bool value}) =>
       _update((current) => current.copyWith(otpRequireAuth: value));
@@ -153,9 +187,8 @@ class SettingsController extends Notifier<AppSettings?> {
       if (!identical(_repository, repository) || current == null) {
         throw const VaultLockedException();
       }
-      final updated = change(current);
-      await repository.save(updated);
-      if (identical(_repository, repository)) state = updated;
+      final written = await repository.save(current, change: change);
+      if (identical(_repository, repository)) state = written;
     });
     _queue = run.then<void>((_) {}, onError: (Object _) {});
     return run;

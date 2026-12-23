@@ -19,9 +19,12 @@ import 'package:keykey/features/authenticator/data/otp_content.dart';
 import 'package:keykey/features/authenticator/data/otp_parameters.dart';
 import 'package:keykey/features/authenticator/data/otp_repository.dart';
 import 'package:keykey/features/lock/application/vault_controller.dart';
+import 'package:keykey/features/vault/application/vault_transaction.dart';
 import 'package:keykey/features/vault/data/login_content.dart';
 import 'package:keykey/features/vault/data/login_repository.dart';
 import 'package:sodium/sodium_sumo.dart';
+
+import '../../support/fake_vault_service.dart';
 
 /// Yazmayı testin istediği ana kadar bekletir.
 class _GatedOtpRepository extends OtpRepository {
@@ -33,15 +36,89 @@ class _GatedOtpRepository extends OtpRepository {
   });
 
   Completer<void>? changeGate;
+  Completer<void>? changeStarted;
 
   @override
   Future<OtpItem> changeLatest(
     OtpItem item,
     OtpContent Function(OtpContent) change,
   ) async {
+    final started = changeStarted;
+    if (started != null && !started.isCompleted) started.complete();
     await changeGate?.future;
     return await super.changeLatest(item, change);
   }
+}
+
+Uint8List _otpRecordId(int value) {
+  final id = Uint8List(16);
+  id.buffer.asByteData().setUint32(0, value);
+  return id;
+}
+
+Future<void> _seedOtps(
+  VaultStore store,
+  VaultSession session,
+  int count,
+) async {
+  final now = DateTime.utc(2026);
+  final records = <StoredRecord>[];
+  final secret = ascii.encode('12345678901234567890');
+  for (var i = 0; i < count; i++) {
+    final id = _otpRecordId(i);
+    final Uint8List plain;
+    const type = OtpRepository.recordType;
+    if (i == 3) {
+      plain = Uint8List.fromList(utf8.encode('{"version":99}'));
+    } else {
+      plain = OtpContent(
+        parameters: OtpParameters.totp(secret: secret),
+        issuer: 'servis-$i',
+      ).toJsonBytes();
+    }
+    Uint8List blob;
+    try {
+      if (i == 1) {
+        blob = session.records.encrypt(
+          recordId: id,
+          type: LoginRepository.recordType,
+          plainText: plain,
+        );
+      } else if (i == 2) {
+        blob = session.records.encrypt(
+          recordId: _otpRecordId(100000 + i),
+          type: type,
+          plainText: plain,
+        );
+      } else {
+        blob = session.records.encrypt(
+          recordId: id,
+          type: type,
+          plainText: plain,
+        );
+      }
+    } finally {
+      plain.fillRange(0, plain.length, 0);
+    }
+    if (i == 0) {
+      blob = Uint8List.fromList(blob);
+      blob[blob.length - 1] ^= 1;
+    }
+    records.add(
+      StoredRecord(
+        id: id,
+        type: type,
+        blob: blob,
+        createdAt: now,
+        updatedAt: now,
+      ),
+    );
+  }
+  await store.transaction(() async {
+    for (final record in records) {
+      await store.putRecord(record);
+    }
+  });
 }
 
 void main() {
@@ -311,6 +388,36 @@ void main() {
         throwsA(isA<VaultLockedException>()),
       );
     });
+
+    test('toplu yükleme başlarken kilitlenince VaultLockedException, çökme '
+        'yok', () async {
+      await _seedOtps(store, session, 200);
+
+      final future = repository.loadAll();
+      session.dispose();
+
+      await expectLater(future, throwsA(isA<VaultLockedException>()));
+    });
+
+    test(
+      'toplu yüklemeden sonra oturumun anahtarı çalışmaya devam ediyor',
+      () async {
+        await _seedOtps(store, session, 200);
+
+        final loaded = await repository.loadAll();
+        expect(loaded.unreadableCount, 4);
+        expect(loaded.items, hasLength(196));
+        expect(loaded.items.map((item) => item.content.issuer).toSet(), {
+          for (var i = 4; i < 200; i++) 'servis-$i',
+        });
+
+        final added = await repository.add(totp('yeni'));
+        expect(added.content.issuer, 'yeni');
+        final again = await repository.loadAll();
+        expect(again.items, hasLength(197));
+        expect(again.unreadableCount, 4);
+      },
+    );
   });
 
   test('içerik dosyada düz metin olarak durmuyor', () async {
@@ -403,6 +510,37 @@ void main() {
       final state = await loaded();
 
       expect(state.items.single.content.issuer, 'A');
+    });
+
+    test('depo Error fırlatınca hata durumuna geçiyor, yeniden deneyince '
+        'yükleniyor', () async {
+      final repository = FakeOtpRepository(
+        items: [FakeOtpRepository.item(totp('A'))],
+      )..loadErrors.add(StateError('isolate öldü'));
+      final failing = ProviderContainer(
+        overrides: [
+          vaultServiceProvider.overrideWithValue(service),
+          initialVaultStatusProvider.overrideWithValue(VaultOpen(session)),
+          otpRepositoryFactoryProvider.overrideWithValue((_) => repository),
+        ],
+      );
+      addTearDown(failing.dispose);
+
+      expect(failing.read(otpsControllerProvider), isA<OtpsLoading>());
+      for (
+        var i = 0;
+        i < 200 && failing.read(otpsControllerProvider) is! OtpsFailed;
+        i++
+      ) {
+        await Future<void>.delayed(const Duration(milliseconds: 5));
+      }
+      expect(failing.read(otpsControllerProvider), isA<OtpsFailed>());
+
+      await failing.read(otpsControllerProvider.notifier).retry();
+
+      final state = failing.read(otpsControllerProvider);
+      expect(state, isA<OtpsLoaded>());
+      expect((state as OtpsLoaded).items.single.content.issuer, 'A');
     });
 
     // Son inceleme: senkron başka cihazın düzenlemesini yazdı, liste henüz
@@ -730,6 +868,66 @@ void main() {
 
       expect((await repository.loadAll()).items.single.content.issuer, 'B');
       expect((await gatedLoaded()).items.single.content.issuer, 'B');
+    });
+
+    test('içe aktarma işlemi bekleyen 2FA yazmasıyla kilitlenmiyor', () async {
+      final gate = Completer<void>();
+      final started = Completer<void>();
+      final repository =
+          _GatedOtpRepository(
+              store: store,
+              session: session,
+              sodium: sodium,
+              clock: () => now,
+            )
+            ..changeGate = gate
+            ..changeStarted = started;
+      final item = await repositoryFor(session).add(totp('A'));
+      final gated = ProviderContainer(
+        overrides: [
+          vaultServiceProvider.overrideWithValue(service),
+          initialVaultStatusProvider.overrideWithValue(VaultOpen(session)),
+          otpRepositoryFactoryProvider.overrideWithValue((_) => repository),
+          vaultTransactionProvider.overrideWithValue(store.transaction),
+        ],
+      );
+      addTearDown(gated.dispose);
+      Future<OtpsLoaded> gatedLoaded() async {
+        for (var i = 0; i < 200; i++) {
+          final state = gated.read(otpsControllerProvider);
+          if (state is OtpsLoaded) return state;
+          await Future<void>.delayed(const Duration(milliseconds: 5));
+        }
+        fail('Kayıtlar yüklenmedi');
+      }
+
+      await gatedLoaded();
+      final controller = gated.read(otpsControllerProvider.notifier);
+      final transaction = gated.read(vaultTransactionProvider);
+      // Sıraya girmiş yazma kuyruğu tutarken bekliyor.
+      final pendingUpdate = controller.update(
+        item,
+        item.content.copyWith(issuer: 'B'),
+      );
+      await started.future;
+      // İçe aktarma ekranlarının sırası: önce kuyruk, sonra işlem.
+      final imported = controller.runExclusive(
+        (addAll) => transaction(() => addAll([totp('C')])),
+      );
+      gate.complete();
+      await Future.wait<Object>([pendingUpdate, imported])
+          .timeout(const Duration(seconds: 5));
+
+      expect(await imported, 1);
+      final stored = (await repositoryFor(session).loadAll()).items;
+      expect(
+        stored.map((item) => item.content.issuer),
+        containsAll(['B', 'C']),
+      );
+      expect(
+        (await gatedLoaded()).items.map((item) => item.content.issuer),
+        containsAll(['B', 'C']),
+      );
     });
 
     test('kilit çözülmüş kayıtları o anda siliyor', () async {

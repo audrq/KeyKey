@@ -5,6 +5,25 @@ import 'package:keykey/features/vault/application/login_search.dart';
 import 'package:keykey/features/vault/application/logins_controller.dart';
 import 'package:keykey/features/vault/data/login_repository.dart';
 
+/// Ölçülen güç kayıt nesnesine bağlı önbellekte durur; kayıt bırakılınca
+/// çöp toplayıcıyla birlikte gider. Önbellek yalnızca aynı `common`
+/// kümesiyle geçerlidir.
+final Expando<({Set<String> common, PasswordStrength strength})>
+_strengthCache = Expando('passwordStrength');
+
+PasswordStrength _strengthOf(LoginItem item, Set<String> common) {
+  final cached = _strengthCache[item];
+  if (cached != null && identical(cached.common, common)) {
+    return cached.strength;
+  }
+  final strength = PasswordPolicy.strengthOf(
+    item.content.password,
+    common: common,
+  );
+  _strengthCache[item] = (common: common, strength: strength);
+  return strength;
+}
+
 /// Zayıf parolalı bir kayıt.
 final class WeakLogin {
   const new(this.item, this.strength);
@@ -39,7 +58,7 @@ final class PasswordReport {
     final byPassword = <String, List<LoginItem>>{};
     for (final item in active) {
       final password = item.content.password;
-      final strength = PasswordPolicy.strengthOf(password, common: common);
+      final strength = _strengthOf(item, common);
       if (strength == PasswordStrength.tooShort ||
           strength == PasswordStrength.weak) {
         weak.add(WeakLogin(item, strength));

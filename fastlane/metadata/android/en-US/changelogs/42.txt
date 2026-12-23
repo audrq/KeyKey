@@ -1,0 +1,5 @@
+• Big vaults don't stutter: scrolling, search, the password report and the autofill list stay smooth with hundreds of entries.
+• No empty window left behind: if autofill or a passkey can't be completed, the KeyKey window closes by itself.
+• No surprises coming from Bitwarden: the preview lists password history and linked fields that won't be imported.
+• Touching a 2FA account during an import no longer freezes the app.
+• If settings can't be read, a "Try again" button appears.

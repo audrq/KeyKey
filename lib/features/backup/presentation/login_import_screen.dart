@@ -158,48 +158,53 @@ class _LoginImportScreenState extends ConsumerState<LoginImportScreen> {
       // denemede yazılmış girişler yinelenen çıkar, 2FA'ları eklenmezdi.
       final (List<LoginItem>, int) result;
       try {
-        result = await transaction(() async {
-          final targets = [for (final candidate in chosen) targetOf(candidate)];
-          final added = await loginsController.addAll([
-            for (final (index, candidate) in chosen.indexed)
-              if (targets[index] == null) candidate.content,
-          ]);
-          var updated = 0;
-          for (final (index, candidate) in chosen.indexed) {
-            final target = targets[index];
-            if (target == null) continue;
-            final next = withImportedPasskeys(
-              target.content,
-              candidate.newPasskeys,
-            );
-            if (identical(next, target.content)) continue;
-            await loginsController.changePasskeys(
-              target,
-              (content) => withImportedPasskeys(content, candidate.newPasskeys),
-            );
-            updated++;
-          }
-          // 2FA hesapları eklenen ya da passkey'i eklenen kayıtlara bağlanır.
-          final addedIds = added.map((item) => item.id).iterator;
-          final otps = importedOtps(chosen, [
-            for (final target in targets)
-              target?.id ?? (addedIds..moveNext()).current,
-          ]);
-          if (otps.isNotEmpty) {
-            await otpsController.addAll(otps);
-          }
-          if (cards.isNotEmpty) {
-            await cardsController.addAll([
-              for (final card in cards) card.content,
+        result = await otpsController.runExclusive(
+          (addOtps) => transaction(() async {
+            final targets = [
+              for (final candidate in chosen) targetOf(candidate),
+            ];
+            final added = await loginsController.addAll([
+              for (final (index, candidate) in chosen.indexed)
+                if (targets[index] == null) candidate.content,
             ]);
-          }
-          if (notes.isNotEmpty) {
-            await notesController.addAll([
-              for (final note in notes) note.content,
+            var updated = 0;
+            for (final (index, candidate) in chosen.indexed) {
+              final target = targets[index];
+              if (target == null) continue;
+              final next = withImportedPasskeys(
+                target.content,
+                candidate.newPasskeys,
+              );
+              if (identical(next, target.content)) continue;
+              await loginsController.changePasskeys(
+                target,
+                (content) =>
+                    withImportedPasskeys(content, candidate.newPasskeys),
+              );
+              updated++;
+            }
+            // 2FA hesapları eklenen ya da passkey'i eklenen kayıtlara bağlanır.
+            final addedIds = added.map((item) => item.id).iterator;
+            final otps = importedOtps(chosen, [
+              for (final target in targets)
+                target?.id ?? (addedIds..moveNext()).current,
             ]);
-          }
-          return (added, updated);
-        });
+            if (otps.isNotEmpty) {
+              await addOtps(otps);
+            }
+            if (cards.isNotEmpty) {
+              await cardsController.addAll([
+                for (final card in cards) card.content,
+              ]);
+            }
+            if (notes.isNotEmpty) {
+              await notesController.addAll([
+                for (final note in notes) note.content,
+              ]);
+            }
+            return (added, updated);
+          }),
+        );
       } on VaultLockedException {
         // Kasa kilitlendi, yönlendirme kilit ekranına gidiyor.
         return;
@@ -364,6 +369,18 @@ class _LoginImportScreenState extends ConsumerState<LoginImportScreen> {
         _Notice(
           icon: Icons.attach_file_rounded,
           text: l10n.loginImportAttachments(widget.export.withAttachments),
+        ),
+      if (widget.export.withPasswordHistory > 0)
+        _Notice(
+          icon: Icons.history_rounded,
+          text: l10n.loginImportPasswordHistory(
+            widget.export.withPasswordHistory,
+          ),
+        ),
+      if (widget.export.withLinkedFields > 0)
+        _Notice(
+          icon: Icons.link_rounded,
+          text: l10n.loginImportLinkedFields(widget.export.withLinkedFields),
         ),
       if (plan.skipped > 0)
         _Notice(

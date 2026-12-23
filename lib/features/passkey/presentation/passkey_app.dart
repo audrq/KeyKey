@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:keykey/app/theme.dart';
 import 'package:keykey/app/ui/kk_load_failed.dart';
 import 'package:keykey/app/ui/kk_snack.dart';
+import 'package:keykey/core/platform/bridge_failure.dart';
 import 'package:keykey/core/vault/vault_session.dart';
 import 'package:keykey/features/autofill/presentation/autofill_sheet_frame.dart';
 import 'package:keykey/features/lock/application/vault_controller.dart';
@@ -34,11 +35,49 @@ class PasskeyDone extends Notifier<bool> {
 /// Pencereyi kapatır: kasayı kilitler ve sonucu Android'e verir.
 void finishPasskey(
   WidgetRef ref,
-  Future<void> Function(PasskeyBridge bridge) result,
-) {
+  Future<void> Function(PasskeyBridge bridge) result, {
+  bool created = false,
+}) {
   ref.read(passkeyDoneProvider.notifier).markDone();
   ref.read(vaultControllerProvider.notifier).lock();
-  unawaited(result(ref.read(passkeyBridgeProvider)));
+  final bridge = ref.read(passkeyBridgeProvider);
+  unawaited(_finishPasskey(bridge, result, created: created));
+}
+
+/// Köprü yanıtı hata verirse pencere boş kalmasın: hata bildirilir ve istek
+/// iptal edilerek kapatılır. Oluşturulan passkey'in yanıtı verilemediyse
+/// iptal yerine hata döner. İkinci yanıt da başarısızsa bildirilip yutulur.
+Future<void> _finishPasskey(
+  PasskeyBridge bridge,
+  Future<void> Function(PasskeyBridge bridge) result, {
+  bool created = false,
+}) async {
+  try {
+    await result(bridge);
+  } on Object catch (error, stack) {
+    await reportBridgeFailureAndCancel(
+      error,
+      stack,
+      library: 'KeyKey passkey',
+      cancel: created ? () => _failCreatedBridge(bridge) : bridge.cancel,
+    );
+  }
+}
+
+/// Oluşturulan passkey'in yanıtı sistem kaydına verilemedi. Kotlin tarafında
+/// bilinmeyen hata adı `CreateCredentialUnknownException` üretir; iptal
+/// (kullanıcı vazgeçti) değil hata dönsün. Bu da başarısızsa iptal edilir.
+Future<void> _failCreatedBridge(PasskeyBridge bridge) async {
+  try {
+    await bridge.fail(PasskeyError.invalidRequest);
+  } on Object catch (error, stack) {
+    await reportBridgeFailureAndCancel(
+      error,
+      stack,
+      library: 'KeyKey passkey',
+      cancel: bridge.cancel,
+    );
+  }
 }
 
 /// Passkey penceresinin uygulaması. Ana uygulamadan ayrı bir Flutter
@@ -176,7 +215,11 @@ class _PasskeyCreateContentState extends ConsumerState<PasskeyCreateContent> {
       return;
     }
     if (!mounted) return;
-    finishPasskey(ref, (bridge) => bridge.finishCreate(response));
+    finishPasskey(
+      ref,
+      (bridge) => bridge.finishCreate(response),
+      created: true,
+    );
   }
 
   @override
