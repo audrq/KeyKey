@@ -1,0 +1,1 @@
+• This version's changes are on Windows: the browser extension now shows suggestions on the first click in a sign-in field that is already selected. Nothing changed in the Android app.

@@ -1,0 +1,1 @@
+• Bu sürümün yenilikleri Windows tarafında: tarayıcı eklentisi artık seçili giriş kutusuna ilk tıklamada öneri gösteriyor. Android uygulamasında değişiklik yok.
