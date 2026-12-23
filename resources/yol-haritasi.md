@@ -466,13 +466,13 @@ Proje sahibi (2026-12-23): bakım bölümlerinde işaretsiz kalan bütün işler
 
 ### Bakım — Mozilla mağazası (2026-12-23)
 
-Eklenti 1.25.3'ten itibaren Mozilla'nın eklenti sitesinde (addons.mozilla.org) listelenen kanala geçiyor; mağaza yayını henüz yapılmadı. Aynı sürüm numarası iki kanala birden gönderilmez, iki ayrı derleme yapılmaz; eklenti kimliği `keykey@aaudraa.github.io` aynı kalır. Yalnızca GitHub'daki kurucu sürümünü etkiler (Store paketinde köprü yok, Android değişmedi).
+Eklenti 1.26.0'dan itibaren Mozilla'nın eklenti sitesinde (addons.mozilla.org) listelenen kanala geçiyor; mağaza yayını henüz yapılmadı. Aynı sürüm numarası iki kanala birden gönderilmez, iki ayrı derleme yapılmaz; eklenti kimliği `keykey@aaudraa.github.io` aynı kalır. Yalnızca GitHub'daki kurucu sürümünü etkiler (Store paketinde köprü yok, Android değişmedi).
 
 - [x] `extension/manifest.json`: `update_url` çıkarıldı; `data_collection_permissions.required` `authenticationInfo` ve `browsingActivity` oldu.
 - [x] Mağaza meta verisi `resources/firefox-eklenti/magaza.json`: ad, özet, açıklama, `privacy-security`, iki dil, `GPL-3.0-only`, Mozilla inceleyicisi notları.
 - [x] Yayın zinciri listelenen kanalda (`--channel listed`, `--amo-metadata`); `web-ext lint`'ten `--self-hosted` çıkarıldı. `updates.json` ve `keykey-zen-<sürüm>.xpi` eski kurulumlar (1.25.2 ve öncesi) için yayında kalır.
 - [x] Eklenti testleri: manifestte `update_url` yok ve veri bildirimi iki tür; `magaza.json` zorunlu alanları, iki dili ve 250 karakter sınırı.
-- [ ] Proje sahibi: 1.25.3 yayını, Mozilla incelemesi ve mağaza sayfası (mağaza yayını henüz yapılmadı).
+- [ ] Proje sahibi: 1.26.0 yayını, Mozilla incelemesi ve mağaza sayfası (mağaza yayını henüz yapılmadı).
 
 ## Riskler
 

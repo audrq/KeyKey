@@ -75,9 +75,10 @@ Password manager and 2FA with no account. Optional end-to-end encrypted sync wit
 
 ## What's new in this version (up to 1500 characters)
 
-Partner Center → Store listings → English → "What's new in this version". Updated with every submission; for 1.25.2 (last submitted to the Store: 1.24.1):
+Partner Center → Store listings → English → "What's new in this version". Updated with every submission; for 1.26.0 (last submitted to the Store: 1.24.1):
 
 ```text
+• Safer Google Drive sign-in: while connecting to Google Drive, no other program or page can interrupt the browser sign-in step.
 • Copied passwords don't linger: if another program is using the clipboard when the 30 seconds are up, KeyKey now keeps trying until your password is cleared.
 • Your changes stay: edit a record on two devices at once and the new password, card, note or 2FA key from the other one is kept.
 • Nothing left half done: restoring, joining sync and importing finish even if the screen closes.
