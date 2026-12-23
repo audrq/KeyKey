@@ -88,6 +88,19 @@ final class FakeDriveServer {
   /// `false` ise yüklemenin yanıtında `headRevisionId` olmaz.
   bool reportHeadRevision = true;
 
+  /// `true` ise liste yanıtları gzip'lenip `Content-Encoding: gzip` ile gider.
+  bool gzipLists = false;
+
+  /// `true` ise dosya içeriği yanıtları gzip'lenip `Content-Encoding: gzip`
+  /// ile gider.
+  bool gzipFileReads = false;
+
+  /// `true` ise hata gövdeleri gzip'lenip `Content-Encoding: gzip` ile gider.
+  bool gzipErrors = false;
+
+  /// `true` ise gövde taşıyan yanıtlar `Content-Length` olmadan parçalı gider.
+  bool chunked = false;
+
   /// Her yanıttan önce beklenir.
   Duration delay = Duration.zero;
 
@@ -175,10 +188,8 @@ final class FakeDriveServer {
         if (file == null || file.trashed) {
           return _error(response, HttpStatus.notFound, 'notFound');
         }
-        response
-          ..headers.contentType = ContentType.binary
-          ..add(file.bytes);
-        return response.close();
+        response.headers.contentType = ContentType.binary;
+        return _writeBody(response, file.bytes, encoded: gzipFileReads);
       case ('DELETE', ['files', final id]):
         if (files.remove(id) == null) {
           return _error(response, HttpStatus.notFound, 'notFound');
@@ -234,7 +245,7 @@ final class FakeDriveServer {
             'md5Checksum': md5.convert(file.bytes).toString(),
           },
       ],
-    });
+    }, encoded: gzipLists);
   }
 
   Future<void> _upload(HttpRequest request, FakeDriveRequest record) async {
@@ -308,18 +319,26 @@ final class FakeDriveServer {
     return response.close();
   }
 
-  Future<void> _json(HttpResponse response, Object value) {
-    response
-      ..headers.contentType = ContentType.json
-      ..write(jsonEncode(value));
-    return response.close();
+  Future<void> _json(
+    HttpResponse response,
+    Object value, {
+    bool encoded = false,
+  }) {
+    response.headers.contentType = ContentType.json;
+    return _writeBody(
+      response,
+      utf8.encode(jsonEncode(value)),
+      encoded: encoded,
+    );
   }
 
   Future<void> _error(HttpResponse response, int status, String reason) {
     response
       ..statusCode = status
-      ..headers.contentType = ContentType.json
-      ..write(
+      ..headers.contentType = ContentType.json;
+    return _writeBody(
+      response,
+      utf8.encode(
         jsonEncode({
           'error': {
             'code': status,
@@ -329,7 +348,30 @@ final class FakeDriveServer {
             ],
           },
         }),
-      );
-    return response.close();
+      ),
+      encoded: gzipErrors,
+    );
+  }
+
+  Future<void> _writeBody(
+    HttpResponse response,
+    List<int> data, {
+    bool encoded = false,
+  }) async {
+    var body = data;
+    if (encoded) {
+      response.headers.set(HttpHeaders.contentEncodingHeader, 'gzip');
+      body = gzip.encode(data);
+    }
+    if (chunked) {
+      for (var i = 0; i < body.length; i += 16) {
+        final end = i + 16 < body.length ? i + 16 : body.length;
+        response.add(body.sublist(i, end));
+        await response.flush();
+      }
+    } else {
+      response.add(body);
+    }
+    await response.close();
   }
 }
