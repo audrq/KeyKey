@@ -14,8 +14,11 @@
   const LIST_WIDTH = 320;
   const ASK_INTERVAL_MS = 1000;
   const CLICK_GUARD_MS = 300;
+  // Listenin bu kadar kayması korumayı yenilemez. Alt piksel ve yuvarlama
+  // farkından büyük, listedeki bir satırın (yaklaşık 35 px) çok altında.
+  const MOVE_TOLERANCE_PX = 8;
 
-  /** Açık liste: kutu, çerçeve, oturum ve açılış anı. */
+  /** Açık liste: kutu, çerçeve, oturum, korumanın başladığı an ve yer. */
   let list = null;
   let lastAsk = { field: null, at: 0 };
 
@@ -44,10 +47,10 @@
     close();
     const session = randomSession();
     const { host, frame } = makeFrame(LIST_WIDTH, '10px');
-    list = { field, host, frame, session, openedAt: now, selected: false };
-    place();
+    list = { field, host, frame, session, openedAt: now, anchor: null, selected: false };
     document.documentElement.appendChild(host);
     host.showPopover();
+    place();
     let listFrameId;
     try {
       listFrameId = browser.runtime.getFrameId(frame);
@@ -111,6 +114,28 @@
     const rect = list.field.getBoundingClientRect();
     const left = Math.max(0, Math.min(rect.left, window.innerWidth - LIST_WIDTH - 4));
     pin(list.host, { left: left + 'px', top: rect.bottom + 4 + 'px' });
+    guardMove();
+  }
+
+  /**
+   * Liste korumanın başladığı yerden uzaklaştıysa koruma yeniden başlar:
+   * sayfa onu imlecin altına taşıyıp tıklatamasın. Uzaklık son çağrıdan
+   * değil o yerden ölçülür, küçük adımlarla kaydırmak korumayı atlamaz.
+   * Yeri değişmeyen kaydırmalar (sabit duran kutu, sayfanın başka yerindeki
+   * kayan bölüm) listeyi tıklanamaz hâle getirmez.
+   */
+  function guardMove() {
+    const { left, top } = list.host.getBoundingClientRect();
+    const from = list.anchor;
+    if (
+      from &&
+      Math.abs(left - from.left) <= MOVE_TOLERANCE_PX &&
+      Math.abs(top - from.top) <= MOVE_TOLERANCE_PX
+    ) {
+      return;
+    }
+    if (from) list.openedAt = Date.now();
+    list.anchor = { left, top };
   }
 
   function close() {
@@ -142,13 +167,15 @@
   );
 
   // Odak zaten kutudaysa (autofocus ya da kapatma sonrası) focusin gelmez;
-  // tıklama da listeyi açsın.
+  // tıklama da listeyi açsın. Sayfa mousedown'ı engellediyse kutu odaksız
+  // kalır: liste açılmaz, yoksa Escape listeye ulaşmaz.
   document.addEventListener(
     'click',
     (event) => {
       if (!event.isTrusted) return;
       const field = fieldOf(event);
       if (list && field === list.host) return;
+      if (F.deepActive(document) !== field) return;
       if (F.shouldSuggest(field, document, window)) {
         open(field);
       }
@@ -362,7 +389,9 @@
         if (list && message.session === list.session) list.selected = !!message.has;
         return undefined;
       case 'visible': {
-        // Tıklama sayılsın mı: liste açılalı 300 ms oldu ve görünüyor.
+        // Tıklama sayılsın mı: liste 300 ms'dir aynı yerde ve görünüyor.
+        // Sayfa kabı kendi stiliyle de taşıyabilir: yer şimdi de okunur.
+        if (list) guardMove();
         const ok =
           !!list &&
           message.session === list.session &&
