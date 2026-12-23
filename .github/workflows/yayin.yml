@@ -10,7 +10,10 @@ name: Yayın
 # İmzadan sonra "play" işi (yine "yayin" ortamı) AAB'yi, mapping.txt'yi ve
 # "Yenilikler" metinlerini seçilen Play kanallarına yükler; taslakla ikisi
 # birbirinden bağımsızdır. Etiket pubspec.yaml sürümüyle uyuşmazsa (ör. main'den
-# başlatılırsa) zincir durur.
+# başlatılırsa) derleme işi durur: imza, Zen eklentisinin Mozilla'ya gönderimi,
+# taslak ve Play yüklemesi çalışmaz (yalnız anahtarsız denetim ve Windows
+# derlemesi koşar). Zen eklentisi taslağa girmediyse taslak, eklenti-ekle.yml
+# bitmeden yayımlanmaz (resources/docs/yayin.md); Play yüklemesi bunu beklemez.
 # Ayrıntılar: resources/docs/yayin.md, resources/google-play/api-yukleme.md
 on:
   workflow_dispatch:

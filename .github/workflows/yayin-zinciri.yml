@@ -3,7 +3,9 @@ name: Yayın zinciri
 # Play'e gidecek AAB'yi derler, yükleme anahtarıyla imzalar ve denetler;
 # Windows'un MSIX'ini ve kurucusunu üretir, denetler. Gerçek yayında
 # (prova: false) imzalı AAB'yi ve mapping.txt'yi "dist", Windows
-# dosyalarını "windows", imzalı Zen eklentisini "eklenti" artifact'ine koyar; taslak GitHub sürümünü yayin.yml oluşturur. Provada
+# dosyalarını "windows", imzalı Zen eklentisini "eklenti" artifact'ine koyar;
+# taslak GitHub sürümünü yayin.yml oluşturur. Eklenti Mozilla'ya yalnızca
+# derleme, imza ve Windows işleri geçince gönderilir. Provada
 # (prova: true) tek kullanımlık bir anahtar kullanılır, dosya toplanmaz. Bu iş
 # akışı yazma izni istemez: prova onu yalnızca okuma izniyle çağırır.
 # Play'e yükleme bu zincirde değil, yayin.yml'deki "play" işinde yapılır; bu
@@ -274,19 +276,13 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
-  # Zen eklentisi: denetlenir, gerçek yayında Mozilla'nın listelenen
-  # kanalında imzalanır (imzayı Mozilla'nın altyapısı atar; API anahtarı
-  # proje sahibinin Mozilla hesabından gelir: AMO_JWT_ISSUER, AMO_JWT_SECRET).
-  # İlk listelemenin meta verisi resources/firefox-eklenti/magaza.json'dan
-  # gider. Anahtar yoksa eklenti o yayına girmez, zincir durmaz. İnceleme
-  # uzarsa eklenti o yayına sonradan eklenti-ekle.yml ile girer. Araç kilit
-  # dosyasıyla kurulur.
-  eklenti:
-    name: Zen eklentisi
+  # Zen eklentisinin lint ve testleri. Derlemelerle paralel ve sırsızdır:
+  # eklentideki hata dakikalar içinde düşer, gönderim hiç başlamaz. ci.yml
+  # yetmez: web-ext lint orada yok ve CI etiketteki commit'i ayrıca denetlemez.
+  eklenti-denetim:
+    name: Zen eklentisi denetimi
     runs-on: ubuntu-24.04
-    # web-ext sign onay bekleme en çok ~25 dk; ağ hatasıyla düşerse imzali-al.mjs
-    # en çok 20 dk daha bekleyebilir.
-    timeout-minutes: 50
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -307,12 +303,37 @@ jobs:
           # mağazasında listelenir.
           resources/scripts/eklenti/node_modules/.bin/web-ext lint \
             --source-dir extension --ignore-files 'test/**' --warnings-as-errors
-          echo "surum=$surum" >> "$GITHUB_ENV"
+
+  # Zen eklentisi: gerçek yayında Mozilla'nın listelenen kanalında imzalanır
+  # (imzayı Mozilla'nın altyapısı atar; API anahtarı proje sahibinin Mozilla
+  # hesabından gelir: AMO_JWT_ISSUER, AMO_JWT_SECRET). İlk listelemenin meta
+  # verisi resources/firefox-eklenti/magaza.json'dan gider. Listelenen kanala
+  # gönderim GERİ ALINAMAZ: bu yüzden iş yalnızca denetim, derleme, imza ve
+  # Windows işleri geçince çalışır; biri düşerse (ya da akış main'den
+  # başlatılırsa) Mozilla'ya hiçbir şey gitmez. "yayin" ortamı da yalnızca v*
+  # etiketlerine açıktır. Anahtar yoksa eklenti o yayına girmez, zincir
+  # durmaz. İnceleme uzarsa eklenti o yayına sonradan eklenti-ekle.yml ile
+  # girer. Araç kilit dosyasıyla kurulur. Provada gönderim yoktur.
+  eklenti:
+    name: Zen eklentisi
+    needs: [eklenti-denetim, derle, imza, windows]
+    runs-on: ubuntu-24.04
+    # Gönderim (Mozilla'nın doğrulaması en çok 5 dk) + onay bekleme en çok 10 dk.
+    timeout-minutes: 30
+    environment: ${{ inputs.prova && 'prova' || 'yayin' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Araç
+        working-directory: resources/scripts/eklenti
+        run: npm ci --ignore-scripts
       - name: İmza
         if: ${{ !inputs.prova }}
         env:
           AMO_JWT_ISSUER: ${{ secrets.AMO_JWT_ISSUER }}
           AMO_JWT_SECRET: ${{ secrets.AMO_JWT_SECRET }}
+          surum: ${{ needs.derle.outputs.version }}
         run: |
           mkdir -p eklenti
           imzasiz() {
@@ -328,25 +349,32 @@ jobs:
           if grep -q '^version: [0-9.]*-' pubspec.yaml; then
             imzasiz "Ön sürüm; Zen eklentisi bu yayına girmez."
           fi
-          # İmza başarısızsa (ağ kesintisi, inceleme gecikti) Mozilla sürümü
-          # zaten almış olabilir; önce AMO API'sinden doğrudan beklenip alınır.
-          # İnceleme bekleme süresini aşarsa eklenti bu yayına girmez; taslak
-          # yayımlanmadan eklenti-ekle.yml ile sonradan eklenir. Yine de olmazsa
-          # yayın durmaz.
-          xpi="eklenti/keykey-zen-${surum}.xpi"
-          if resources/scripts/eklenti/node_modules/.bin/web-ext sign \
+          # web-ext yalnızca gönderir (--approval-timeout 0: onayı beklemez,
+          # dosya indirmez). Onayı tek yerde imzali-al.mjs en çok 10 dakika
+          # bekler ve imzalı dosyayı AMO API'sinden alır. İş yeniden
+          # çalıştırıldıysa Mozilla aynı sürümü ikinci kez kabul etmez, web-ext
+          # hata verir; dosya yine buradan alınır. Süre dolarsa eklenti bu
+          # yayına girmez; taslak yayımlanmadan eklenti-ekle.yml ile sonradan
+          # eklenir. Yayın durmaz.
+          gonderildi=true
+          if ! resources/scripts/eklenti/node_modules/.bin/web-ext sign \
               --source-dir extension --ignore-files 'test/**' \
               --channel listed \
               --amo-metadata resources/firefox-eklenti/magaza.json \
-              --artifacts-dir imza \
               --api-key "$AMO_JWT_ISSUER" --api-secret "$AMO_JWT_SECRET" \
-              --approval-timeout 1200000; then
-            cp imza/*.xpi "$xpi"
-          else
-            echo "::warning::web-ext sign başarısız oldu; imzalı eklenti Mozilla API'sinden doğrudan alınıyor."
-            if ! node resources/scripts/eklenti/imzali-al.mjs "$surum" "$xpi"; then
-              imzasiz "Mozilla imzası başarısız; Zen eklentisi bu yayına girmez. Taslağı yayınlamadan eklenti-ekle.yml çalıştır."
-            fi
+              --approval-timeout 0; then
+            gonderildi=false
+            echo "::warning::web-ext sign başarısız oldu (nedeni yukarıda); sürüm Mozilla'ya daha önce gittiyse imzalı dosya API'den alınır."
+          fi
+          xpi="eklenti/keykey-zen-${surum}.xpi"
+          kod=0
+          node resources/scripts/eklenti/imzali-al.mjs "$surum" "$xpi" 10 || kod=$?
+          # 44: sürüm Mozilla'da yok (imzali-al.mjs).
+          if (( kod == 44 )) && [[ "$gonderildi" == "false" ]]; then
+            echo "::error::Mozilla'da ${surum} sürümü hiç oluşmadı: gönderim reddedildi (doğrulama) ya da tamamlanmadı. Nedeni bu adımdaki web-ext sign çıktısında."
+            imzasiz "Zen eklentisi bu yayına girmez; eklenti-ekle.yml de alamaz."
+          elif (( kod != 0 )); then
+            imzasiz "İmzalı Zen eklentisi alınamadı; bu yayına girmez. Taslağı yayımlamadan eklenti-ekle.yml çalıştır."
           fi
           # updates.json eski kurulumlar (1.25.2 ve öncesi, update_url) için
           # son sürüme geçiş; yeni sürümler Mozilla mağazasından güncellenir.

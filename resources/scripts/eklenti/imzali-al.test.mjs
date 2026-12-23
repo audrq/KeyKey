@@ -5,11 +5,15 @@ import { createHash, createHmac } from 'node:crypto';
 import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import {
   ADDON_GUID,
   AMO_ORIGIN,
   createJwt,
   fetchSignedAddon,
+  parseTimeoutMinutes,
+  VersionNotFoundError,
 } from './imzali-al.mjs';
 
 const TEST_ISSUER = 'user:123456:789';
@@ -460,5 +464,58 @@ test('geçersiz sürüm biçimi reddedilir', async () => {
         },
       }),
     /Geçersiz sürüm biçimi/,
+  );
+});
+
+test('bekleme süresi argümanı: verilmezse 20 dk, pozitif tam sayı dakika', () => {
+  assert.equal(parseTimeoutMinutes(undefined), 20 * 60 * 1000);
+  assert.equal(parseTimeoutMinutes('10'), 10 * 60 * 1000);
+  assert.equal(parseTimeoutMinutes('1'), 60 * 1000);
+  for (const value of ['', '0', '-1', '1.5', 'on', '10dk', ' 10', '1e3', '010']) {
+    assert.throws(() => parseTimeoutMinutes(value), /Geçersiz bekleme süresi/, `'${value}'`);
+  }
+});
+
+test('komut satırı geçersiz bekleme süresini ağa çıkmadan reddeder', () => {
+  const script = fileURLToPath(new URL('./imzali-al.mjs', import.meta.url));
+  const result = spawnSync(process.execPath, [script, '1.24.2', 'yazilmayacak.xpi', '0'], {
+    encoding: 'utf8',
+    env: { ...process.env, AMO_JWT_ISSUER: '', AMO_JWT_SECRET: '' },
+  });
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /Geçersiz bekleme süresi/);
+});
+
+test('sürüm Mozilla\'da yoksa (404) ayrı hata türü verir', async () => {
+  const options = {
+    version: '1.24.2',
+    outputPath: path.join(os.tmpdir(), 'yazilmayacak.xpi'),
+    issuer: TEST_ISSUER,
+    secret: TEST_SECRET,
+    sleep: async () => {},
+    log: () => {},
+    requestTimeoutMs: 0,
+  };
+  await assert.rejects(
+    () => fetchSignedAddon({ ...options, fetchImpl: async () => jsonResponse(404, {}) }),
+    VersionNotFoundError,
+  );
+  // İmzalı dosyanın 404'ü "sürüm hiç oluşmadı" demek değildir.
+  await assert.rejects(
+    () =>
+      fetchSignedAddon({
+        ...options,
+        fetchImpl: async (url) =>
+          url === VERSION_URL
+            ? jsonResponse(200, {
+                file: {
+                  status: 'public',
+                  url: `${AMO_ORIGIN}/x.xpi`,
+                  hash: `sha256:${'a'.repeat(64)}`,
+                },
+              })
+            : jsonResponse(404, {}),
+      }),
+    (err) => !(err instanceof VersionNotFoundError) && /404/.test(err.message),
   );
 });

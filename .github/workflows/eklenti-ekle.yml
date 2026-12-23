@@ -1,11 +1,11 @@
 name: Taslak yayına eklenti ekle
 
-# Yayın sırasında web-ext sign düşer (ağ kesintisi) ya da Mozilla'nın
-# listelenen kanaldaki incelemesi bekleme süresini aşarsa ve Zen eklentisi
-# taslak GitHub sürümüne giremezse, Mozilla'da imzalanmış .xpi dosyasını
-# AMO v5 API'sinden doğrudan indirip var olan TASLAK yayına ekler (taslak
-# yayımlanmadan çalıştırılır):
-#   gh workflow run eklenti-ekle.yml -f surum=1.25.3
+# Yayın sırasında Mozilla'nın listelenen kanaldaki incelemesi bekleme süresini
+# (10 dk) aşarsa ya da ağ kesilirse ve Zen eklentisi taslak GitHub sürümüne
+# giremezse, Mozilla'da imzalanmış .xpi dosyasını AMO v5 API'sinden doğrudan
+# indirip var olan TASLAK yayına ekler (taslak yayımlanmadan çalıştırılır;
+# eklenti eklenene dek taslak yayımlanmaz):
+#   gh workflow run eklenti-ekle.yml -f surum=1.26.0
 # AMO v5 sürüm ayrıntısında dosya durumu `unreviewed` iken beklenir,
 # `public` olunca indirilir, `disabled` ise hata verilir.
 # İki iş ayrı ayrı çalışır: ilk iş yalnızca okuma izniyle sırları kullanarak
