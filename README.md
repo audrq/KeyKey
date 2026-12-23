@@ -117,6 +117,11 @@ flutter test integration_test -d <emülatör>
 
 # Parmak izi, pano ve kamera betikleri dahil bütün cihaz testleri
 bash resources/scripts/all-device-tests.sh <emülatör>
+
+# Cihaz yardımcıları: ui.sh (uiautomator), it.sh (dosya dosya test),
+# kur-kasa.sh (ilk kurulumda deneme kasası)
+bash resources/scripts/cihaz/it.sh <emülatör> f "integration_test/a_test.dart integration_test/b_test.dart"
+bash resources/scripts/cihaz/kur-kasa.sh <emülatör>
 ```
 
 Repoyu `C:\KeyKey` ya da `D:\Projeler\KeyKey` gibi kısa bir yola klonla; uzun yollarda libsodium derlemesi hata verebiliyor. Ayrıntılar yol haritasının [Geliştirme ortamı](resources/yol-haritasi.md#geliştirme-ortamı) bölümünde.
