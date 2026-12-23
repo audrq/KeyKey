@@ -1,0 +1,84 @@
+name: Play ilk yayın
+
+# Google Play'deki ilk herkese açık yayın: etiketteki sürüm kodunu alpha
+# (kapalı test) kanalından production'a herkese açık (completed) yükseltir.
+# Google ilk yayında kademeli dağıtıma izin vermez; bu yüzden yayin.yml'deki
+# production yüklemesi (inProgress) ilk yayında kullanılamaz. Sıra:
+#   1. Play Console → Üretim → Ülkeler/bölgeler: ülkeleri seç.
+#   2. gh workflow run yayin.yml --ref v1.26.0 -f kanallar=internal,alpha
+#   3. Test kanalındaki sürümü denetle.
+#   4. gh workflow run play-ilk-yayin.yml --ref v1.26.0
+# Girdi yok: sürüm kodu etiketteki pubspec.yaml'dan okunur. Production'da
+# sürüm varsa iş hiçbir şey değiştirmeden durur; sonraki güncellemeler
+# yayin.yml (kanallar=production) ve play-oran.yml iledir. İş akışı dosyası o
+# etikette bulunmalı. "yayin" ortamı yalnızca v* etiketlerine açıktır;
+# onaylayıcı tanımlıysa bu iş de onay bekler. Kalıcı anahtar yok: iş GitHub
+# OIDC ile Workload Identity Federation üzerinden kısa ömürlü bir erişim
+# belirteci alır; iki değişken (KEYKEY_PLAY_WIF_PROVIDER,
+# KEYKEY_PLAY_SERVICE_ACCOUNT) o ortamdadır.
+# Ayrıntılar: resources/google-play/api-yukleme.md
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  ilk_yayin:
+    name: İlk herkese açık yayın
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: yayin
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: surum
+        name: Etiketteki sürüm kodu
+        env:
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          version="$(sed -n 's/^version: *\([^+ ]*\).*$/\1/p' pubspec.yaml)"
+          kod="$(sed -n 's/^version: *[^+ ]*+\([0-9]*\).*$/\1/p' pubspec.yaml)"
+          if [[ "v${version}" != "${REF_NAME}" ]]; then
+            echo "::error::etiket ${REF_NAME}, pubspec.yaml sürümü ${version}."
+            exit 1
+          fi
+          if [[ -z "$kod" ]]; then
+            echo "::error::pubspec.yaml sürümünde derleme numarası (+N) yok."
+            exit 1
+          fi
+          echo "kod=${kod}" >> "$GITHUB_OUTPUT"
+      - name: Play erişim değişkenleri var mı
+        env:
+          WIF_PROVIDER: ${{ vars.KEYKEY_PLAY_WIF_PROVIDER }}
+          SERVICE_ACCOUNT: ${{ vars.KEYKEY_PLAY_SERVICE_ACCOUNT }}
+        run: |
+          if [[ -z "$WIF_PROVIDER" || -z "$SERVICE_ACCOUNT" ]]; then
+            echo "::error::yayin ortamında KEYKEY_PLAY_WIF_PROVIDER ya da KEYKEY_PLAY_SERVICE_ACCOUNT yok; ilk yayın yapılamadı."
+            exit 1
+          fi
+      - id: auth
+        name: Google'a anahtarsız giriş (WIF)
+        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
+        with:
+          workload_identity_provider: ${{ vars.KEYKEY_PLAY_WIF_PROVIDER }}
+          service_account: ${{ vars.KEYKEY_PLAY_SERVICE_ACCOUNT }}
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/androidpublisher
+          access_token_lifetime: 600s
+          create_credentials_file: false
+          export_environment_variables: false
+      - name: Alpha'daki sürümü üretime yükselt
+        env:
+          KOD: ${{ steps.surum.outputs.kod }}
+          PLAY_ACCESS_TOKEN: ${{ steps.auth.outputs.access_token }}
+        run: bash resources/scripts/play-dagitim.sh ilk-yayin "$KOD"
