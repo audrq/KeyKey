@@ -16,7 +16,7 @@ KeyKey'deki kullanıcıya görünen değişiklikler. Sürüm numaraları [anlams
 ### Güvenlik
 
 - **Kaydetme önerisindeki şifre süresi dolunca bellekten siliniyor (Windows):** Tarayıcıdaki kaydetme şeridine yanıt vermesen ya da tarayıcıyı kapatsan da şifre süresi dolunca bellekten kendiliğinden siliniyor.
-- **Öneri listesi tıklamanın altına kaydırılamıyor (Windows):** Bir web sayfası tarayıcıdaki KeyKey öneri listesini tıklamak üzere olduğun yerin altına kaydırıp yanlışlıkla doldurtamıyor.
+- **Öneri listesi tıklayacağın yere kaydırılamıyor (Windows):** Bir web sayfası tarayıcıdaki KeyKey öneri listesini tıklamak üzere olduğun yerin altına kaydırıp yanlışlıkla doldurtamıyor.
 - **Google Drive girişi yarıda kesilemiyor (Windows):** Google Drive'a bağlanırken tarayıcıdaki giriş adımını başka bir program ya da sayfa yarıda kesemiyor.
 
 ### Düzeltilenler
