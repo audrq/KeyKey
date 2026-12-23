@@ -247,6 +247,47 @@ void main() {
     expect(inHome(find.text('GitLab')), findsOneWidget);
   });
 
+  testWidgets('arama alanı yazarken ve temizlerken aynı durumda kalıyor', (
+    tester,
+  ) async {
+    await pumpHome(tester, logins: [login(1, 'Posta')]);
+    final editable = inHome(find.byType(EditableText));
+    final scrollable = find.descendant(
+      of: find.byType(CustomScrollView),
+      matching: find.byWidgetPredicate(
+        (widget) =>
+            widget is Scrollable && widget.axisDirection == AxisDirection.down,
+      ),
+    );
+    final editableBefore = tester.state<EditableTextState>(editable);
+    final scrollBefore = tester.state<ScrollableState>(scrollable);
+    await tester.tap(editable);
+    await settle(tester);
+    await tester.enterText(editable, 'p');
+    await settle(tester);
+    expect(
+      identical(tester.state<EditableTextState>(editable), editableBefore),
+      isTrue,
+    );
+    expect(
+      identical(tester.state<ScrollableState>(scrollable), scrollBefore),
+      isTrue,
+    );
+    expect(tester.widget<EditableText>(editable).focusNode.hasFocus, isTrue);
+
+    await tester.enterText(editable, '');
+    await settle(tester);
+    expect(
+      identical(tester.state<EditableTextState>(editable), editableBefore),
+      isTrue,
+    );
+    expect(
+      identical(tester.state<ScrollableState>(scrollable), scrollBefore),
+      isTrue,
+    );
+    expect(tester.widget<EditableText>(editable).focusNode.hasFocus, isTrue);
+  });
+
   // Son inceleme (2026-12-05): Parolalar listesi Kasa sekmesinde açık
   // kalmışken ana sayfa aramasından aynı kayıt açılınca iki Hero aynı
   // etiketi taşıyordu (hata ayıklamada çerçeve hatası, yayında avatar gizli

@@ -114,50 +114,52 @@ class _OtpRowsGroupState extends ConsumerState<OtpRowsGroup> {
     final items = widget.items;
     switch (ref.watch(otpCodesVisibleProvider)) {
       case null:
-        return const SizedBox(height: OtpCodeTile.height);
+        return const SliverToBoxAdapter(
+          child: SizedBox(height: OtpCodeTile.height),
+        );
       case false:
-        return KkGroup(
-          children: [
-            ListTile(
-              minTileHeight: OtpCodeTile.height,
-              leading: const KkIconBox(icon: Icons.visibility_off_rounded),
-              title: Text(l10n.otpHiddenTitle),
-              trailing: TextButton(
-                onPressed: () => unawaited(revealOtpCodes(context, ref)),
-                child: Text(l10n.homeOtpReveal),
-              ),
+        return KkGroupSliver(
+          itemCount: 1,
+          itemBuilder: (context, index) => ListTile(
+            minTileHeight: OtpCodeTile.height,
+            leading: const KkIconBox(icon: Icons.visibility_off_rounded),
+            title: Text(l10n.otpHiddenTitle),
+            trailing: TextButton(
+              onPressed: () => unawaited(revealOtpCodes(context, ref)),
+              child: Text(l10n.homeOtpReveal),
             ),
-          ],
+          ),
         );
       case true:
         break;
     }
     return OtpClockBuilder(
       active: items.any((item) => item.content.parameters.isTimeBased),
-      builder: (context, now) => KkGroup(
-        children: [
-          for (final item in items)
-            Consumer(
-              key: ValueKey(otpIdHex(item)),
-              builder: (context, ref, _) {
-                final loginId = item.content.loginId;
-                return OtpCodeTile(
-                  item: item,
-                  now: now,
-                  linkedLogin: loginId == null
-                      ? null
-                      : findLogin(
-                          ref.watch(loginsControllerProvider),
-                          loginIdHex(loginId),
-                        )?.content,
-                  hotpCode: _hotpCodes[otpIdHex(item)],
-                  onCopy: (code) => _copy(item, code),
-                  onGenerate: () => unawaited(_generate(item)),
-                  onAction: (action) => unawaited(_onAction(item, action)),
-                );
-              },
-            ),
-        ],
+      builder: (context, now) => KkGroupSliver(
+        itemCount: items.length,
+        itemBuilder: (context, index) {
+          final item = items[index];
+          return Consumer(
+            key: ValueKey(otpIdHex(item)),
+            builder: (context, ref, _) {
+              final loginId = item.content.loginId;
+              return OtpCodeTile(
+                item: item,
+                now: now,
+                linkedLogin: loginId == null
+                    ? null
+                    : findLogin(
+                        ref.watch(loginsControllerProvider),
+                        loginIdHex(loginId),
+                      )?.content,
+                hotpCode: _hotpCodes[otpIdHex(item)],
+                onCopy: (code) => _copy(item, code),
+                onGenerate: () => unawaited(_generate(item)),
+                onAction: (action) => unawaited(_onAction(item, action)),
+              );
+            },
+          );
+        },
       ),
     );
   }

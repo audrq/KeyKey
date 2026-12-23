@@ -69,6 +69,82 @@ class KkGroup extends StatelessWidget {
   }
 }
 
+/// [KkGroup]'in tembel liste karşılığı: satırları kendisi kurar, ayraçları
+/// koyar; her satırın kendi saydam [Material]'ı vardır ve ilk/son satır
+/// grubun köşe yarıçapıyla kırpılır.
+class KkGroupSliver extends StatelessWidget {
+  const new({
+    required this.itemCount,
+    required this.itemBuilder,
+    this.margin = const EdgeInsets.symmetric(horizontal: 16),
+    this.dividerIndent = KkGroup.defaultIndent,
+    this.showDividers = true,
+    this.decoration,
+    super.key,
+  });
+
+  final int itemCount;
+  final IndexedWidgetBuilder itemBuilder;
+  final EdgeInsetsGeometry margin;
+  final double dividerIndent;
+  final bool showDividers;
+
+  /// Verilmezse [KkGroup] yüzeyi; parola raporu cam yüzeyi buradan verir.
+  final Decoration? decoration;
+
+  @override
+  Widget build(BuildContext context) {
+    final glass = KkGlass.of(context);
+    final corner = Radius.circular(glass.cardRadius);
+    final radius = BorderRadius.circular(glass.cardRadius);
+    final surface =
+        decoration ??
+        BoxDecoration(
+          color: glass.fill,
+          borderRadius: radius,
+          // Windows'un kartı: ince çizgi.
+          border: glass.fluent ? Border.all(color: glass.border) : null,
+        );
+    BorderRadius rowRadius(int index) {
+      if (itemCount == 1) return BorderRadius.all(corner);
+      if (index == 0) {
+        return BorderRadius.only(topLeft: corner, topRight: corner);
+      }
+      if (index == itemCount - 1) {
+        return BorderRadius.only(bottomLeft: corner, bottomRight: corner);
+      }
+      return BorderRadius.zero;
+    }
+
+    Widget rowBuilder(BuildContext context, int index) {
+      final row = Material(
+        type: MaterialType.transparency,
+        child: itemBuilder(context, index),
+      );
+      final border = rowRadius(index);
+      if (border == BorderRadius.zero) return row;
+      return ClipRRect(borderRadius: border, child: row);
+    }
+
+    final rows = showDividers
+        ? SliverList.separated(
+            itemCount: itemCount,
+            separatorBuilder: (_, _) =>
+                Divider(height: 1, indent: dividerIndent),
+            itemBuilder: rowBuilder,
+          )
+        : SliverList.builder(itemCount: itemCount, itemBuilder: rowBuilder);
+    return SliverPadding(
+      padding: margin,
+      sliver: DecoratedSliver(
+        key: KkGroup.surfaceKey,
+        decoration: surface,
+        sliver: KkGroup.scope(child: rows),
+      ),
+    );
+  }
+}
+
 class _KkGroupScope extends InheritedWidget {
   const new({required super.child});
 

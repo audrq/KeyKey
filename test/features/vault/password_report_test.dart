@@ -1,3 +1,5 @@
+import 'dart:collection';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:keykey/core/vault/password_policy.dart';
 import 'package:keykey/features/vault/application/password_report.dart';
@@ -5,6 +7,38 @@ import 'package:keykey/features/vault/data/login_content.dart';
 import 'package:keykey/features/vault/data/login_repository.dart';
 
 import '../../support/fake_vault_service.dart';
+
+class _CountingSet extends SetBase<String> {
+  final _inner = <String>{};
+  final queries = <String>[];
+
+  @override
+  bool add(String value) => _inner.add(value);
+
+  @override
+  bool contains(Object? element) {
+    if (element is String) queries.add(element);
+    return _inner.contains(element);
+  }
+
+  @override
+  Iterator<String> get iterator => _inner.iterator;
+
+  @override
+  int get length => _inner.length;
+
+  @override
+  String? lookup(Object? element) => _inner.lookup(element);
+
+  @override
+  bool remove(Object? value) => _inner.remove(value);
+
+  @override
+  void clear() => _inner.clear();
+
+  @override
+  Set<String> toSet() => _inner.toSet();
+}
 
 void main() {
   var nextId = 1;
@@ -89,5 +123,33 @@ void main() {
       'İş',
       'Zeka',
     ]);
+  });
+
+  test('aynı common kümesiyle yalnızca değişen kayıt yeniden ölçülüyor', () {
+    final first = login('Bir', 'vq7#kl2m!xr9pz4wte');
+    final second = login('İki', 'wq8#kl3m!yr0pz5wuf');
+    final common = _CountingSet();
+
+    PasswordReport.fromLogins([first, second], common: common);
+    expect(common.queries, isNotEmpty);
+    common.queries.clear();
+
+    PasswordReport.fromLogins([first, second], common: common);
+    expect(common.queries, isEmpty);
+
+    final changed = LoginItem(
+      id: first.id,
+      content: const LoginContent(name: 'Bir', password: 'zq9#kl4m!zs1pz6wvg'),
+      createdAt: first.createdAt,
+      updatedAt: first.updatedAt,
+    );
+    PasswordReport.fromLogins([changed, second], common: common);
+    expect(common.queries.toSet(), contains('zq9#kl4m!zs1pz6wvg'));
+    expect(common.queries, isNot(contains('vq7#kl2m!xr9pz4wte')));
+    expect(common.queries, isNot(contains('wq8#kl3m!yr0pz5wuf')));
+
+    final otherCommon = _CountingSet();
+    PasswordReport.fromLogins([changed, second], common: otherCommon);
+    expect(otherCommon.queries, isNotEmpty);
   });
 }

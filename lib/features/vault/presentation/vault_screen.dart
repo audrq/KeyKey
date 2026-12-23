@@ -324,7 +324,9 @@ class _VaultScreenState extends ConsumerState<VaultScreen> {
     final l10n = AppLocalizations.of(context);
     final kind = widget.kind;
     final state = ref.watch(vaultEntriesProvider);
-    final loginsReady = ref.watch(loginsControllerProvider) is LoginsLoaded;
+    final loginsReady = ref.watch(
+      loginsControllerProvider.select((state) => state is LoginsLoaded),
+    );
     final savedSort = ref.watch(
       settingsControllerProvider.select((settings) => settings?.vaultSort),
     );
