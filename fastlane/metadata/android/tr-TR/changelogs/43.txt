@@ -1,1 +1,6 @@
-• Bu sürümün yenilikleri Windows tarafında: tarayıcı eklentisi artık seçili giriş kutusuna ilk tıklamada öneri gösteriyor. Android uygulamasında değişiklik yok.
+KeyKey artık Google Play'de herkese açık! Hesap yok, sunucu yok, reklam yok.
+
+• Şifreli kasa: Parolaların, kartların ve notların yalnızca cihazında; ana parolanla ya da parmak izinle açarsın.
+• Doldurma ve passkey: Uygulamalarda ve tarayıcıda parola ve kart doldurur, Android 14+ passkey destekler.
+• 2FA kodları: Doğrulama kodların tek yerde; QR tarayarak ekle.
+• Yedek ve senkron: Şifreli yedek al; istersen Google Drive ya da kendi sunucunla cihazlarını eşitle.

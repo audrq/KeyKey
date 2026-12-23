@@ -1,6 +1,6 @@
 # Tarayıcı eklentisi — Zen ve Firefox (Faz 8)
 
-Durum: yayımlandı ve Mozilla imzalı (tasarım 2026-12-07, kod 2026-12-08, ilk yayın 1.22.0). 1.25.3'ten itibaren Mozilla'nın eklenti sitesinde (addons.mozilla.org) listelenen kanalda; eklenti kimliği `keykey@aaudraa.github.io` ve dosya adı `keykey-zen-<sürüm>.xpi` değişmedi. 1.25.2 ve öncesi GitHub'daki `updates.json` ile güncellenir; listelenen eklentide `update_url` yasak olduğu için 1.25.3'te manifestten çıkarıldı ve yeni sürümler Mozilla mağazasından gelir. İlk başta yalnızca Zen için planlanmıştı ("zen için olsun şimdilik, ileride çıkarırız Chrome için"); eklenti zaten Firefox (Gecko) eklentisi olduğundan ve yerel köprü `firefox.exe`'yi de tanıdığından **Firefox da resmen destekleniyor**. Öneriler kısayolsuz, kutunun altında çıkar ("kısayola basmayla değil de direkt öneri olarak sunsun"; "eklenti aktifse neden tuşa basıp dolduralım"): eklenti bağlıyken Zen ve Firefox'ta kısayol gerekmez. Takip: Faz 8 issue'su.
+Durum: yayımlandı ve Mozilla imzalı (tasarım 2026-12-07, kod 2026-12-08, ilk yayın 1.22.0). 1.26.0'dan itibaren Mozilla'nın eklenti sitesinde (addons.mozilla.org) listelenen kanalda; eklenti kimliği `keykey@aaudraa.github.io` ve dosya adı `keykey-zen-<sürüm>.xpi` değişmedi. 1.25.2 ve öncesi GitHub'daki `updates.json` ile güncellenir; listelenen eklentide `update_url` yasak olduğu için 1.26.0'da manifestten çıkarıldı ve yeni sürümler Mozilla mağazasından gelir. İlk başta yalnızca Zen için planlanmıştı ("zen için olsun şimdilik, ileride çıkarırız Chrome için"); eklenti zaten Firefox (Gecko) eklentisi olduğundan ve yerel köprü `firefox.exe`'yi de tanıdığından **Firefox da resmen destekleniyor**. Öneriler kısayolsuz, kutunun altında çıkar ("kısayola basmayla değil de direkt öneri olarak sunsun"; "eklenti aktifse neden tuşa basıp dolduralım"): eklenti bağlıyken Zen ve Firefox'ta kısayol gerekmez. Takip: Faz 8 issue'su.
 
 ## Neden
 
@@ -78,7 +78,7 @@ Değişiklik (proje sahibi, 2026-12-08; 1.22.0): bedelleri anlatıldıktan sonra
 
 ### Kısayolla
 
-1. Eklentiyi bir kez kurar: 1.25.3'ten itibaren Mozilla'nın eklenti sitesindeki (addons.mozilla.org) sayfasından ya da GitHub yayınındaki `keykey-zen-<sürüm>.xpi` dosyasını Zen ya da Firefox'ta açıp "Ekle"ye basarak. Mağaza yayını henüz yapılmadı. KeyKey'in Ayarlar → Otomatik doldurma (Windows) bölümü eklentinin bağlı olup olmadığını gösterir ve kurulum adımını anlatır.
+1. Eklentiyi bir kez kurar: 1.26.0'dan itibaren Mozilla'nın eklenti sitesindeki (addons.mozilla.org) sayfasından ya da GitHub yayınındaki `keykey-zen-<sürüm>.xpi` dosyasını Zen ya da Firefox'ta açıp "Ekle"ye basarak. Mağaza yayını henüz yapılmadı. KeyKey'in Ayarlar → Otomatik doldurma (Windows) bölümü eklentinin bağlı olup olmadığını gösterir ve kurulum adımını anlatır.
 2. Zen ya da Firefox'ta giriş sayfasında **Ctrl+Shift+L**'ye basar. Seçim penceresi Faz 7'deki gibi açılır; başlıkta pencere başlığı yerine sitenin alan adı (`github.com`) yazar. Önerilenler adresi eşleşen kayıtlardır; tahmin uyarısı yoktur.
 3. Enter'a basar. KeyKey penceresi kapanır, kutular dolar. Kademeli girişte e-posta sayfasında yalnızca kullanıcı adı, parola sayfasında yalnızca parola dolar (sayfada hangi kutular varsa).
 4. Adresi eşleşmeyen bir kaydı seçerse ya da sayfa `http` ise, Android'deki "şüpheli durumlar" uyarısı gelir ve ayrıca onay istenir.
@@ -100,7 +100,7 @@ Değişiklik (proje sahibi, 2026-12-08; 1.22.0): bedelleri anlatıldıktan sonra
 - **Eklenti** (`extension/`): Manifest V3, `browser_specific_settings.gecko.id = keykey@aaudraa.github.io`. İzinler: yalnızca `nativeMessaging`; içerik betiği `<all_urls>` ve `all_frames`. `tabs` izni gerekmedi: etkin sekmenin kimliği izinsiz alınır, köken çerçevenin içerik betiğinden ve gönderenin adresinden gelir. Uzak kod, `eval`, harici kaynak yok. `update_url` yok; veri bildirimi `authenticationInfo` ve `browsingActivity` (Mozilla yerel mesajlaşmayla bilgisayardaki programa giden veriyi de aktarım sayar). Dosyalar: `manifest.json`, `background.js` (KeyKey'le bağlantı, oturumlar), `content.js` (sayfadaki kutular), `fields.js` (kutu seçimi; `node --test` ile sınanır), `suggest.html/.js/.css` (liste), `_locales` (Türkçe, İngilizce).
 - **Yerel köprü** (`keykey-tarayici.exe`, `windows/` altında ayrı küçük bir C++ programı): Zen ya da Firefox, eklentinin `runtime.connectNative` çağrısıyla bunu başlatır. Köprü standart giriş ve çıkıştaki mesajları KeyKey'in adlandırılmış borusuna aktarır, kendisi bir şey yorumlamaz.
 - **KeyKey** (`keykey.exe`): boru sunucusu. Boru adı kullanıcıya ve Windows oturumuna özel (`\\.\pipe\keykey-tarayici-<kullanıcı SID'i>-<oturum numarası>`; hata ayıklama derlemesinde `KEYKEY_TEST_INSTANCE=1` ile `-deneme` eki eklenir), erişim yalnızca aynı Windows kullanıcısına açık, uzaktan bağlantı kapalı (`PIPE_REJECT_REMOTE_CLIENTS`). KeyKey bağlanan sürecin dosya yolunun kendi kurulum klasöründeki `keykey-tarayici.exe` olduğunu denetler.
-- **Kayıt:** Zen ve Firefox eklentinin köprüsünü `HKCU\Software\Mozilla\NativeMessagingHosts\io.github.aaudraa.keykey` altındaki JSON dosyasından bulur. Dosyada `allowed_extensions` yalnızca KeyKey eklentisinin kimliğidir; başka bir eklenti köprüyü başlatamaz. Kurucu yazar, kaldırıcı siler; yönetici izni gerekmez.
+- **Kayıt:** Zen ve Firefox eklentinin köprüsünü `HKCU\Software\Mozilla\NativeMessagingHosts\io.github.aaudraa.keykey` altındaki JSON dosyasından bulur. Dosyada `allowed_extensions` yalnızca KeyKey eklentisinin kimliğidir; başka bir eklenti köprüyü başlatamaz. KeyKey her açılışta bu kaydı ve `%LOCALAPPDATA%\aaudraa\KeyKey\tarayici\` altındaki JSON dosyasını yazar, kaldırıcı ikisini de siler; yönetici izni gerekmez.
 
 ### Akış
 
@@ -149,7 +149,7 @@ KeyKey bilinmeyen ya da bozuk mesajı yok sayar. Listeden gelen `fill` ancak ön
 - **Sekme değişimi:** Köken, öneri ya da kısayol anında ve doldurmadan hemen önce iki kez denetlenir.
 - **Öneri listesi:** kasa kilitliyken yalnızca "kilitli" yazar; adresi eşleşmeyen sitede kayıt göstermez, yalnızca "KeyKey ile doldur" satırı çıkar; `http` sayfalarda açılmaz.
 - **Bellekte:** C++ ve eklenti parolayı yalnızca mesajı iletirken tutar; C++ kopyaları `SecureZeroMemory` ile silinir. JavaScript dizgeleri silinemez; sekmenin çöp toplayıcısına kalır ([bilinen sınır 21](guvenlik-tasarimi.md#bilinen-sınırlar)).
-- **İmza:** Eklenti 1.25.3'ten itibaren Mozilla'nın listelenen kanalında imzalanır; Mozilla sürümü kendiliğinden ya da elle inceleyerek onaylar. İmzasız eklentiyi Zen ve Firefox kalıcı olarak kurmaz. Listelenen eklentide `update_url` yoktur, güncellemeleri Mozilla'nın eklenti sitesinden gelir; 1.25.2 ve öncesi GitHub'daki `updates.json` ile son sürüme geçer ([şifre kaydetme](sifre-kaydetme.md#eklentinin-kendini-güncellemesi)).
+- **İmza:** Eklenti 1.26.0'dan itibaren Mozilla'nın listelenen kanalında imzalanır; Mozilla sürümü kendiliğinden ya da elle inceleyerek onaylar. İmzasız eklentiyi Zen ve Firefox kalıcı olarak kurmaz. Listelenen eklentide `update_url` yoktur, güncellemeleri Mozilla'nın eklenti sitesinden gelir; 1.25.2 ve öncesi GitHub'daki `updates.json` ile son sürüme geçer ([şifre kaydetme](sifre-kaydetme.md#eklentinin-kendini-güncellemesi)).
 
 ## Denemeler
 
@@ -168,5 +168,5 @@ KeyKey bilinmeyen ya da bozuk mesajı yok sayar. Listeden gelen `fill` ancak ön
 
 ## Proje sahibine kalanlar
 
-1. Mozilla eklenti sitesinde hesap ve API anahtarı; anahtar GitHub'a `AMO_JWT_ISSUER` ve `AMO_JWT_SECRET` sırları olarak girer (zamanı gelince komutuyla birlikte istenir). 1.25.3'ün listelenen kanalda ilk gönderimi ve Mozilla incelemesi; mağaza yayını henüz yapılmadı.
+1. Mozilla eklenti sitesinde hesap ve API anahtarı; anahtar GitHub'a `AMO_JWT_ISSUER` ve `AMO_JWT_SECRET` sırları olarak girer (zamanı gelince komutuyla birlikte istenir). 1.26.0'ın listelenen kanalda ilk gönderimi ve Mozilla incelemesi; mağaza yayını henüz yapılmadı.
 2. Bilgisayarında deneme; mağaza sayfası onaylanınca oradan kurulum.

@@ -1,4 +1,4 @@
-// Mağaza meta verisi ve manifest bildirimleri (1.25.3, listelenen kanal).
+// Mağaza meta verisi ve manifest bildirimleri (1.26.0, listelenen kanal).
 // Ayrıntılar: resources/docs/tarayici-eklentisi.md, "Paketleme ve imza".
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -57,4 +57,11 @@ test('magaza.json: özetler 250 karakteri geçmiyor', () => {
       `summary.${dil} ${magaza.summary[dil].length} karakter`,
     );
   }
+});
+
+test('magaza.json: approval_notes 3000 karakteri geçmiyor', () => {
+  assert.ok(
+    magaza.version.approval_notes.length <= 3000,
+    `approval_notes ${magaza.version.approval_notes.length} karakter`,
+  );
 });

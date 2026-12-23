@@ -2,18 +2,26 @@
 
 KeyKey'deki kullanıcıya görünen değişiklikler. Sürüm numaraları [anlamsal sürümlemeye](https://semver.org/lang/tr/) uyar. Yayımlanmamış değişiklikler "Yayımlanmamış" başlığı altında birikir; yayında başlık sürümün adını alır ([yayın](docs/yayin.md)).
 
-## 1.25.3
+## 1.26.0
+
+### Yeni
+
+- **Google Play'de herkese açık (Android):** KeyKey artık kapalı testten çıktı ve Google Play'de herkese açık.
+
+### Değişenler
+
+- **Tarayıcı eklentisi Mozilla'nın mağazasına geçiyor (Windows):** Eklenti bundan sonra güncellemelerini Mozilla'dan alıyor; kurulu eklenti bu sürüme kendiliğinden geçiyor, bu geçişte tarayıcı yeni izin için onay isteyebilir. Mağaza sayfası Mozilla onaylayınca açılacak.
+- **Eklenti neyi paylaştığını kurulumda söylüyor (Windows):** Tarayıcı "kimlik doğrulama bilgisi" ve "gezinme etkinliği" için onay isteyebilir. Mozilla bilgisayarındaki KeyKey'e giden veriyi de aktarım sayıyor; gönderilen veri değişmedi, hâlâ yalnızca bu bilgisayardaki KeyKey'e gidiyor. Gizlilik bildirimi de şifre kaydetme önerisinde neyin KeyKey'e gittiğini ve "Bu sitede sorma" listesinin nasıl saklandığını artık yazıyor.
+
+### Güvenlik
+
+- **Kaydetme önerisindeki şifre süresi dolunca bellekten siliniyor (Windows):** Tarayıcıdaki kaydetme şeridine yanıt vermesen ya da tarayıcıyı kapatsan da şifre süresi dolunca bellekten kendiliğinden siliniyor.
+- **Öneri listesi tıklamanın altına kaydırılamıyor (Windows):** Bir web sayfası tarayıcıdaki KeyKey öneri listesini tıklamak üzere olduğun yerin altına kaydırıp yanlışlıkla doldurtamıyor.
+- **Google Drive girişi yarıda kesilemiyor (Windows):** Google Drive'a bağlanırken tarayıcıdaki giriş adımını başka bir program ya da sayfa yarıda kesemiyor.
 
 ### Düzeltilenler
 
 - **Tarayıcıda öneri ilk tıklamada çıkıyor (Windows):** Bazı siteler açılırken kullanıcı adı kutusunu kendisi seçiyor; o kutuya ilk tıklayışta öneri çıkmıyor, önce şifre kutusuna gidip dönmek gerekiyordu. Artık seçili kutuya tıklamak da listeyi açıyor. Esc ile kapattığın liste aynı kutuya tıklayınca geri geliyor.
-
-### Değişenler
-
-- **Tarayıcı eklentisi Mozilla'nın mağazasına geçiyor (Windows):** Eklenti bundan sonra güncellemelerini Mozilla'dan alıyor; kurulu eklenti bu sürüme kendiliğinden geçiyor. Mağaza sayfası Mozilla onaylayınca açılacak.
-- **Eklenti neyi paylaştığını kurulumda söylüyor (Windows):** Tarayıcı "kimlik doğrulama bilgisi" ve "gezinme etkinliği" için onay isteyebilir. Mozilla bilgisayarındaki KeyKey'e giden veriyi de aktarım sayıyor; gönderilen veri değişmedi, hâlâ yalnızca bu bilgisayardaki KeyKey'e gidiyor. Gizlilik bildirimi de şifre kaydetme önerisinde neyin KeyKey'e gittiğini artık yazıyor.
-
-Android sürümünde değişiklik yok.
 
 ## 1.25.2
 
