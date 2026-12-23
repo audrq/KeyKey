@@ -2,7 +2,7 @@
 
 KeyKey, Android için hesapsız, sunucusuz ve açık kaynak bir parola yöneticisi ve 2FA uygulaması. Google Play'de, Windows sürümü Microsoft Store'da dağıtılır. Bu belge neyi, hangi sırayla ve neden yaptığımızın tek kaynağıdır; her faz bittiğinde güncellenir.
 
-**Son güncelleme:** 2026-12-22 · **Son sürüm:** `1.24.1` (2026-12-20): GitHub'da ve Play'in kapalı test kanalında; Microsoft Store'a gönderildi (aşağıda "Bakım — Kullanıcı adı ve yeni bilgisayar"). Faz 1-9 bitti, kodları `main`'de; Faz 10 henüz yok. Faz 1'in 14 günlük kapalı testi tamamlandı, üretim başvurusu 2026-12-22'de gönderildi; Google'ın yanıtı bekleniyor. Windows'ta dağıtım Microsoft Store (2026-12-08'de yeniden açıldı) ve GitHub'daki kurulum dosyası. Açık işler: aşağıdaki "Bakım — Hareket, kilit ve denetim" ve "Bakım — Kullanıcı adı ve yeni bilgisayar" bölümlerinin işaretsiz maddeleri.
+**Son güncelleme:** 2026-12-23 · **Son sürüm:** `1.25.2` (2026-12-23): GitHub'da ve Play'in iç test ve kapalı test kanallarında; Microsoft Store'a son gönderilen 1.24.1. Faz 1-9 bitti, kodları `main`'de; Faz 10 henüz yok. Faz 1'in 14 günlük kapalı testi tamamlandı, üretim başvurusu 2026-12-22'de gönderildi; Google'ın yanıtı bekleniyor. Windows'ta dağıtım Microsoft Store (2026-12-08'de yeniden açıldı) ve GitHub'daki kurulum dosyası. Açık işler: aşağıdaki bakım bölümlerinin işaretsiz maddeleri.
 
 ## Durum
 
@@ -386,10 +386,10 @@ Proje sahibi (2026-12-11): "tarayıcıdan bir şifre giriyorsam kaydetmiyor, sad
 
 - [x] Tepedeki sıcak ışık yavaşça salınır (14 sn'de bir tur, saniyede 20 kare; animasyon kapalı, ekran arkada, uygulama arka planda ya da ışık ekrandan çıkınca durur). Parmak iziyle açılışta kadran parolayla açılıştaki gibi döner. PR #57, birleşti.
 - [x] Güvenlik ve başarım denetimi (Gemini taraması, iddialar kodda doğrulandı). Öncelikli düzeltmeler PR #58: kardeş alt alan adında sormadan doldurma kapandı (kaydın alt alan adında açık); Android'de çerçeve alan adı ve şemayla tanınır; 2FA saati ekran tazelemesine bağlı değil, çeyrek saniyede bir yenilenir (odak kaybında çalışır, arka planda durur); Windows'ta fare hareketi kilit zamanlayıcısını en çok saniyede bir kurar.
-- [ ] Başarım: büyük kasada listeler tembel kurulsun (arama sonuçları, klasör, favoriler, parola raporu, doldurma seçicisi; `SliverList.builder`).
-- [ ] Başarım: kilit açılışında kayıtların toplu şifre çözümü, JSON ve yedek kodlaması ana izolattan çıksın.
-- [ ] Başarım: tek kayıt değişince bütün kasanın yeniden indekslenmesi ve parola raporunun baştan hesaplanması azaltılsın; `AppShell`/`KasaScreen`/`VaultScreen` sağlayıcıları `select` ile izlesin.
-- [ ] Başarım: `Records(type)` indeksi (şema göçü, K1). İçe aktarma zaten tek işlemde.
+- [x] Başarım: büyük kasada listeler tembel kuruldu (arama sonuçları, klasör, favoriler, parola raporu, doldurma seçicisi; `SliverList.builder`).
+- [x] Başarım: kilit açılışında kayıtların toplu şifre çözümü, JSON ve yedek kodlaması ana izolattan çıktı.
+- [x] Başarım: tek kayıt değişince bütün kasanın yeniden indekslenmesi ve parola raporunun baştan hesaplanması azaltıldı; `AppShell`/`KasaScreen`/`VaultScreen` sağlayıcıları `select` ile izliyor.
+- [x] Başarım: `Records(type)` indeksi (şema göçü, K1) alınmadı: `WITHOUT ROWID` tabloda ölçülen süre indeksle daha uzun (1000 kayıt: indekssiz 5,8 ms, indeksli 25,3 ms; 5000 kayıt: indekssiz 30,8 ms, indeksli 156 ms). İçe aktarma zaten tek işlemde.
 - [x] Güvenlik (düşük): parmak izi açılırken kilitlenen kasa, iptal edilen kurulum, hata yolunda anahtar temizliği ve Windows panosunun yeniden denenmesi 1.24.2'de; kalanlar aşağıda "Bakım — Son kontrol" bölümünde.
 - Bilerek kabul edilen: Windows boru köprüsü tarayıcıyı dosya adıyla tanır; aynı kullanıcının zararlı yazılımı tehdit modelinin dışında (güvenlik tasarımı, bilinen sınır 16).
 
@@ -418,11 +418,11 @@ Proje sahibi bilgisayarı formatladı, projeyi `D:\Projeler\KeyKey`'e taşıdı,
 - [x] 1.24.2 yayını: Play kapalı test ve GitHub (2026-12-22). Mozilla onayı beklenirken bağlantı koptuğu için eklenti taslağa girmedi; zincir artık imzalı dosyayı Mozilla'dan ayrıca alıyor, `eklenti-ekle.yml` taslağa sonradan ekliyor (PR #85).
 - [x] Tanıtım sitesi yenilendi: kaydırınca açılan kasa kadranı ([plan](planlar/2026-12-22-site-kadran.md), PR #84).
 - [ ] Proje sahibi: telefonda Chrome'da doldurma denemesi; Microsoft Store'a son sürümün gönderimi.
-- [ ] İçe aktarma işlemi sürerken başka yoldan 2FA'ya dokunulursa işlem ile 2FA sırası birbirini bekleyebiliyor (yeniden başlatınca düzelir). 2FA sırası işlemin dışından başlatılmalı.
-- [ ] İçe aktarmada alınmayan alanlar (Bitwarden parola geçmişi, bağlı özel alanlar) önizlemede söylensin.
-- [ ] Ayarlar: yazım işlem içinde ve kasa kimliği denetlenerek yapılsın; açılışta ayar okunamazsa "yeniden dene" gösterilsin.
-- [ ] Yalıtılmış çerçeve denetimi gerçek Zen'de tek sayfalık bir denemeyle doğrulansın (birim testi var).
-- [ ] Senkron istemcilerinde sıkıştırılmış yanıt: boyut sınırı var ama parça açıldıktan sonra bakılıyor. Düzeltme (`Accept-Encoding: identity`) gerçek bir WebDAV sunucusuyla denenmeden alınmadı.
+- [x] İçe aktarma artık önce 2FA sırasını, sonra işlemi alıyor; içe aktarma sürerken başka yoldan 2FA'ya dokunulunca ikisi birbirini beklemiyor.
+- [x] İçe aktarmada alınmayan alanlar (Bitwarden parola geçmişi, bağlı özel alanlar) önizlemede söyleniyor.
+- [x] Ayarlar: yazım tek işlem içinde ve kasa kimliği denetlenerek yapılıyor; açılışta ayar okunamazsa Ayarlar ve Senkron ekranları hata ve "Yeniden dene" gösteriyor.
+- [x] Yalıtılmış çerçeve denetimi gerçek Zen'de tek sayfalık bir denemeyle doğrulandı (2026-12-23, geçici profilli gerçek Zen: yalıtılmış çerçevelerde köken (`origin`) "null" oluyor ve betik duruyor, normal çerçeveler çalışıyor).
+- [x] Senkron istemcilerinde sıkıştırılmış yanıt istenmiyor (`Accept-Encoding: identity`) ve gelirse açılmadan reddediliyor; WebDAV gerçek bir sunucuyla (wsgidav) denendi, Google Drive yeni başlıkla gerçek serviste henüz denenmedi.
 - Bilerek kabul edilen: Android 11'de yalnızca dokunulan noktayı örten pencere engellenir (güvenlik tasarımı, tapjacking satırları); kısmi örtmeyi de engellemek yüzen pencereler açıkken KeyKey'i kullanılmaz yapardı.
 
 ### Bakım — Firefox'ta eklenti (2026-12-22)
@@ -444,9 +444,25 @@ Proje sahibi: "kart doldurma olmadı hiçbir zaman kart tarafında oto öneri su
 - [x] Telefonda (Android 13) deneme derlemesiyle Migros'un kart ekleme ekranı ve sepeti; emülatörde (API 37) adsız form ve elle istek.
 - [x] 1.25.1 yayını: Play iç test ve kapalı test, GitHub (2026-12-22).
 - [ ] Play'den gelen 1.25.1 ile telefonda bir kart doldurma.
-- [ ] Doldurma sırasında köprü çağrısı hata verirse pencere boş kalıyor (`_fill`, kasa önceden kilitleniyor); hata yakalanıp pencere kapatılsın.
+- [x] Doldurma sırasında köprü çağrısı hata verirse pencere boş kalmıyor (`_fill`, kasa önceden kilitleniyor): hata yakalanıp istek iptal edilerek pencere kapatılıyor; doldurma, kart doldurma ve passkey'de geçerli.
 - [ ] Sırada, yeni sohbette (proje sahibi): derinlemesine hata ayıklama ve repo düzeni.
 - Sınır: kart formunu `RecyclerView` içine koyan uygulamalarda (Migros sepeti) öneri kendiliğinden çıkmıyor, yalnızca elle istekte.
+
+### Bakım — Bekleyen işler (2026-12-23)
+
+Proje sahibi (2026-12-23): bakım bölümlerinde işaretsiz kalan bütün işler bitirilsin. Sürüm `1.25.2`.
+
+- [x] Büyük kasada listeler tembel kuruluyor (arama sonuçları, klasör, favoriler, parola raporu, doldurma seçicisi; `SliverList.builder`); tek kayıt değişince bütün kasa yeniden indekslenmiyor, parola raporu kayıt başına önbellekleniyor; `AppShell`/`KasaScreen`/`VaultScreen` sağlayıcıları `select` ile izliyor.
+- [x] Kilit açılışında toplu şifre çözme (200 ve daha fazla kayıt) ve yedek kodlama ana izolattan çıktı. Bilgisayarda test derlemesinde 3000 girişle ölçülen en uzun arayüz takılması 361 ms'den 12 ms'ye indi (1000 girişte 122 → 10 ms); toplam yükleme süresi 391 ms'den 544 ms'ye çıktı. Telefonda ölçülmedi.
+- [x] `Records(type)` indeksi alınmadı: `WITHOUT ROWID` tabloda ölçülen süre indeksle daha uzun (1000 kayıt: indekssiz 5,8 ms, indeksli 25,3 ms; 5000 kayıt: indekssiz 30,8 ms, indeksli 156 ms).
+- [x] İçe aktarma önce 2FA sırasını, sonra işlemi alıyor; içe aktarma sürerken 2FA'ya dokunmak ikisini kilitlemiyor. Bitwarden parola geçmişi ve bağlı özel alanların alınmayacağı önizlemede yazıyor.
+- [x] Ayarlar tek işlemde ve yalnızca kendi kasasına yazılıyor; açılışta okunamazsa Ayarlar ve Senkron ekranları hata ve "Yeniden dene" gösteriyor.
+- [x] Senkron sıkıştırılmış yanıtı istemiyor ve açmadan reddediyor (`Accept-Encoding: identity`); WebDAV gerçek bir sunucuyla (wsgidav) denendi.
+- [x] Yalıtılmış çerçeve denetimi geçici profilli gerçek Zen'de doğrulandı (2026-12-23): yalıtılmış çerçevelerde köken "null" oluyor ve betik duruyor, normal çerçeveler çalışıyor.
+- [x] Doldurma, kart doldurma ve passkey'de köprü çağrısı hata verirse pencere boş kalmıyor, kapanıyor.
+- [ ] Geliştirme aracındaki üç `domutils` uyarısı açık kalıyor: düzeltilmiş sürümle çalışan `web-ext` yayımı yok ([bağımlılıklar](docs/bagimliliklar.md)).
+- [ ] Google Drive senkronu yeni başlıkla gerçek bir hesapta denenmedi.
+- [ ] 1.25.2 yayını: Play iç test ve kapalı test, GitHub.
 
 ## Riskler
 

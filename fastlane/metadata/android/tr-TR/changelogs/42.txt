@@ -1,0 +1,5 @@
+• Büyük kasalar takılmıyor: Yüzlerce kaydın olsa da kaydırma, arama, parola raporu ve doldurma listesi akıcı.
+• Boş pencere kalmıyor: Doldurma ya da passkey tamamlanamazsa KeyKey penceresi kendiliğinden kapanıyor.
+• Bitwarden'dan geçerken sürpriz yok: Alınmayacak parola geçmişi ve bağlı alanlar önizlemede yazıyor.
+• İçe aktarma sürerken 2FA hesabına dokunsan da uygulama donmuyor.
+• Ayarlar okunamazsa "Yeniden dene" düğmesi çıkıyor.
