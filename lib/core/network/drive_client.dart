@@ -447,7 +447,13 @@ final class DriveClient implements SyncTransport {
     return (
       status: status,
       // Hata gövdesi yalnızca nedeni için, küçük bir sınırla okunur.
-      body: await _read(response, success ? limit : _smallLimit),
+      // Sıkıştırılmış hata gövdesi boş sayılır; durum kodu izni yenilemeyi
+      // ve yeniden denemeyi yönetir.
+      body: await _read(
+        response,
+        success ? limit : _smallLimit,
+        encodedIsEmpty: !success,
+      ),
       location: response.headers.value(HttpHeaders.locationHeader),
     );
   }
@@ -507,7 +513,11 @@ final class DriveClient implements SyncTransport {
     }
   }
 
-  static Future<Uint8List> _read(HttpClientResponse response, int limit) async {
+  static Future<Uint8List> _read(
+    HttpClientResponse response,
+    int limit, {
+    bool encodedIsEmpty = false,
+  }) async {
     if (response.contentLength > limit) {
       await response.listen(null).cancel();
       throw const SyncTransportException(SyncFailureKind.tooLarge);
@@ -515,6 +525,7 @@ final class DriveClient implements SyncTransport {
     final encoding = response.headers.value(HttpHeaders.contentEncodingHeader);
     if (encoding != null && encoding.toLowerCase() != 'identity') {
       await response.listen(null).cancel();
+      if (encodedIsEmpty) return Uint8List(0);
       throw const SyncTransportException(SyncFailureKind.badResponse);
     }
     final bytes = BytesBuilder(copy: false);

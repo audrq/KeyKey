@@ -124,7 +124,7 @@ class OtpsController extends Notifier<OtpsState> {
         // Yükleme sürerken kilitlendi, anahtarlar artık yok.
         if (generation == _generation) rethrow;
         return;
-      } on Exception {
+      } on Object {
         if (generation == _generation && state is! OtpsLoaded) {
           state = const OtpsFailed();
         }

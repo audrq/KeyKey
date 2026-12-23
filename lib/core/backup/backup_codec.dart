@@ -160,37 +160,42 @@ final class BackupCodec {
     required List<StoredRecord> records,
     required DateTime createdAt,
     SyncInfo? sync,
-  }) {
+  }) async {
     final sodium = _sodium;
-    final count = records.length + (sync?.deleted.length ?? 0);
-    if (count < _isolateRecordThreshold) {
-      return _encodeAll(
-        sodium: sodium,
-        vaultKey: vaultKey,
-        header: header,
-        records: records,
-        createdAt: createdAt,
-        sync: sync,
+    // Yedek alt anahtarı ilk await'ten önce türetilir; isolate'e yalnızca bu
+    // alt anahtarın kopyası gider. Kasa bu arada kilitlense de iş sürer.
+    final key = _deriveKey(sodium, vaultKey);
+    try {
+      final count = records.length + (sync?.deleted.length ?? 0);
+      if (count < _isolateRecordThreshold) {
+        return await _encodeAll(
+          sodium: sodium,
+          key: key,
+          header: header,
+          records: records,
+          createdAt: createdAt,
+          sync: sync,
+        );
+      }
+      return await sodium.runIsolated(
+        (secureKeys, _) => _encodeAll(
+          sodium: sodium,
+          key: secureKeys.single,
+          header: header,
+          records: records,
+          createdAt: createdAt,
+          sync: sync,
+        ),
+        secureKeys: [key],
       );
+    } finally {
+      key.dispose();
     }
-    // Anahtarın kopyası runIsolated çağrılırken, ilk await'ten önce alınır;
-    // kasa bu arada kilitlenip anahtarı serbest bıraksa da iş sürer.
-    return sodium.runIsolated(
-      (secureKeys, _) => _encodeAll(
-        sodium: sodium,
-        vaultKey: secureKeys.single,
-        header: header,
-        records: records,
-        createdAt: createdAt,
-        sync: sync,
-      ),
-      secureKeys: [vaultKey],
-    );
   }
 
   static Future<Uint8List> _encodeAll({
     required SodiumSumo sodium,
-    required SecureKey vaultKey,
+    required SecureKey key,
     required VaultHeader header,
     required List<StoredRecord> records,
     required DateTime createdAt,
@@ -239,15 +244,10 @@ final class BackupCodec {
           ),
         );
       }
-      final key = _deriveKey(sodium, vaultKey);
       final List<SecretStreamCipherMessage> cipher;
-      try {
-        cipher = await stream
-            .pushEx(messageStream: Stream.fromIterable(messages), key: key)
-            .toList();
-      } finally {
-        key.dispose();
-      }
+      cipher = await stream
+          .pushEx(messageStream: Stream.fromIterable(messages), key: key)
+          .toList();
       // İlk mesaj akış başlığıdır, gerisi parçalar.
       final out = BytesBuilder(copy: false)
         ..add(prefixBytes)
@@ -331,25 +331,31 @@ final class BackupCodec {
   /// Dosya kesilmiş, değiştirilmiş veya sonuna veri eklenmişse
   /// [CorruptedDataException]; içerik biçime uymuyorsa
   /// [InvalidBackupException] fırlatır.
-  Future<BackupContents> open(BackupFile file, SecureKey vaultKey) {
+  Future<BackupContents> open(BackupFile file, SecureKey vaultKey) async {
     final sodium = _sodium;
-    if (file._chunks.length < _isolateChunkThreshold) {
-      return _openAll(sodium: sodium, vaultKey: vaultKey, file: file);
+    // Yedek alt anahtarı ilk await'ten önce türetilir; isolate'e yalnızca bu
+    // alt anahtarın kopyası gider.
+    final key = _deriveKey(sodium, vaultKey);
+    try {
+      if (file._chunks.length < _isolateChunkThreshold) {
+        return await _openAll(sodium: sodium, key: key, file: file);
+      }
+      return await sodium.runIsolated(
+        (secureKeys, _) =>
+            _openAll(sodium: sodium, key: secureKeys.single, file: file),
+        secureKeys: [key],
+      );
+    } finally {
+      key.dispose();
     }
-    // Anahtarın kopyası runIsolated çağrılırken, ilk await'ten önce alınır.
-    return sodium.runIsolated(
-      (secureKeys, _) =>
-          _openAll(sodium: sodium, vaultKey: secureKeys.single, file: file),
-      secureKeys: [vaultKey],
-    );
   }
 
   static Future<BackupContents> _openAll({
     required SodiumSumo sodium,
-    required SecureKey vaultKey,
+    required SecureKey key,
     required BackupFile file,
   }) async {
-    final plain = await _decryptChunks(sodium, file, vaultKey);
+    final plain = await _decryptChunks(sodium, file, key);
     final payload = BytesBuilder(copy: false);
     for (final message in plain) {
       payload.add(message.message);
@@ -373,11 +379,10 @@ final class BackupCodec {
   static Future<List<SecretStreamPlainMessage>> _decryptChunks(
     SodiumSumo sodium,
     BackupFile file,
-    SecureKey vaultKey,
+    SecureKey key,
   ) async {
     final stream = _secretStream(sodium);
     final ad = _associatedData(file._prefix);
-    final key = _deriveKey(sodium, vaultKey);
     final input = StreamController<SecretStreamCipherMessage>();
     final output = StreamIterator(
       stream.pullEx(cipherStream: input.stream, key: key),
@@ -410,7 +415,6 @@ final class BackupCodec {
       rethrow;
     } finally {
       await output.cancel();
-      key.dispose();
     }
   }
 

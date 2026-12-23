@@ -17,6 +17,8 @@ import 'package:keykey/features/vault/data/vault_record_repository.dart';
 import 'package:keykey/features/vault/presentation/login_ids.dart';
 import 'package:sodium/sodium_sumo.dart';
 
+import '../../support/fake_vault_service.dart';
+
 Uint8List _recordId(int value) {
   final id = Uint8List(16);
   id.buffer.asByteData().setUint32(0, value);
@@ -456,6 +458,51 @@ void main() {
 
     RecordsController<CardContent> controller() =>
         container.read(cardsControllerProvider.notifier);
+
+    test('depo Error fırlatınca hata durumuna geçiyor, yeniden deneyince '
+        'yükleniyor', () async {
+      final repository = FakeRecordRepository<CardContent>(
+        items: [
+          FakeRecordRepository.item<CardContent>(CardContent(name: 'A'), id: 1),
+        ],
+      )..loadErrors.add(StateError('isolate öldü'));
+      final failing = ProviderContainer(
+        overrides: [
+          vaultServiceProvider.overrideWithValue(service),
+          initialVaultStatusProvider.overrideWithValue(VaultOpen(session)),
+          cardRepositoryFactoryProvider.overrideWithValue((_) => repository),
+          noteRepositoryFactoryProvider.overrideWithValue(notesFor),
+        ],
+      );
+      addTearDown(failing.dispose);
+
+      expect(
+        failing.read(cardsControllerProvider),
+        isA<RecordsLoading<CardContent>>(),
+      );
+      for (
+        var i = 0;
+        i < 200 &&
+            failing.read(cardsControllerProvider)
+                is! RecordsFailed<CardContent>;
+        i++
+      ) {
+        await Future<void>.delayed(const Duration(milliseconds: 5));
+      }
+      expect(
+        failing.read(cardsControllerProvider),
+        isA<RecordsFailed<CardContent>>(),
+      );
+
+      await failing.read(cardsControllerProvider.notifier).retry();
+
+      final state = failing.read(cardsControllerProvider);
+      expect(state, isA<RecordsLoaded<CardContent>>());
+      expect(
+        (state as RecordsLoaded<CardContent>).items.single.content.name,
+        'A',
+      );
+    });
 
     test('ekleme, çöp, geri alma ve silme durumu güncelliyor', () async {
       await loaded();

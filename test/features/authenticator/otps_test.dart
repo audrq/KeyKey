@@ -24,6 +24,8 @@ import 'package:keykey/features/vault/data/login_content.dart';
 import 'package:keykey/features/vault/data/login_repository.dart';
 import 'package:sodium/sodium_sumo.dart';
 
+import '../../support/fake_vault_service.dart';
+
 /// Yazmayı testin istediği ana kadar bekletir.
 class _GatedOtpRepository extends OtpRepository {
   new({
@@ -508,6 +510,37 @@ void main() {
       final state = await loaded();
 
       expect(state.items.single.content.issuer, 'A');
+    });
+
+    test('depo Error fırlatınca hata durumuna geçiyor, yeniden deneyince '
+        'yükleniyor', () async {
+      final repository = FakeOtpRepository(
+        items: [FakeOtpRepository.item(totp('A'))],
+      )..loadErrors.add(StateError('isolate öldü'));
+      final failing = ProviderContainer(
+        overrides: [
+          vaultServiceProvider.overrideWithValue(service),
+          initialVaultStatusProvider.overrideWithValue(VaultOpen(session)),
+          otpRepositoryFactoryProvider.overrideWithValue((_) => repository),
+        ],
+      );
+      addTearDown(failing.dispose);
+
+      expect(failing.read(otpsControllerProvider), isA<OtpsLoading>());
+      for (
+        var i = 0;
+        i < 200 && failing.read(otpsControllerProvider) is! OtpsFailed;
+        i++
+      ) {
+        await Future<void>.delayed(const Duration(milliseconds: 5));
+      }
+      expect(failing.read(otpsControllerProvider), isA<OtpsFailed>());
+
+      await failing.read(otpsControllerProvider.notifier).retry();
+
+      final state = failing.read(otpsControllerProvider);
+      expect(state, isA<OtpsLoaded>());
+      expect((state as OtpsLoaded).items.single.content.issuer, 'A');
     });
 
     // Son inceleme: senkron başka cihazın düzenlemesini yazdı, liste henüz

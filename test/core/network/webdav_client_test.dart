@@ -78,6 +78,7 @@ final class _FakeDav {
       case 'MKCOL':
         folderExists = true;
         response.statusCode = HttpStatus.created;
+        _controlEncoding(response);
       case 'PUT':
         files[name!] = body.takeBytes();
         response.statusCode = HttpStatus.created;
@@ -105,10 +106,18 @@ final class _FakeDav {
         response.statusCode = files.remove(name) == null
             ? HttpStatus.notFound
             : HttpStatus.noContent;
+        _controlEncoding(response);
       default:
         response.statusCode = HttpStatus.methodNotAllowed;
     }
     await response.close();
+  }
+
+  void _controlEncoding(HttpResponse response) {
+    final encoding = contentEncoding;
+    if (encoding != null) {
+      response.headers.set(HttpHeaders.contentEncodingHeader, encoding);
+    }
   }
 
   Future<void> _writeBody(HttpResponse response, List<int> data) async {
@@ -404,6 +413,20 @@ void main() {
         ..contentEncoding = 'identity'
         ..files[name] = bytes(10);
       expect(await client().read(name), bytes(10));
+    });
+
+    test('gövdesi okunmayan oluşturma ve silme sıkıştırılmış yanıtta da '
+        'çalışıyor', () async {
+      dav
+        ..folderExists = false
+        ..contentEncoding = 'gzip'
+        ..files[name] = bytes(3);
+
+      await client().delete(name);
+      await client().ensureFolder();
+
+      expect(dav.files, isEmpty);
+      expect(dav.folderExists, isTrue);
     });
 
     test('Content-Length olmayan parçalı yanıtlar çalışıyor', () async {

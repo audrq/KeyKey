@@ -206,6 +206,32 @@ void main() {
         expect(container.read(settingsLoadFailedProvider), isFalse);
       });
     });
+
+    test('Exception dışı hata ve başarısız yeniden deneme bayrağı geri '
+        'getiriyor', () {
+      fakeAsync((async) {
+        final repository = FakeSettingsRepository(
+          const AppSettings(otpRequireAuth: false, autofillCopyOtp: false),
+        )..loadErrors.addAll(List.filled(4, StateError('isolate öldü')));
+        final container = containerFor(repository);
+        addTearDown(container.dispose);
+        async.flushMicrotasks();
+        expect(container.read(settingsLoadFailedProvider), isFalse);
+
+        async.elapse(const Duration(seconds: 5));
+        expect(container.read(settingsControllerProvider), isNull);
+        expect(container.read(settingsLoadFailedProvider), isTrue);
+
+        repository.loadErrors.addAll(
+          List.filled(4, StateError('isolate öldü')),
+        );
+        unawaited(container.read(settingsControllerProvider.notifier).retry());
+        async.flushMicrotasks();
+        expect(container.read(settingsLoadFailedProvider), isFalse);
+        async.elapse(const Duration(seconds: 5));
+        expect(container.read(settingsLoadFailedProvider), isTrue);
+      });
+    });
   });
 
   test('peş peşe iki değişiklik birbirini ezmiyor', () async {

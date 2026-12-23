@@ -104,7 +104,7 @@ class LoginsController extends Notifier<LoginsState> {
         // Yükleme sürerken kilitlendi, anahtarlar artık yok.
         if (generation == _generation) rethrow;
         return;
-      } on Exception {
+      } on Object {
         // Yeniden okumada eski liste görünür kalır; ilk yüklemede ekran
         // sonsuza dek "yükleniyor" kalmasın.
         if (generation == _generation && state is! LoginsLoaded) {

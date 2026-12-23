@@ -85,7 +85,7 @@ class SettingsController extends Notifier<AppSettings?> {
       } on VaultLockedException {
         if (generation == _generation) rethrow;
         return;
-      } on Exception {
+      } on Object {
         if (generation != _generation) return;
         if (attempt >= _loadRetries.length) {
           ref.read(settingsLoadFailedProvider.notifier).markFailed();

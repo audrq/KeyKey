@@ -357,6 +357,8 @@ class SyncService {
           deleted: state.tombstones,
         ),
       );
+      // İş sürerken kasa kilitlendiyse yüklemeyi başlatma.
+      final _ = session.vaultKey;
       await transport.write(_ownName, bytes);
       memory
         .._uploaded = _ownName
