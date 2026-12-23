@@ -205,10 +205,12 @@ final class WebDavClient implements SyncTransport {
   /// Tek bir işlem için bir istemci açar, sonunda kapatır ve G/Ç hatalarını
   /// [SyncTransportException]'a çevirir.
   Future<T> _session<T>(Future<T> Function(HttpClient client) body) async {
+    // Sıkıştırma istenmez: açılmış veri sınırı aşsa da tek bir parçanın
+    // tamamı bellekte açılırdı.
     final client = HttpClient()
       ..connectionTimeout = connectTimeout
       ..userAgent = 'KeyKey'
-      ..autoUncompress = true;
+      ..autoUncompress = false;
     try {
       return await body(client);
     } on SyncTransportException {
@@ -248,7 +250,8 @@ final class WebDavClient implements SyncTransport {
       request
         ..followRedirects = false
         ..maxRedirects = 0
-        ..headers.set(HttpHeaders.authorizationHeader, _authorization);
+        ..headers.set(HttpHeaders.authorizationHeader, _authorization)
+        ..headers.set(HttpHeaders.acceptEncodingHeader, 'identity');
       headers.forEach(request.headers.set);
       if (body != null) {
         request
@@ -288,6 +291,11 @@ final class WebDavClient implements SyncTransport {
     if (response.contentLength > limit) {
       await _discard(response);
       throw const SyncTransportException(SyncFailureKind.tooLarge);
+    }
+    final encoding = response.headers.value(HttpHeaders.contentEncodingHeader);
+    if (encoding != null && encoding.toLowerCase() != 'identity') {
+      await _discard(response);
+      throw const SyncTransportException(SyncFailureKind.badResponse);
     }
     final bytes = BytesBuilder(copy: false);
     await for (final chunk in response) {
