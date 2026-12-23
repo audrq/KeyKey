@@ -247,6 +247,47 @@ void main() {
     expect(container.read(vaultControllerProvider), isA<VaultOpen>());
   });
 
+  // Gizli pencerede simgeye sağ tık pencereye odak verir; motor bunu
+  // `resumed` diye bildirir, oysa pencere açılmadı.
+  testWidgets('gizli pencerede simge menüsü gizleme kilidini iptal etmiyor', (
+    tester,
+  ) async {
+    await pumpOpen(tester, lock: DesktopLock.idle5);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    bridge.onWindowHidden();
+    api
+      ..windowShown = false
+      ..idle = const Duration(seconds: 3);
+    await tester.pump(const Duration(minutes: 1));
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    await tester.pump(const Duration(minutes: 4, seconds: 1));
+    await tester.pumpAndSettle();
+    expect(find.text(lockedTitle), findsOneWidget);
+  });
+
+  // Menü odağı pencerede bırakır: "Aç" yeni bir `resumed` üretmez, dönüşü
+  // C++'ın gösterme isteği bildirir.
+  testWidgets('simge menüsünden "Aç" gizleme kilidini kaldırıyor', (
+    tester,
+  ) async {
+    await pumpOpen(tester, lock: DesktopLock.idle5);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    bridge.onWindowHidden();
+    api
+      ..windowShown = false
+      ..idle = const Duration(seconds: 3);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    api.windowShown = true;
+    bridge.onShowRequested();
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(minutes: 6));
+    await tester.pumpAndSettle();
+    expect(find.text(vaultText), findsOneWidget);
+  });
+
   // Proje sahibi (2026-12-08): "Bilgisayar kilitlenince" Windows oturumu
   // açık kaldıkça kasayı açık tutar; Win+L, ekran ve uyku kilitler.
   group('"Bilgisayar kilitlenince"', () {

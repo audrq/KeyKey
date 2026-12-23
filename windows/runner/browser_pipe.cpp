@@ -273,9 +273,12 @@ void BrowserPipeServer::Listen() {
       std::lock_guard<std::mutex> lock(mutex_);
       connection->id = next_id_++;
       connections_[connection->id] = connection;
+      // "Açıldı" okuyucudan önce sıraya girer: ilk mesaj onun önüne
+      // geçemez. Post da mutex_'i alır; burada doğrudan eklenir.
+      inbox_.push_back({connection->id, Event::Kind::kOpened, {}});
       readers_.emplace_back([this, connection] { Serve(connection); });
     }
-    Post({connection->id, Event::Kind::kOpened, {}});
+    ::PostMessageW(window_, kInboxMessage, 0, 0);
   }
   ::LocalFree(descriptor);
 }

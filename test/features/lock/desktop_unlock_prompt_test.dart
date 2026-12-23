@@ -208,4 +208,34 @@ void main() {
     await tester.pumpAndSettle();
     expect(service.biometricPrompts, 2);
   });
+
+  // "Hello az önce soruldu" yalnızca o seçim penceresi için geçerli.
+  testWidgets('seçim penceresi kapandıktan sonra "Aç" Hello sorar', (
+    tester,
+  ) async {
+    await pump(tester, status: VaultOpen(service.newSession()));
+    await lockNow(tester);
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(Scaffold).first),
+    );
+    final quickFill = container.read(quickFillControllerProvider.notifier)
+      ..openForFrame(
+        BrowserFrame(
+          connection: 1,
+          tabId: 3,
+          frameId: 0,
+          origin: WebOrigin.parse('https://github.com')!,
+        ),
+        QuickFillField.password,
+        biometricTried: true,
+      );
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pumpAndSettle();
+    await quickFill.cancel();
+    await tester.pumpAndSettle();
+    bridge.onShowRequested();
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pumpAndSettle();
+    expect(service.biometricPrompts, 1);
+  });
 }

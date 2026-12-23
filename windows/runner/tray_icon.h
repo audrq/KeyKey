@@ -25,6 +25,10 @@ class TrayIcon {
   // eklenir.
   void SetTexts(std::wstring open, std::wstring lock, std::wstring quit);
 
+  // Simge bildirim alanında mı; değilse bir kez daha eklemeyi dener.
+  // Simgesi olmayan pencere gizlenmez.
+  bool Ensure();
+
   // Simgeye ait iletiler; seçilen komut ya da işlenip komutsuz kalan ileti
   // için kNone döner. Simgeyle ilgisiz iletide nullopt.
   std::optional<std::optional<Command>> OnMessage(UINT message, WPARAM wparam,
@@ -33,6 +37,11 @@ class TrayIcon {
  private:
   static constexpr UINT kCallbackMessage = window_message::kTrayCallback;
   static constexpr UINT kIconId = 1;
+  // Ekleme başarısızsa (oturum açılırken Explorer hazır değil) yeniden
+  // deneme.
+  static constexpr UINT_PTR kRetryTimer = 0x4B4F;
+  static constexpr UINT kRetryMs = 3000;
+  static constexpr int kRetries = 10;
 
   void Add();
   std::optional<Command> ShowMenu();
@@ -40,6 +49,7 @@ class TrayIcon {
   HWND window_;
   UINT taskbar_created_;
   bool added_ = false;
+  int retries_ = 0;
   std::wstring open_;
   std::wstring lock_;
   std::wstring quit_;
