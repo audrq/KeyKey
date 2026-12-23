@@ -313,8 +313,13 @@ async function onCaptured(message, sender) {
   if (!captured) return;
   offerDone(captured.replaced);
   const reply = await request({ type: 'offer', tabId, ...captured.request });
-  const entry = offers.accept(tabId, reply);
-  if (!entry) return;
+  const entry = offers.accept(tabId, captured.entry, reply);
+  if (!entry) {
+    // Atlandı, ya da yanıt beklenirken öneri düştü veya yerini yenisi aldı:
+    // token geldiyse KeyKey şifreyi unutsun.
+    offerDone(reply && reply.token);
+    return;
+  }
   setTimeout(() => showOffer(tabId, entry.token), BAR_DELAY_MS);
 }
 

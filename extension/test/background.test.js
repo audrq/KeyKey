@@ -135,3 +135,30 @@ test('gönderimden hemen sonraki yönlendirmede şerit öteki sitede açılır',
   await b.flush();
   assert.equal(b.tabMessages.filter((m) => m.message.kind === 'openBar').length, 1);
 });
+
+test("A'nın yanıtı gelmeden B yakalanırsa A'nın tokenı bırakılır, B'ye dokunulmaz", async () => {
+  const b = load();
+  b.fromPage({ kind: 'captured', username: 'a', password: 'p1' });
+  b.fromPage({ kind: 'captured', username: 'b', password: 'p2' });
+  await b.flush();
+  const [first, second] = b.posted.filter((m) => m.type === 'offer');
+  b.native({ id: first.id, type: 'offerState', state: 'new', token: 'tA', site: 'github.com' });
+  await b.flush();
+  assert.deepEqual(
+    b.posted.filter((m) => m.type === 'offerDone').map((m) => m.token),
+    ['tA'],
+  );
+  await b.advance(1500);
+  assert.equal(b.tabMessages.filter((m) => m.message.kind === 'openBar').length, 0);
+  b.native({ id: second.id, type: 'offerState', state: 'update', token: 'tB', site: 'github.com' });
+  await b.flush();
+  await b.advance(1500);
+  assert.deepEqual(
+    b.tabMessages.filter((m) => m.message.kind === 'openBar').map((m) => m.message.token),
+    ['tB'],
+  );
+  b.fromPage({ kind: 'barOpen', session: 's1', barFrameId: 5 });
+  const state = await b.fromBar({ kind: 'barLoad', session: 's1' });
+  assert.equal(state.username, 'b');
+  assert.equal(state.state, 'update');
+});

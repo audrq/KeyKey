@@ -14,6 +14,8 @@ const SOURCE = fs.readFileSync(path.join(__dirname, '..', 'content.js'), 'utf8')
 function load(doc, { now = 0 } = {}) {
   const sent = [];
   const listeners = {};
+  const windowListeners = {};
+  const messageListeners = [];
   const appended = [];
   doc.addEventListener = (type, fn) => {
     (listeners[type] ||= []).push(fn);
@@ -26,7 +28,10 @@ function load(doc, { now = 0 } = {}) {
   };
   doc.createElement = (tag) => {
     const el = new FakeElement(tag);
-    el.style.setProperty = () => {};
+    // Kabın yeri (left, top) gerçek tarayıcıdaki gibi dikdörtgenine yansır.
+    el.style.setProperty = (name, value) => {
+      if (name === 'left' || name === 'top') el.rect = { ...el.rect, [name]: parseFloat(value) };
+    };
     el.setAttribute = (name, value) => {
       el.attributes[name] = value;
     };
@@ -37,7 +42,13 @@ function load(doc, { now = 0 } = {}) {
     el.remove = () => {};
     return el;
   };
-  const win = { ...view, innerWidth: 1000, addEventListener() {} };
+  const win = {
+    ...view,
+    innerWidth: 1000,
+    addEventListener: (type, fn) => {
+      (windowListeners[type] ||= []).push(fn);
+    },
+  };
   win.top = win;
   const clock = { now };
   const sandbox = {
@@ -54,7 +65,9 @@ function load(doc, { now = 0 } = {}) {
           sent.push(JSON.parse(JSON.stringify(m)));
           return Promise.resolve();
         },
-        onMessage: { addListener() {} },
+        onMessage: {
+          addListener: (fn) => messageListeners.push(fn),
+        },
         getFrameId: () => 1,
         getURL: (p) => 'moz-extension://x/' + p,
       },
@@ -76,7 +89,16 @@ function load(doc, { now = 0 } = {}) {
     for (const fn of listeners[type] || []) fn(event);
   };
   const opens = () => sent.filter((m) => m.kind === 'open');
-  return { sent, fire, clock, opens, appended };
+  const scroll = () => {
+    for (const fn of windowListeners.scroll || []) fn();
+  };
+  /** Listedeki tıklama sayılır mı: arka planın `visible` sorusu. */
+  const clickCounts = () => {
+    const host = appended[appended.length - 1];
+    doc.topElement = host;
+    return messageListeners[0]({ kind: 'visible', session: opens().at(-1).session });
+  };
+  return { sent, fire, clock, opens, appended, scroll, clickCounts };
 }
 
 function loginPage() {
@@ -107,6 +129,7 @@ test('focusin ardından click tek liste açar', () => {
 test('Escape sonrası bir saniye geçince aynı kutuya tıklama yeniden açar', () => {
   const { user, doc } = loginPage();
   const page = load(doc);
+  doc.activeElement = user;
   page.fire('focusin', user);
   assert.equal(page.opens().length, 1);
   page.fire('keydown', user, { key: 'Escape' });
@@ -136,4 +159,82 @@ test('giriş kutusu olmayan kutuya tıklama listeyi açmaz', () => {
   page.fire('click', search);
   assert.equal(page.opens().length, 0);
   assert.equal(page.appended.length, 0);
+});
+
+test('odaksız kutuya tıklama (sayfa mousedown\'ı engelledi) listeyi açmaz', () => {
+  const { user, doc } = loginPage();
+  const page = load(doc);
+  page.fire('click', user);
+  assert.equal(page.opens().length, 0);
+  assert.equal(page.appended.length, 0);
+});
+
+test('gölge DOM\'daki odaklı kutuya tıklama listeyi açar, odaksızsa açmaz', () => {
+  const { user, pass, doc } = loginPage();
+  const host = new FakeElement('login-box');
+  host.shadowRoot = { activeElement: null };
+  doc.activeElement = host;
+  const page = load(doc);
+  page.fire('click', user);
+  assert.equal(page.opens().length, 0);
+  host.shadowRoot.activeElement = pass;
+  page.fire('click', user);
+  assert.equal(page.opens().length, 0);
+  host.shadowRoot.activeElement = user;
+  page.fire('click', user);
+  assert.equal(page.opens().length, 1);
+});
+
+/** Odakla açılmış, koruma süresi dolmuş liste; kutu (10, 100) konumunda. */
+function openList() {
+  const { user, doc } = loginPage();
+  user.rect = { left: 10, top: 100, bottom: 130, width: 200, height: 30 };
+  const page = load(doc, { now: 10_000 });
+  doc.activeElement = user;
+  page.fire('focusin', user);
+  page.clock.now += 1000;
+  const moveField = (dx, dy) => {
+    const r = user.rect;
+    user.rect = { ...r, left: r.left + dx, top: r.top + dy, bottom: r.bottom + dy };
+    page.scroll();
+  };
+  return { page, user, moveField };
+}
+
+test('liste yer değiştirince tıklama koruması yeniden başlar', async () => {
+  for (const [dx, dy] of [[0, 120], [-9, 0]]) {
+    const { page, moveField } = openList();
+    assert.equal(await page.clickCounts(), true);
+    moveField(dx, dy);
+    assert.equal(await page.clickCounts(), false);
+    page.clock.now += 299;
+    assert.equal(await page.clickCounts(), false);
+    page.clock.now += 1;
+    assert.equal(await page.clickCounts(), true);
+  }
+});
+
+test('yer değiştirmeyen kaydırma ve alt piksel farkı korumayı yenilemez', async () => {
+  const { page, moveField } = openList();
+  for (let i = 0; i < 50; i++) {
+    moveField(0, i % 2 ? -0.5 : 0.5);
+    page.scroll();
+    page.clock.now += 16;
+  }
+  assert.equal(await page.clickCounts(), true);
+});
+
+test('küçük adımlarla kaydırılan liste korumayı atlayamaz', async () => {
+  const { page, moveField } = openList();
+  for (let i = 0; i < 3; i++) moveField(0, 3);
+  assert.equal(await page.clickCounts(), false);
+});
+
+test('sayfa listenin kabını kendisi taşırsa ilk tıklama sayılmaz', async () => {
+  const { page } = openList();
+  const host = page.appended[0];
+  host.rect = { ...host.rect, top: host.rect.top + 200 };
+  assert.equal(await page.clickCounts(), false);
+  page.clock.now += 300;
+  assert.equal(await page.clickCounts(), true);
 });
