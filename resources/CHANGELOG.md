@@ -22,6 +22,16 @@ KeyKey'deki kullanıcıya görünen değişiklikler. Sürüm numaraları [anlams
 ### Düzeltilenler
 
 - **Tarayıcıda öneri ilk tıklamada çıkıyor (Windows):** Bazı siteler açılırken kullanıcı adı kutusunu kendisi seçiyor; o kutuya ilk tıklayışta öneri çıkmıyor, önce şifre kutusuna gidip dönmek gerekiyordu. Artık seçili kutuya tıklamak da listeyi açıyor. Esc ile kapattığın liste aynı kutuya tıklayınca geri geliyor.
+- **Yedekteki tek bozuk kayıt geri yüklemeyi engellemiyor:** Yedekte okunamayan bir kayıt varsa kalan her şey geri geliyor; kaç kaydın alınmayacağı onaydan önce söyleniyor. Yedek alırken de okunamayan kayıt varsa uyarıyor.
+- **Yazılamayan otomatik yedek yeniden deneniyor:** Ana parola ya da kurtarma anahtarı değişince yazılması gereken yedek o an yazılamazsa, bir kayıt değişince ya da kasa açılınca yeniden deneniyor.
+- **Büyük kasa yavaş bağlantıda da eşitleniyor:** Senkron süresi artık dosyanın boyutuna göre uzuyor; önceden 60 saniyede bitmeyen aktarım hep yarıda kalıyordu.
+- **İçe aktarmada kaybolan alanlar:** Bitwarden'dan gelen çok satırlı alanlar ve onay kutuları korunuyor. Çöp kutusunda duran bir 2FA hesabı yeniden içe aktarılabiliyor.
+- **Beyaz ya da donuk pencere (Windows):** Pencere açılırken çizimin takılıp beyaz ya da donuk kalmasına yol açabilen bir durum giderildi.
+- **Gizlenen KeyKey zamanında kilitleniyor (Windows):** Saatin yanındaki simgeye sağ tıklamak bekleyen kilidi iptal ediyordu. Kısayolla doldurma da artık yarıda kesilmiyor; kasa yazma bitince kilitleniyor.
+- **Windows Hello bir kez soruluyor (Windows):** Tarayıcıdaki kaydetme şeridinde Hello'yu iptal edince ikinci kez çıkmıyor. Öneri penceresinde iptal ettikten sonra KeyKey'i açınca da yeniden soruluyor.
+- **KeyKey ulaşılamaz kalmıyor (Windows):** Saatin yanına simge eklenemediyse X, KeyKey'i gizlemek yerine kapatıyor.
+- **Yavaş yedek klasörü arayüzü dondurmuyor (Windows):** Yedek klasörü ağda ya da yavaş bir diskteyse KeyKey yazarken takılmıyor.
+- **Kaydetme önerileri karışmıyor (Windows):** Tarayıcıda art arda iki form gönderilince birinin yanıtı ötekine yazılmıyor.
 
 ## 1.25.2
 
