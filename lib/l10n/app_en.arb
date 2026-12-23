@@ -2527,7 +2527,7 @@
   "@restoreDone": {
     "description": "Snackbar after restoring on a new phone."
   },
-  "restoreSkipped": "{count, plural, =1{1 record can't be read and will be left out. Keep the backup file.} other{{count} records can't be read and will be left out. Keep the backup file.}}",
+  "restoreSkipped": "{count, plural, =1{1 record can't be read and will be left out. Copy the backup file to another folder and keep it.} other{{count} records can't be read and will be left out. Copy the backup file to another folder and keep it.}}",
   "@restoreSkipped": {
     "description": "Backup preview: records that cannot be read and will not be restored.",
     "placeholders": {

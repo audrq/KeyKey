@@ -30,6 +30,7 @@ final class OpenedBackup {
     this.cardCount = 0,
     this.noteCount = 0,
     this.skippedCount = 0,
+    this.settingsUnreadable = false,
     this.sync,
   });
 
@@ -70,6 +71,10 @@ final class OpenedBackup {
   /// Çözülemediği ya da biçimine uymadığı için [records] dışında kalan
   /// kullanıcı kayıtları (ayar kaydı sayılmaz).
   final int skippedCount;
+
+  /// Yedekte ayar kaydı var ama okunamıyor. Yerine yazılan ayarlar
+  /// [AppSettings.requireAuth] temellidir.
+  final bool settingsUnreadable;
 
   /// Senkron dosyasıysa silme kayıtları ve yuva zamanları; yedekte `null`.
   final SyncInfo? sync;
@@ -192,7 +197,7 @@ class RestoreService {
         if (!backup.records.any((record) => listEquals(record.id, settingsId)))
           _settingsRecord(
             cipher,
-            AppSettings.defaults
+            _fallbackSettings(unreadable: backup.settingsUnreadable)
                 .copyWith(lastBackupAt: info == null ? backup.createdAt : null)
                 .withAutoBackupFolder(autoBackupFolder)
                 .withSync(keptSync),
@@ -414,7 +419,11 @@ class RestoreService {
         _settingsRecord(
           target,
           // Eski kasanın yedek zamanı taşınmaz: klasördeki yedekler o kasanın.
-          (settings ?? AppSettings.defaults)
+          (settings ??
+                  _fallbackSettings(
+                    unreadable:
+                        settingsRecord != null || remote.settingsUnreadable,
+                  ))
               .withSync(sync)
               .withoutBackupHistory(),
           id: SettingsRepository.recordId,
@@ -435,6 +444,12 @@ class RestoreService {
       ),
     );
   }
+
+  /// Ayar kaydı alınamayınca yazılacak ayarlar. Kayıt hiç yoksa varsayılan;
+  /// var ama okunamıyorsa ek onay açık, kod kopyalama kapalı (güvenlik
+  /// tasarımı, "Ayar kaydı").
+  static AppSettings _fallbackSettings({required bool unreadable}) =>
+      unreadable ? AppSettings.requireAuth : AppSettings.defaults;
 
   /// Senkrondan kurulum ve katılma eksik dosyayla yapılmaz: atlanan kayıt
   /// öteki cihazın dosyasında durur ve o dosya sonraki eşitlemede bütünüyle
@@ -466,6 +481,7 @@ class RestoreService {
       var cards = 0;
       var notes = 0;
       var skipped = 0;
+      var settingsUnreadable = false;
       CryptoException? failure;
       final records = <StoredRecord>[];
       try {
@@ -483,7 +499,11 @@ class RestoreService {
             }
           } on CryptoException catch (error) {
             failure ??= error;
-            if (record.type != SettingsRepository.recordType) skipped++;
+            if (record.type == SettingsRepository.recordType) {
+              settingsUnreadable = true;
+            } else {
+              skipped++;
+            }
             continue;
           }
           records.add(record);
@@ -512,6 +532,7 @@ class RestoreService {
         cardCount: cards,
         noteCount: notes,
         skippedCount: skipped,
+        settingsUnreadable: settingsUnreadable,
         sync: contents.sync,
       );
     } on Object {

@@ -341,7 +341,10 @@ void main() {
       await typeSecret(tester, FakeRestoreService.password);
 
       expect(
-        find.textContaining('2 kayıt okunamadığı için alınmayacak'),
+        find.text(
+          '2 kayıt okunamadığı için alınmayacak. Yedek dosyasını başka bir '
+          'klasöre kopyalayıp sakla.',
+        ),
         findsOneWidget,
       );
       expect(find.widgetWithText(FilledButton, 'Geri yükle'), findsOneWidget);
