@@ -6,6 +6,7 @@ import 'package:keykey/app/secret_field.dart';
 import 'package:keykey/app/ui/kk_glass.dart';
 import 'package:keykey/app/ui/kk_snack.dart';
 import 'package:keykey/core/platform/app_packages.dart';
+import 'package:keykey/core/platform/bridge_failure.dart';
 import 'package:keykey/core/vault/vault_session.dart';
 import 'package:keykey/features/autofill/application/autofill_bridge.dart';
 import 'package:keykey/features/autofill/application/autofill_matches.dart';
@@ -243,24 +244,12 @@ Future<void> _cancelBridge(AutofillBridge bridge) async {
   try {
     await bridge.cancel();
   } on Object catch (error, stack) {
-    FlutterError.reportError(
-      FlutterErrorDetails(
-        exception: error,
-        stack: stack,
-        library: 'KeyKey doldurma',
-      ),
+    await reportBridgeFailureAndCancel(
+      error,
+      stack,
+      library: 'KeyKey doldurma',
+      cancel: bridge.cancel,
     );
-    try {
-      await bridge.cancel();
-    } on Object catch (cancelError, cancelStack) {
-      FlutterError.reportError(
-        FlutterErrorDetails(
-          exception: cancelError,
-          stack: cancelStack,
-          library: 'KeyKey doldurma',
-        ),
-      );
-    }
   }
 }
 

@@ -97,6 +97,7 @@ final class WebDavClient implements SyncTransport {
       _folder,
       // 405: başka bir telefon bu arada oluşturdu.
       ok: const {HttpStatus.created, HttpStatus.methodNotAllowed},
+      readBody: false,
     );
   });
 
@@ -173,6 +174,7 @@ final class WebDavClient implements SyncTransport {
       _file(name),
       ok: const {HttpStatus.ok, HttpStatus.noContent},
       allowNotFound: true,
+      readBody: false,
     );
   });
 
@@ -196,6 +198,7 @@ final class WebDavClient implements SyncTransport {
         uri,
         ok: const {HttpStatus.ok, HttpStatus.noContent},
         allowNotFound: true,
+        readBody: false,
       );
     } on SyncTransportException {
       // Ara dosya kalırsa bir sonraki yazma üzerine yazar.

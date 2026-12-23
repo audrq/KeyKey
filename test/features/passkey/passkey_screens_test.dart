@@ -39,8 +39,16 @@ class FakePasskeyBridge implements PasskeyBridge {
 
   /// Yanıt ya da iptal Android'de hata verir.
   bool failFinish = false;
+  bool failFail = false;
   bool failCancel = false;
+  int failCalls = 0;
   int cancelCalls = 0;
+
+  static PlatformException _bridgeError(String code) => PlatformException(
+    code: code,
+    message: 'gizli-mesaj',
+    details: 'gizli-ayrinti',
+  );
 
   @override
   Future<PasskeyRequest?> request() async => passkeyRequest;
@@ -56,26 +64,27 @@ class FakePasskeyBridge implements PasskeyBridge {
 
   @override
   Future<void> finishCreate(String responseJson) async {
-    if (failFinish) throw PlatformException(code: 'olusturulamadi');
+    if (failFinish) throw _bridgeError('olusturulamadi');
     created = responseJson;
   }
 
   @override
   Future<void> finishGet(List<PasskeyAssertion> assertions) async {
-    if (failFinish) throw PlatformException(code: 'giris-yapilamadi');
+    if (failFinish) throw _bridgeError('giris-yapilamadi');
     got = assertions;
   }
 
   @override
   Future<void> fail(PasskeyError error) async {
-    if (failFinish) throw PlatformException(code: 'reddedilemedi');
+    failCalls++;
+    if (failFail) throw _bridgeError('reddedilemedi');
     failed = error;
   }
 
   @override
   Future<void> cancel() async {
     cancelCalls++;
-    if (failCancel) throw PlatformException(code: 'iptal-edilemedi');
+    if (failCancel) throw _bridgeError('iptal-edilemedi');
     cancelled = true;
   }
 }
@@ -452,7 +461,7 @@ void main() {
     });
 
     testWidgets(
-      'köprü yanıtı hata verirse bildiriliyor ve pencere iptal ediliyor',
+      'oluşturulan passkey yanıtı verilemezse fail ile cevap veriliyor',
       (tester) async {
         final bridge = await pump(
           tester,
@@ -470,12 +479,49 @@ void main() {
 
         expect(errors, hasLength(1));
         expect(errors.single.library, 'KeyKey passkey');
-        expect(errors.single.exception, isA<PlatformException>());
-        expect(bridge.cancelled, isTrue);
+        expect(errors.single.exception, 'PlatformException: olusturulamadi');
+        for (final secret in ['gizli-mesaj', 'gizli-ayrinti']) {
+          expect(
+            '${errors.single.exception}',
+            isNot(contains(secret)),
+            reason: secret,
+          );
+        }
+        expect(bridge.failed, PasskeyError.invalidRequest);
+        expect(bridge.cancelled, isFalse);
         expect(locked(tester), isTrue);
         expect(find.text('Passkey oluştur'), findsNothing);
       },
     );
+
+    testWidgets('fail de hata verirse pencere iptal ediliyor', (tester) async {
+      final bridge = await pump(
+        tester,
+        status: VaultOpen(service.newSession()),
+        request: create(chrome),
+      );
+      bridge
+        ..failFinish = true
+        ..failFail = true;
+
+      final errors = await captureErrors(() async {
+        await tester.tap(find.widgetWithText(FilledButton, 'Passkey oluştur'));
+        await tester.pumpAndSettle();
+      });
+
+      expect(errors, hasLength(2));
+      expect(errors.map((details) => details.library), [
+        'KeyKey passkey',
+        'KeyKey passkey',
+      ]);
+      expect(errors.map((details) => details.exception), [
+        'PlatformException: olusturulamadi',
+        'PlatformException: reddedilemedi',
+      ]);
+      expect(bridge.failCalls, 1);
+      expect(bridge.cancelled, isTrue);
+      expect(locked(tester), isTrue);
+    });
   });
 
   group('giriş', () {

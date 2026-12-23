@@ -504,22 +504,29 @@ void main() {
       );
     });
 
-    test(
-      'sıkıştırılmış hata gövdesi neden ayrıştırılmadan reddediliyor',
-      () async {
-        server
-          ..gzipErrors = true
-          ..faults.add(
-            FakeDriveFault(
-              (r) => r.path == '/drive/v3/files',
-              HttpStatus.forbidden,
-              reason: 'storageQuotaExceeded',
-              times: 2,
-            ),
-          );
-        await expectLater(client().list(), fails(SyncFailureKind.badResponse));
-      },
-    );
+    test('sıkıştırılmış hata gövdesi boş sayılıyor, durum kodu yeniden '
+        'denemeyi yönetiyor', () async {
+      server
+        ..gzipErrors = true
+        ..faults.add(
+          FakeDriveFault(
+            (r) => r.path == '/drive/v3/files',
+            HttpStatus.serviceUnavailable,
+          ),
+        );
+      expect(await client().list(), isEmpty);
+      expect(
+        server.requests.where((r) => r.path == '/drive/v3/files'),
+        hasLength(2),
+      );
+    });
+
+    test('sıkıştırılmış 401 gövdesi izin yenilemeyi tetikliyor', () async {
+      tokens = ['eski', 'izin-1'];
+      server.gzipErrors = true;
+      expect(await client().list(), isEmpty);
+      expect(tokenCalls, [false, true]);
+    });
 
     test('Content-Length olmayan parçalı yanıtlar çalışıyor', () async {
       server

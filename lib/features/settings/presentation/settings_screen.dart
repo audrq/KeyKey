@@ -354,20 +354,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     ref.listen(vaultControllerProvider, (previous, next) {
       if (previous is! VaultOpen && next is VaultOpen) _scheduleRenewalNotice();
     });
-    if (ref.watch(settingsLoadFailedProvider)) {
-      return KkScaffold(
-        glow: KkGlass.of(context).glow,
-        appBar: kkRootAppBar(
-          context,
-          title: l10n.navSettings,
-          actions: const [KkLockButton()],
-        ),
-        body: KkLoadFailed(
-          onRetry: () =>
-              unawaited(ref.read(settingsControllerProvider.notifier).retry()),
-        ),
-      );
-    }
+    final loadFailed = ref.watch(settingsLoadFailedProvider);
     final settings = ref.watch(settingsControllerProvider);
     final capabilities = ref.watch(platformCapabilitiesProvider);
     final version = ref.watch(appVersionProvider).value;
@@ -393,6 +380,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              if (loadFailed)
+                KkLoadFailed(
+                  onRetry: () => unawaited(
+                    ref.read(settingsControllerProvider.notifier).retry(),
+                  ),
+                ),
               for (final (i, section) in [
                 const BackupStatusCard(),
                 KkSection(

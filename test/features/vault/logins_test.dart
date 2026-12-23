@@ -17,6 +17,8 @@ import 'package:keykey/features/vault/data/login_passkey.dart';
 import 'package:keykey/features/vault/data/login_repository.dart';
 import 'package:sodium/sodium_sumo.dart';
 
+import '../../support/fake_vault_service.dart';
+
 Uint8List _loginRecordId(int value) {
   final id = Uint8List(16);
   id.buffer.asByteData().setUint32(0, value);
@@ -619,6 +621,39 @@ void main() {
 
     LoginsController controller() =>
         container.read(loginsControllerProvider.notifier);
+
+    test('depo Error fırlatınca hata durumuna geçiyor, yeniden deneyince '
+        'yükleniyor', () async {
+      final repository = FakeLoginRepository(
+        items: [
+          FakeLoginRepository.item(const LoginContent(name: 'Posta'), id: 1),
+        ],
+      )..loadErrors.add(StateError('isolate öldü'));
+      final failing = ProviderContainer(
+        overrides: [
+          vaultServiceProvider.overrideWithValue(service),
+          initialVaultStatusProvider.overrideWithValue(VaultOpen(session)),
+          loginRepositoryFactoryProvider.overrideWithValue((_) => repository),
+        ],
+      );
+      addTearDown(failing.dispose);
+
+      expect(failing.read(loginsControllerProvider), isA<LoginsLoading>());
+      for (
+        var i = 0;
+        i < 200 && failing.read(loginsControllerProvider) is! LoginsFailed;
+        i++
+      ) {
+        await Future<void>.delayed(const Duration(milliseconds: 5));
+      }
+      expect(failing.read(loginsControllerProvider), isA<LoginsFailed>());
+
+      await failing.read(loginsControllerProvider.notifier).retry();
+
+      final state = failing.read(loginsControllerProvider);
+      expect(state, isA<LoginsLoaded>());
+      expect((state as LoginsLoaded).items.single.content.name, 'Posta');
+    });
 
     // Son inceleme: senkron başka cihazın parola değişikliğini veritabanına
     // yazdı, liste henüz yenilenmedi. Bu arada basılan favori, çöp kutusu ya

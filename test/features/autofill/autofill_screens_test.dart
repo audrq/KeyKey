@@ -41,6 +41,19 @@ import 'package:sodium/sodium_sumo.dart';
 
 import '../../support/fake_vault_service.dart';
 
+Never _throwBridgeFailure(Object? error, String code) {
+  final failure =
+      error ??
+      PlatformException(
+        code: code,
+        message: 'gizli-mesaj',
+        details: 'gizli-ayrinti',
+      );
+  if (failure is Exception) throw failure;
+  if (failure is Error) throw failure;
+  throw StateError('$failure');
+}
+
 /// Android tarafının yerine geçer; doldurulanı ve kapatılmayı kaydeder.
 class FakeAutofillBridge implements AutofillBridge {
   new(this.target, {this.domains = const []});
@@ -69,6 +82,11 @@ class FakeAutofillBridge implements AutofillBridge {
   bool failCancel = false;
   int cancelCalls = 0;
 
+  /// Verilirse doldurma/kart/kapatma [PlatformException] yerine bunu fırlatır.
+  Object? failFillError;
+  Object? failCardError;
+  Object? failCancelError;
+
   @override
   Future<AutofillTarget?> currentTarget() async => target;
 
@@ -90,7 +108,7 @@ class FakeAutofillBridge implements AutofillBridge {
     required String password,
     required String notice,
   }) async {
-    if (failFill) throw PlatformException(code: 'doldurulamadi');
+    if (failFill) _throwBridgeFailure(failFillError, 'doldurulamadi');
     filled = (username: username, password: password);
     this.notice = notice;
     fillCount++;
@@ -103,7 +121,7 @@ class FakeAutofillBridge implements AutofillBridge {
     CardFieldChoice? field,
     int? otherField,
   }) async {
-    if (failCard) throw PlatformException(code: 'kart-doldurulamadi');
+    if (failCard) _throwBridgeFailure(failCardError, 'kart-doldurulamadi');
     this.card = card;
     cardField = field;
     cardOtherField = otherField;
@@ -114,7 +132,7 @@ class FakeAutofillBridge implements AutofillBridge {
   @override
   Future<void> cancel() async {
     cancelCalls++;
-    if (failCancel) throw PlatformException(code: 'iptal-edilemedi');
+    if (failCancel) _throwBridgeFailure(failCancelError, 'iptal-edilemedi');
     cancelled = true;
   }
 
@@ -152,6 +170,12 @@ class SlowClipboard extends RecordingClipboard {
     await _gate.future;
     await super.copy(text);
   }
+}
+
+/// Kopyalama Exception dışında bir hata fırlatır.
+class FailingClipboard extends RecordingClipboard {
+  @override
+  Future<void> copy(String text) async => throw StateError('pano hatası');
 }
 
 /// Son kullanılanlar yazımını [release] çağrılana kadar bekletir.
@@ -483,8 +507,14 @@ void main() {
 
       expect(errors, hasLength(1));
       expect(errors.single.library, 'KeyKey doldurma');
-      expect(errors.single.exception, isA<PlatformException>());
-      expect('${errors.single.exception}', isNot(contains('ornek-parolasi')));
+      expect(errors.single.exception, 'PlatformException: doldurulamadi');
+      for (final secret in ['ornek-parolasi', 'gizli-mesaj', 'gizli-ayrinti']) {
+        expect(
+          '${errors.single.exception}',
+          isNot(contains(secret)),
+          reason: secret,
+        );
+      }
       expect(bridge.cancelled, isTrue);
       final container = ProviderScope.containerOf(
         tester.element(find.byType(AutofillHome)),
@@ -493,6 +523,28 @@ void main() {
       expect(find.byType(AutofillSheetFrame), findsNothing);
     },
   );
+
+  testWidgets('köprü Exception dışı hata verirse yalnızca türü bildiriliyor', (
+    tester,
+  ) async {
+    final bridge = await pumpAutofill(
+      tester,
+      status: VaultOpen(service.newSession()),
+    );
+    bridge
+      ..failFill = true
+      ..failFillError = StateError('gizli-hata-metni');
+
+    final errors = await captureErrors(() async {
+      await tester.tap(find.text('Örnek hesap'));
+      await tester.pumpAndSettle();
+    });
+
+    expect(errors, hasLength(1));
+    expect(errors.single.exception, 'StateError');
+    expect('${errors.single.exception}', isNot(contains('gizli-hata-metni')));
+    expect(bridge.cancelled, isTrue);
+  });
 
   testWidgets(
     'doldurma ve iptal de hata verirse ikisi de bildirilip yutuluyor',
@@ -515,10 +567,10 @@ void main() {
         'KeyKey doldurma',
         'KeyKey doldurma',
       ]);
-      expect(
-        errors.every((details) => details.exception is PlatformException),
-        isTrue,
-      );
+      expect(errors.map((details) => details.exception), [
+        'PlatformException: doldurulamadi',
+        'PlatformException: iptal-edilemedi',
+      ]);
       expect(bridge.cancelCalls, 1);
       expect(bridge.cancelled, isFalse);
       expect(find.byType(AutofillSheetFrame), findsNothing);
@@ -690,6 +742,26 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(bridge.filled?.username, 'veli');
+    });
+
+    testWidgets('pano Error verse de doldurma yapılıyor', (tester) async {
+      clipboard = FailingClipboard();
+      otps.items.add(
+        FakeOtpRepository.item(
+          OtpContent(parameters: parameters, loginId: loginId),
+        ),
+      );
+      final bridge = await pumpAutofill(
+        tester,
+        status: VaultOpen(service.newSession()),
+      );
+
+      await tester.tap(find.text('Örnek hesap'));
+      await tester.pumpAndSettle();
+
+      expect(bridge.filled?.username, 'veli');
+      expect(bridge.cancelCalls, 0);
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('ayar kapalıysa kopyalanmıyor', (tester) async {
@@ -2057,6 +2129,10 @@ void main() {
         errors.map((details) => details.library),
         everyElement('KeyKey doldurma'),
       );
+      expect(errors.map((details) => details.exception), [
+        'PlatformException: iptal-edilemedi',
+        'PlatformException: iptal-edilemedi',
+      ]);
       expect(bridge.cancelCalls, 2);
       expect(saved('ayse'), isNotNull);
       final container = ProviderScope.containerOf(
@@ -2216,11 +2292,21 @@ void main() {
 
         expect(errors, hasLength(1));
         expect(errors.single.library, 'KeyKey doldurma');
-        expect(errors.single.exception, isA<PlatformException>());
         expect(
-          '${errors.single.exception}',
-          isNot(contains('4111111111111111')),
+          errors.single.exception,
+          'PlatformException: kart-doldurulamadi',
         );
+        for (final secret in [
+          '4111111111111111',
+          'gizli-mesaj',
+          'gizli-ayrinti',
+        ]) {
+          expect(
+            '${errors.single.exception}',
+            isNot(contains(secret)),
+            reason: secret,
+          );
+        }
         expect(bridge.cancelled, isTrue);
         expect(vaultStatus(tester), isA<VaultLocked>());
         expect(find.byType(AutofillSheetFrame), findsNothing);
@@ -2245,6 +2331,10 @@ void main() {
           errors.map((details) => details.library),
           everyElement('KeyKey doldurma'),
         );
+        expect(errors.map((details) => details.exception), [
+          'PlatformException: kart-doldurulamadi',
+          'PlatformException: iptal-edilemedi',
+        ]);
         expect(bridge.cancelCalls, 1);
         expect(bridge.cancelled, isFalse);
         expect(find.byType(AutofillSheetFrame), findsNothing);

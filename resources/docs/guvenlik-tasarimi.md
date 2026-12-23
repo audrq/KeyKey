@@ -609,7 +609,7 @@ Kasa ekranındaki "Parola raporu" zayıf ve birden çok kayıtta kullanılan par
 - **Zayıf:** Kayıt düzenleme ekranındaki güç göstergesiyle aynı kural (`PasswordPolicy.strengthOf`, yaygın parola listesiyle). "Çok kısa" (10 karakterden az) ve "zayıf" çıkanlar rapora girer. Parola üreticisi eşik değil, bit sayısı gösterir; ürettiği parola düzenleme ekranında aynı göstergeden geçer.
 - **Tekrar eden:** Parolası birebir aynı olan kayıtlar gruplanır.
 - **Kapsam:** Çöp kutusundaki ve parolası boş kayıtlar sayılmaz.
-- **Gizlilik:** Rapor, kasa açıkken zaten bellekte duran çözülmüş kayıtlardan hesaplanır. Zayıf ve tekrar eden parolalar için ağa çıkılmaz. Sonuç kasaya ve diske yazılmaz. Ekranda parolalar gösterilmez, yalnızca kayıt adları ve kullanıcı adları. Rapor ekranı kapanınca hesaplanan rapor atılır (`autoDispose`); kasa kilitlenince kayıtlarla birlikte bellekten çıkar.
+- **Gizlilik:** Rapor, kasa açıkken zaten bellekte duran çözülmüş kayıtlardan hesaplanır. Zayıf ve tekrar eden parolalar için ağa çıkılmaz. Sonuç kasaya ve diske yazılmaz. Ekranda parolalar gösterilmez, yalnızca kayıt adları ve kullanıcı adları. Rapor ekranı kapanınca hesaplanan rapor atılır (`autoDispose`); kasa kilitlenince kayıtlarla birlikte bellekten çıkar. Ölçülen güç sınıfı (parolanın kendisi değil) kasa açıkken kayıt nesnesine bağlı önbellekte durur.
 - **Kayda gitme:** Kayda dokununca düzenleme ekranı açılır; parola değişince rapor kendiliğinden güncellenir.
 
 ### Sızıntı kontrolü
@@ -1098,7 +1098,7 @@ Hata mesajlarına hiçbir zaman parola, anahtar veya düz metin yazılmaz.
 
 Kasa açıkken arama yapılabilsin diye kayıtların tamamı çözülüp bellekte tutulur. Kilitlenince bunlara ait bütün durumlar bırakılır.
 
-Büyük bir kasa yüklenirken bütün kayıtlar ayrı bir isolate'te çözülür. Isolate, o kayıt türünün alt anahtarının korumalı bellekteki bir kopyasını alır; kopya, iş bitince sıfırlanıp serbest bırakılır.
+Büyük bir kasa yüklenirken bütün kayıtlar ayrı bir isolate'te çözülür. Yedek ve senkron dosyaları da aynı yolla kodlanıp çözülür. Isolate, o işin alt anahtarının korumalı bellekteki bir kopyasını alır; yedek ve senkron için bu, kasa anahtarından türetilen yedek alt anahtarıdır (`keykey/v1/backup`), kasa anahtarı isolate'e verilmez. Kopya, iş bitince sıfırlanıp serbest bırakılır. Kilit, başlamış işi yarıda kesmez: iş biter, sonucu atılır ve anahtar kopyası iş bitince silinir. Isolate hiç başlatılamazsa sodium'un ayırdığı kopya korumalı bellekte süreç bitene kadar kalır.
 
 2FA gizli anahtarları da çözülmüş kayıtla birlikte Dart belleğinde durur; kod her hesaplandığında kullanılır. HMAC `package:crypto` ile hesaplandığı için anahtar korumalı belleğe alınamaz. İçe aktarmada türetilen anahtarlar ve çözülen düz metin, işi bitince sıfırlanır. Pigeon'un Android'den getirdiği baytlar değiştirilemez olduğu için önce kopyalanır.
 

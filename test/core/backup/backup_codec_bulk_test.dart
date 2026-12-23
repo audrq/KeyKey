@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
@@ -9,6 +10,126 @@ import 'package:keykey/core/crypto/crypto_exceptions.dart';
 import 'package:keykey/core/crypto/vault_header.dart';
 import 'package:keykey/core/storage/vault_store.dart';
 import 'package:sodium/sodium_sumo.dart';
+
+final class _TrackingKey implements SecureKey {
+  new(this._inner);
+
+  final SecureKey _inner;
+  bool disposed = false;
+
+  @override
+  int get length => _inner.length;
+
+  @override
+  T runUnlockedSync<T>(SecureCallbackFn<T> callback, {bool writable = false}) =>
+      _inner.runUnlockedSync(callback, writable: writable);
+
+  @override
+  FutureOr<T> runUnlockedAsync<T>(
+    SecureCallbackFn<FutureOr<T>> callback, {
+    bool writable = false,
+  }) => _inner.runUnlockedAsync(callback, writable: writable);
+
+  @override
+  Uint8List extractBytes() => _inner.extractBytes();
+
+  @override
+  SecureKey copy() => _TrackingKey(_inner.copy());
+
+  @override
+  void dispose() {
+    disposed = true;
+    _inner.dispose();
+  }
+}
+
+final class _DisposedKey implements SecureKey {
+  @override
+  int get length => 32;
+
+  @override
+  T runUnlockedSync<T>(SecureCallbackFn<T> callback, {bool writable = false}) =>
+      throw StateError('anahtar bırakıldı');
+
+  @override
+  FutureOr<T> runUnlockedAsync<T>(
+    SecureCallbackFn<FutureOr<T>> callback, {
+    bool writable = false,
+  }) async => throw StateError('anahtar bırakıldı');
+
+  @override
+  Uint8List extractBytes() => throw StateError('anahtar bırakıldı');
+
+  @override
+  SecureKey copy() => throw StateError('anahtar bırakıldı');
+
+  @override
+  void dispose() {}
+}
+
+final class _TrackingKdf implements KdfHkdf {
+  new(this._inner, this._created);
+
+  final KdfHkdf _inner;
+  final List<_TrackingKey> _created;
+
+  @override
+  SecureKey expand({
+    required SecureKey masterKey,
+    required String context,
+    required int outLen,
+  }) {
+    final key = _TrackingKey(
+      _inner.expand(masterKey: masterKey, context: context, outLen: outLen),
+    );
+    _created.add(key);
+    return key;
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+final class _SpyCrypto implements CryptoSumo {
+  new(this._inner);
+
+  final CryptoSumo _inner;
+  final created = <_TrackingKey>[];
+  late final KdfHkdf _kdf = _TrackingKdf(_inner.kdfHkdfSha256, created);
+
+  @override
+  KdfHkdf get kdfHkdfSha256 => _kdf;
+
+  @override
+  SecretStream get secretStream => _inner.secretStream;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+final class _SpySodium implements SodiumSumo {
+  new(this._inner);
+
+  final SodiumSumo _inner;
+  @override
+  late final _SpyCrypto crypto = _SpyCrypto(_inner.crypto);
+  final passedKeys = <List<Uint8List>>[];
+  int isolations = 0;
+
+  @override
+  Future<T> runIsolated<T>(
+    SodiumIsolateCallback<T> callback, {
+    List<SecureKey> secureKeys = const [],
+    List<KeyPair> keyPairs = const [],
+  }) async {
+    isolations++;
+    passedKeys.add([for (final key in secureKeys) key.extractBytes()]);
+    return await callback(secureKeys, keyPairs);
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
 
 void main() {
   late SodiumSumo sodium;
@@ -163,4 +284,96 @@ void main() {
       throwsA(isA<CorruptedDataException>()),
     );
   });
+
+  test(
+    'isolate ve satır içi yola yalnızca yedek alt anahtarı gidiyor',
+    () async {
+      final spy = _SpySodium(sodium);
+      final isolated = BackupCodec(
+        spy,
+        isolateRecordThreshold: 0,
+        isolateChunkThreshold: 0,
+      );
+      final records = sampleRecords();
+      final expected = sodium.crypto.kdfHkdfSha256.expand(
+        masterKey: vaultKey,
+        context: BackupCodec.backupContext,
+        outLen: 32,
+      );
+      final expectedBytes = expected.extractBytes();
+      expected.dispose();
+      final vaultBytes = vaultKey.extractBytes();
+
+      final bytes = await isolated.encode(
+        header: header,
+        vaultKey: vaultKey,
+        records: records,
+        createdAt: createdAt,
+      );
+      expect(spy.isolations, 1);
+      expect(spy.passedKeys.single.single, expectedBytes);
+      expect(spy.passedKeys.single.single, isNot(vaultBytes));
+      expect(spy.crypto.created.single.disposed, isTrue);
+
+      spy.passedKeys.clear();
+      spy.crypto.created.clear();
+      final contents = await isolated.open(isolated.parse(bytes), vaultKey);
+      expect(spy.isolations, 2);
+      expect(spy.passedKeys.single.single, expectedBytes);
+      expect(spy.crypto.created.single.disposed, isTrue);
+      expectSame(contents.records, records);
+
+      final inlineSpy = _SpySodium(sodium);
+      final inline = BackupCodec(
+        inlineSpy,
+        isolateRecordThreshold: 1 << 30,
+        isolateChunkThreshold: 1 << 30,
+      );
+      final inlineBytes = await inline.encode(
+        header: header,
+        vaultKey: vaultKey,
+        records: records,
+        createdAt: createdAt,
+      );
+      expect(inlineSpy.isolations, 0);
+      expect(inlineSpy.crypto.created.single.disposed, isTrue);
+      final inlineContents = await inline.open(
+        inline.parse(inlineBytes),
+        vaultKey,
+      );
+      expect(inlineSpy.isolations, 0);
+      expect(inlineSpy.crypto.created, hasLength(2));
+      expect(inlineSpy.crypto.created.every((key) => key.disposed), isTrue);
+      expectSame(inlineContents.records, records);
+    },
+  );
+
+  test(
+    'bırakılmış kasa anahtarı encode ve open Future hatası veriyor',
+    () async {
+      final isolated = BackupCodec(
+        sodium,
+        isolateRecordThreshold: 0,
+        isolateChunkThreshold: 0,
+      );
+      final disposed = _DisposedKey();
+      final encodeCall = isolated.encode(
+        header: header,
+        vaultKey: disposed,
+        records: const [],
+        createdAt: createdAt,
+      );
+      await expectLater(encodeCall, throwsA(isA<StateError>()));
+
+      final bytes = await BackupCodec(sodium, isolateRecordThreshold: 1 << 30)
+          .encode(
+            header: header,
+            vaultKey: vaultKey,
+            records: const [],
+            createdAt: createdAt,
+          );
+      final openCall = isolated.open(isolated.parse(bytes), disposed);
+      await expectLater(openCall, throwsA(isA<StateError>()));
+    },
+  );
 }

@@ -94,6 +94,62 @@ final class FakeSyncTransport implements SyncTransport {
   }
 }
 
+final class _LockOnDeriveSodium implements SodiumSumo {
+  new(this._inner, this._session);
+
+  final SodiumSumo _inner;
+  final VaultSession _session;
+  late final CryptoSumo _crypto = _LockOnDeriveCrypto(_inner.crypto, _session);
+
+  @override
+  CryptoSumo get crypto => _crypto;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+final class _LockOnDeriveCrypto implements CryptoSumo {
+  new(this._inner, this._session);
+
+  final CryptoSumo _inner;
+  final VaultSession _session;
+  late final KdfHkdf _kdf = _LockOnDeriveHkdf(_inner.kdfHkdfSha256, _session);
+
+  @override
+  KdfHkdf get kdfHkdfSha256 => _kdf;
+
+  @override
+  SecretStream get secretStream => _inner.secretStream;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+final class _LockOnDeriveHkdf implements KdfHkdf {
+  new(this._inner, this._session);
+
+  final KdfHkdf _inner;
+  final VaultSession _session;
+
+  @override
+  SecureKey expand({
+    required SecureKey masterKey,
+    required String context,
+    required int outLen,
+  }) {
+    final key = _inner.expand(
+      masterKey: masterKey,
+      context: context,
+      outLen: outLen,
+    );
+    _session.dispose();
+    return key;
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
 /// İşlem dışında üst bilgi tablosunu okuyan sorguları sayar.
 final class _MetaReads extends QueryInterceptor {
   bool recording = false;
@@ -841,6 +897,29 @@ void main() {
 
       await expectLater(a.sync(), throwsA(isA<SyncTransportException>()));
       expect(await loginIds(a), isEmpty);
+    });
+
+    test('kodlama sürerken kasa kilitlenirse dosya yüklenmiyor', () async {
+      final a = await first('a1b2c3');
+      await addLogin(a, 1);
+      final writesBefore = folder.writes;
+      final locking = SyncService(
+        store: a.store,
+        codec: BackupCodec(_LockOnDeriveSodium(sodium, a.session)),
+        sodium: sodium,
+        transport: (_) => folder,
+        device: 'a1b2c3',
+        deviceName: () async => 'Telefon a1b2c3',
+        now: () => now,
+      );
+
+      await expectLater(
+        locking.sync(a.session, a.settings),
+        throwsA(isA<VaultLockedException>()),
+      );
+
+      expect(folder.writes, writesBefore);
+      expect(folder.files.keys, isNot(contains('keykey-sync-a1b2c3.keykey')));
     });
 
     test('yükleme yarıda kalınca birleşme kalıyor, sonra yükleniyor', () async {

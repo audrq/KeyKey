@@ -379,6 +379,12 @@ class RecordingClipboard implements SensitiveClipboard {
   Future<void> copy(String text) async => copied.add(text);
 }
 
+Never _throwLoadError(Object error) {
+  if (error is Exception) throw error;
+  if (error is Error) throw error;
+  throw StateError('$error');
+}
+
 /// Bellekte duran kart ya da not deposu.
 class FakeRecordRepository<C extends VaultItemContent<C>>
     implements VaultRecordRepository<C> {
@@ -411,11 +417,11 @@ class FakeRecordRepository<C extends VaultItemContent<C>>
   }
 
   /// Doluysa sıradaki okumalar bunları sırayla fırlatır.
-  final loadErrors = <Exception>[];
+  final loadErrors = <Object>[];
 
   @override
   Future<LoadedRecords<C>> loadAll() async {
-    if (loadErrors.isNotEmpty) throw loadErrors.removeAt(0);
+    if (loadErrors.isNotEmpty) _throwLoadError(loadErrors.removeAt(0));
     return LoadedRecords(items: [...items], unreadableCount: unreadableCount);
   }
 
@@ -508,14 +514,14 @@ class FakeLoginRepository implements LoginRepository {
   }
 
   /// Doluysa sıradaki okumalar bunları sırayla fırlatır.
-  final loadErrors = <Exception>[];
+  final loadErrors = <Object>[];
 
   /// Verilirse sık kullanılan, çöp ve geri al bunu fırlatır.
   Exception? metadataError;
 
   @override
   Future<LoadedLogins> loadAll() async {
-    if (loadErrors.isNotEmpty) throw loadErrors.removeAt(0);
+    if (loadErrors.isNotEmpty) _throwLoadError(loadErrors.removeAt(0));
     return LoadedLogins(items: [...items], unreadableCount: unreadableCount);
   }
 
@@ -686,11 +692,11 @@ class FakeSettingsRepository implements SettingsRepository {
   Exception? saveError;
 
   /// Doluysa sıradaki okumalar bunları sırayla fırlatır.
-  final loadErrors = <Exception>[];
+  final loadErrors = <Object>[];
 
   @override
   Future<AppSettings> load() async {
-    if (loadErrors.isNotEmpty) throw loadErrors.removeAt(0);
+    if (loadErrors.isNotEmpty) _throwLoadError(loadErrors.removeAt(0));
     return settings;
   }
 
@@ -1056,11 +1062,11 @@ class FakeOtpRepository implements OtpRepository {
   );
 
   /// Doluysa sıradaki okumalar bunları sırayla fırlatır.
-  final loadErrors = <Exception>[];
+  final loadErrors = <Object>[];
 
   @override
   Future<LoadedOtps> loadAll() async {
-    if (loadErrors.isNotEmpty) throw loadErrors.removeAt(0);
+    if (loadErrors.isNotEmpty) _throwLoadError(loadErrors.removeAt(0));
     return LoadedOtps(items: [...items], unreadableCount: unreadableCount);
   }
 

@@ -132,7 +132,7 @@ class RecordsController<C extends VaultItemContent<C>>
       } on VaultLockedException {
         if (generation == _generation) rethrow;
         return;
-      } on Exception {
+      } on Object {
         if (generation == _generation && state is! RecordsLoaded<C>) {
           state = RecordsFailed<C>();
         }

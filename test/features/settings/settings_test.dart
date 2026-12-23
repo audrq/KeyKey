@@ -601,6 +601,33 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('Yeniden dene'), findsOneWidget);
+    // Hata ekranı normal ekranın yerine geçmiyor; yalnızca ayar kaydını
+    // isteyen satırlar kapalı kalıyor.
+    final changePassword = find.text(
+      'Ana parolayı değiştir',
+      skipOffstage: false,
+    );
+    expect(changePassword, findsOneWidget);
+    expect(
+      find.text('Yeni kurtarma anahtarı', skipOffstage: false),
+      findsOneWidget,
+    );
+    expect(find.text('Yedekten geri yükle', skipOffstage: false), findsWidgets);
+    expect(
+      tester.getTopLeft(find.byType(KkLoadFailed)).dy,
+      lessThan(tester.getTopLeft(changePassword).dy),
+    );
+    expect(
+      tester
+          .widget<KkSwitchTile>(
+            find.widgetWithText(
+              KkSwitchTile,
+              '2FA kodlarını göstermeden önce doğrula',
+            ),
+          )
+          .onChanged,
+      isNull,
+    );
 
     await tester.tap(find.text('Yeniden dene'));
     await tester.pumpAndSettle();
