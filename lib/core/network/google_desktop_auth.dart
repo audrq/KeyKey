@@ -62,9 +62,10 @@ abstract interface class DesktopGoogleAuth {
 /// Google'ın giriş ve izin ekranı, dönüş `http://127.0.0.1:<port>/`, PKCE
 /// (S256) ve `state`. Tek kapsam `drive.appdata`.
 ///
-/// Dinleyici yalnızca 127.0.0.1'e bağlanır, tek dönüşü alıp kapanır ve
-/// [timeout] sonunda vazgeçer. Tasarım: resources/docs/windows.md, "Google
-/// Drive (masaüstü)"; ağ kuralları güvenlik tasarımının Ağ bölümünde.
+/// Dinleyici yalnızca 127.0.0.1'e bağlanır, `state`'i tutan tek dönüşü alıp
+/// kapanır ve [timeout] sonunda vazgeçer. Tasarım: resources/docs/windows.md,
+/// "Google Drive (masaüstü)"; ağ kuralları güvenlik tasarımının Ağ
+/// bölümünde.
 final class GoogleDesktopAuth implements DesktopGoogleAuth {
   new({
     required this.clientId,
@@ -129,12 +130,16 @@ final class GoogleDesktopAuth implements DesktopGoogleAuth {
         return;
       }
       final query = request.uri.queryParameters;
+      // `state` tutmayan istek Google'ın dönüşü değil (başka bir sayfa ya da
+      // program): giriş iptal edilmez, asıl dönüş beklenir.
+      if (query['state'] != state) {
+        request.response.statusCode = HttpStatus.badRequest;
+        await request.response.close();
+        return;
+      }
       final code = query['code'];
       final accepted =
-          query['state'] == state &&
-          query['error'] == null &&
-          code != null &&
-          code.isNotEmpty;
+          query['error'] == null && code != null && code.isNotEmpty;
       request.response
         ..headers.contentType = ContentType.html
         ..write(_returnPage);
