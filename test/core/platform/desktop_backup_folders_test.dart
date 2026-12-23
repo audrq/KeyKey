@@ -79,6 +79,26 @@ void main() {
     );
   });
 
+  // Yavaş ya da takılan bir sürücü arayüzü dondurmasın.
+  test('dosya işlemleri çağıranı bekletmiyor', () async {
+    final folders = DesktopBackupFolders(chooseDirectory: () async => null);
+    final target = File('${root.path}${Platform.pathSeparator}a.keykey');
+
+    final writing = folders.write(uriOf(root), 'a.keykey', Uint8List(3));
+    expect(target.existsSync(), isFalse);
+    expect(await writing, isTrue);
+    expect(target.existsSync(), isTrue);
+  });
+
+  test('aynı anda yapılan erişim denemeleri birbirini bozmuyor', () async {
+    final folders = DesktopBackupFolders(chooseDirectory: () async => null);
+    final results = await Future.wait([
+      for (var i = 0; i < 20; i++) folders.hasAccess(uriOf(root)),
+    ]);
+    expect(results, everyElement(isTrue));
+    expect(root.listSync(), isEmpty);
+  });
+
   test('ad yol ayıracı içeremez', () async {
     final folders = DesktopBackupFolders(chooseDirectory: () async => null);
     final uri = uriOf(root);

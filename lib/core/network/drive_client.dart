@@ -7,6 +7,7 @@ import 'package:crypto/crypto.dart';
 import 'package:keykey/core/backup/backup_codec.dart';
 import 'package:keykey/core/network/secure_url.dart';
 import 'package:keykey/core/network/sync_transport.dart';
+import 'package:keykey/core/network/webdav_client.dart' show transferTimeout;
 
 /// Drive'a verilecek erişim izni. [renew] iken önceki izin reddedilmiştir;
 /// kaynak onu atıp yenisini ister. İzin alınamazsa [SyncTransportException]
@@ -398,7 +399,7 @@ final class DriveClient implements SyncTransport {
         headers,
         body,
         limit,
-      ).timeout(requestTimeout);
+      );
       final status = response.status;
       if (ok.contains(status) ||
           (allowNotFound && status == HttpStatus.notFound)) {
@@ -429,31 +430,46 @@ final class DriveClient implements SyncTransport {
     List<int>? body,
     int limit,
   ) async {
-    final request = await client.openUrl(method, uri);
-    request
-      ..followRedirects = false
-      ..maxRedirects = 0
-      ..headers.set(HttpHeaders.authorizationHeader, 'Bearer $token')
-      ..headers.set(HttpHeaders.acceptEncodingHeader, 'identity');
-    headers.forEach(request.headers.set);
-    if (body != null) {
+    Future<HttpClientResponse> send() async {
+      final request = await client.openUrl(method, uri);
       request
-        ..contentLength = body.length
-        ..add(body);
+        ..followRedirects = false
+        ..maxRedirects = 0
+        ..headers.set(HttpHeaders.authorizationHeader, 'Bearer $token')
+        ..headers.set(HttpHeaders.acceptEncodingHeader, 'identity');
+      headers.forEach(request.headers.set);
+      if (body != null) {
+        request
+          ..contentLength = body.length
+          ..add(body);
+      }
+      return await request.close();
     }
-    final response = await request.close();
+
+    // Gönderim (istek gövdesiyle) ve alım (yanıt gövdesiyle) ayrı süreli.
+    final response = await send().timeout(
+      transferTimeout(requestTimeout, body?.length ?? 0),
+    );
     final status = response.statusCode;
     final success = status >= 200 && status < 300;
+    final readLimit = success ? limit : _smallLimit;
+    final length = response.contentLength;
     return (
       status: status,
       // Hata gövdesi yalnızca nedeni için, küçük bir sınırla okunur.
       // Sıkıştırılmış hata gövdesi boş sayılır; durum kodu izni yenilemeyi
       // ve yeniden denemeyi yönetir.
-      body: await _read(
-        response,
-        success ? limit : _smallLimit,
-        encodedIsEmpty: !success,
-      ),
+      // Boyut bildirilmediyse sınır kadar sayılır; duran aktarımı parça
+      // arası bekleme sınırı keser.
+      body:
+          await _read(
+            response,
+            readLimit,
+            idle: requestTimeout,
+            encodedIsEmpty: !success,
+          ).timeout(
+            transferTimeout(requestTimeout, length < 0 ? readLimit : length),
+          ),
       location: response.headers.value(HttpHeaders.locationHeader),
     );
   }
@@ -516,6 +532,7 @@ final class DriveClient implements SyncTransport {
   static Future<Uint8List> _read(
     HttpClientResponse response,
     int limit, {
+    required Duration idle,
     bool encodedIsEmpty = false,
   }) async {
     if (response.contentLength > limit) {
@@ -529,7 +546,7 @@ final class DriveClient implements SyncTransport {
       throw const SyncTransportException(SyncFailureKind.badResponse);
     }
     final bytes = BytesBuilder(copy: false);
-    await for (final chunk in response) {
+    await for (final chunk in response.timeout(idle)) {
       if (bytes.length + chunk.length > limit) {
         throw const SyncTransportException(SyncFailureKind.tooLarge);
       }

@@ -1742,6 +1742,10 @@
       }
     }
   },
+  "otpImportInTrash": "In trash",
+  "@otpImportInTrash": {
+    "description": "Marks an account whose key is only in an account in the trash."
+  },
   "otpImportDuplicate": "Already added",
   "@otpImportDuplicate": {
     "description": "Marks an account whose key is already in KeyKey."
@@ -2387,6 +2391,15 @@
   "@backupHelp": {
     "description": "Explains what a backup is and how it opens."
   },
+  "backupSavedUnreadable": "{count, plural, =1{Backup saved, but 1 record can't be read and won't come back from this backup.} other{Backup saved, but {count} records can't be read and won't come back from this backup.}}",
+  "@backupSavedUnreadable": {
+    "description": "Snackbar after a backup when some records cannot be decrypted.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "backupSaved": "Backup saved.",
   "@backupSaved": {
     "description": "Snackbar after a backup is saved."
@@ -2513,6 +2526,15 @@
   "restoreDone": "Backup restored.",
   "@restoreDone": {
     "description": "Snackbar after restoring on a new phone."
+  },
+  "restoreSkipped": "{count, plural, =1{1 record can't be read and will be left out. Keep the backup file.} other{{count} records can't be read and will be left out. Keep the backup file.}}",
+  "@restoreSkipped": {
+    "description": "Backup preview: records that cannot be read and will not be restored.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   },
   "restoreFailed": "Restoring failed. Your vault was not changed.",
   "@restoreFailed": {

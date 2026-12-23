@@ -8,6 +8,17 @@ import 'package:keykey/core/network/secure_url.dart';
 import 'package:keykey/core/network/sync_transport.dart';
 import 'package:xml/xml.dart';
 
+/// Bir gövdenin aktarımına tanınan süre: [base], üstüne gövdeyi en az
+/// ~32 KB/sn ile taşımaya yetecek kadar. Üst sınır en büyük yedek dosyasının
+/// süresidir (yaklaşık 34 dakika ek).
+Duration transferTimeout(Duration base, int bytes) =>
+    base +
+    Duration(
+      seconds: bytes.clamp(0, BackupCodec.maxFileSize) ~/ _bytesPerSecond,
+    );
+
+const int _bytesPerSecond = 32 * 1024;
+
 /// Senkron klasörüyle konuşan WebDAV istemcisi.
 ///
 /// Sunucuyla konuşan kod yalnızca bu dosyadadır; ağ denetim testi
@@ -248,7 +259,7 @@ final class WebDavClient implements SyncTransport {
     bool allowNotFound = false,
     bool readBody = true,
   }) {
-    Future<({int status, Uint8List? body})> run() async {
+    Future<HttpClientResponse> send() async {
       final request = await client.openUrl(method, uri);
       request
         ..followRedirects = false
@@ -261,7 +272,14 @@ final class WebDavClient implements SyncTransport {
           ..contentLength = body.length
           ..add(body);
       }
-      final response = await request.close();
+      return await request.close();
+    }
+
+    Future<({int status, Uint8List? body})> run() async {
+      // Gönderim (istek gövdesiyle) ve alım (yanıt gövdesiyle) ayrı süreli.
+      final response = await send().timeout(
+        transferTimeout(requestTimeout, body?.length ?? 0),
+      );
       final status = response.statusCode;
       final found = !(allowNotFound && status == HttpStatus.notFound);
       if (found && !ok.contains(status)) {
@@ -272,10 +290,20 @@ final class WebDavClient implements SyncTransport {
         await _discard(response);
         return (status: status, body: null);
       }
-      return (status: status, body: await _read(response, limit));
+      // Boyut bildirilmediyse sınır kadar sayılır; duran aktarımı parça
+      // arası bekleme sınırı keser.
+      final length = response.contentLength;
+      return (
+        status: status,
+        body: await _read(
+          response,
+          limit,
+          requestTimeout,
+        ).timeout(transferTimeout(requestTimeout, length < 0 ? limit : length)),
+      );
     }
 
-    return run().timeout(requestTimeout);
+    return run();
   }
 
   static SyncFailureKind _kindOf(int status) => switch (status) {
@@ -290,7 +318,11 @@ final class WebDavClient implements SyncTransport {
     _ => SyncFailureKind.badResponse,
   };
 
-  static Future<Uint8List> _read(HttpClientResponse response, int limit) async {
+  static Future<Uint8List> _read(
+    HttpClientResponse response,
+    int limit,
+    Duration idle,
+  ) async {
     if (response.contentLength > limit) {
       await _discard(response);
       throw const SyncTransportException(SyncFailureKind.tooLarge);
@@ -301,7 +333,7 @@ final class WebDavClient implements SyncTransport {
       throw const SyncTransportException(SyncFailureKind.badResponse);
     }
     final bytes = BytesBuilder(copy: false);
-    await for (final chunk in response) {
+    await for (final chunk in response.timeout(idle)) {
       if (bytes.length + chunk.length > limit) {
         throw const SyncTransportException(SyncFailureKind.tooLarge);
       }

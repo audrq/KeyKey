@@ -241,6 +241,38 @@ void main() {
     expect(otps.items, hasLength(7));
   });
 
+  testWidgets('çöp kutusundaki hesap "Zaten ekli" sayılmıyor', (tester) async {
+    otps.items.add(
+      FakeOtpRepository.item(
+        OtpContent(
+          parameters: OtpParameters.totp(
+            secret: Base32.decodeCanonical('4SJHB4GSD43FZBAI7C2HLRJGPQ'),
+          ),
+          issuer: 'Eski ad',
+          trashedAt: DateTime.utc(2026, 11),
+        ),
+        id: 1,
+      ),
+    );
+    await importFile(tester, 'aegis_plain.json');
+
+    expect(find.textContaining('Zaten ekli'), findsNothing);
+    final trashed = tester.widget<CheckboxListTile>(
+      find.ancestor(
+        of: find.textContaining('Çöp kutusunda'),
+        matching: find.byType(CheckboxListTile),
+      ),
+    );
+    expect(trashed.value, isTrue);
+    expect(trashed.onChanged, isNotNull);
+
+    await tester.tap(find.text('7 hesabı ekle'));
+    await settle(tester);
+    // Parola içe aktarımındaki ilke: çöpteki sayılmaz, yeni kayıt eklenir.
+    expect(otps.items.where((item) => !item.content.isTrashed), hasLength(7));
+    expect(otps.items.where((item) => item.content.isTrashed), hasLength(1));
+  });
+
   testWidgets('seçim kaldırılınca sayı değişiyor', (tester) async {
     await importFile(tester, 'aegis_plain.json');
 

@@ -129,6 +129,12 @@ class _RestoreScreenState extends ConsumerState<RestoreScreen> {
         opened.dispose();
         return;
       }
+      // Senkrondan kurulum eksik dosyayla yapılmaz (RestoreService).
+      if (widget.sync != null && opened.skippedCount > 0) {
+        opened.dispose();
+        _fail(l10n.restoreCorrupted);
+        return;
+      }
       _secret.clear();
       setState(() => _opened = opened);
     } on InvalidRecoveryKeyException {
@@ -277,7 +283,10 @@ class _RestoreScreenState extends ConsumerState<RestoreScreen> {
     final confirmed = await showKkConfirm(
       context,
       title: l10n.restoreReplaceConfirmTitle,
-      message: l10n.restoreReplaceConfirmBody,
+      message: [
+        l10n.restoreReplaceConfirmBody,
+        if (backup.skippedCount > 0) l10n.restoreSkipped(backup.skippedCount),
+      ].join('\n\n'),
       confirmLabel: l10n.restoreReplaceConfirm,
       cancelLabel: l10n.restoreCancel,
       destructive: true,
@@ -438,6 +447,13 @@ class _RestoreScreenState extends ConsumerState<RestoreScreen> {
           style: theme.textTheme.titleMedium,
         ),
       ),
+      if (opened.skippedCount > 0) ...[
+        const SizedBox(height: 12),
+        Text(
+          l10n.restoreSkipped(opened.skippedCount),
+          style: TextStyle(color: theme.colorScheme.error),
+        ),
+      ],
       if (_error != null) ...[
         const SizedBox(height: 12),
         Text(_error!, style: TextStyle(color: theme.colorScheme.error)),

@@ -129,7 +129,7 @@ Kasa anahtarı değişmez; parola değişince yalnızca üst bilgideki sarmalama
 - **Yalnızca HTTPS** ve sistemin güvendiği sertifikalar; `http://` yalnızca `127.0.0.1`, `localhost`, `::1` için (bu telefonda çalışan bir sunucu ve testler). Adres kaydedilirken denetlenir.
 - **Yönlendirme izlenmez.** 3xx yanıt hata olur ("sunucu başka bir adrese yönlendirdi; adresi denetle"); kimlik bilgisi başka bir sunucuya gitmez.
 - Kimlik doğrulama: HTTP Basic, her istekte. Kullanıcıya **uygulama parolası** önerilir (Nextcloud: Ayarlar → Güvenlik → Uygulama parolası); hesap parolası da çalışır.
-- `User-Agent: KeyKey`, çerez yok. Bağlanma 10, istek 60 saniyede zaman aşımı.
+- `User-Agent: KeyKey`, çerez yok. Bağlanma 10 saniyede zaman aşımı. Gönderim ve alım ayrı sayılır: en az 60 saniye, gövde büyüdükçe saniyede yaklaşık 32 KB hızına göre uzar (1.26.0; önceden hepsi 60 saniyeydi ve büyük kasa yavaş bağlantıda eşitlenemiyordu). 60 saniye veri gelmeyen indirme kesilir.
 - Yanıt sınırları: klasör listesi 1 MiB, dosya 64 MiB ve kapsayıcı payı. Aşan yanıt hata olur.
 - Kullanılan istekler: `PROPFIND` (Depth 1; `getetag`, `getcontentlength`, `getlastmodified`, `resourcetype`), `GET`, `PUT`, `MOVE` (`Overwrite: T`), `DELETE`, `MKCOL`.
 - **Listeleme:** Klasördeki `keykey-` önekli dosyalar listelenir (1.17.0'dan önce yalnızca `keykey-sync-`): senkron dosyaları ve [dur notları](senkron-durdurma.md#not-dosyaları). Hangisinin ne olduğuna `SyncService` ad desenleriyle karar verir; `.tmp` ara dosyaları sayılmaz.

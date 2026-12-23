@@ -1,3 +1,6 @@
+// Eşzamanlı sürümler yavaş ya da takılan bir sürücüde arayüzü donduruyordu.
+// ignore_for_file: avoid_slow_async_io
+
 import 'dart:io';
 
 import 'package:file_selector/file_selector.dart';
@@ -17,6 +20,9 @@ final class DesktopBackupFolders implements BackupFolders {
 
   /// Yazılabilirlik denemesinin geçici dosyası.
   static const _probeName = '.keykey-yazma-denemesi';
+
+  /// Aynı anda süren denemeler birbirinin dosyasını silmesin.
+  int _probes = 0;
 
   @override
   Future<FolderPick> pick() async {
@@ -40,12 +46,11 @@ final class DesktopBackupFolders implements BackupFolders {
   @override
   Future<bool> hasAccess(String uri) async {
     final directory = _directory(uri);
-    if (directory == null || !directory.existsSync()) return false;
-    final probe = File(_join(directory, _probeName));
+    if (directory == null || !await directory.exists()) return false;
+    final probe = File(_join(directory, '$_probeName-${_probes++}'));
     try {
-      probe
-        ..writeAsBytesSync(const [0], flush: true)
-        ..deleteSync();
+      await probe.writeAsBytes(const [0], flush: true);
+      await probe.delete();
       return true;
     } on FileSystemException {
       return false;
@@ -55,10 +60,10 @@ final class DesktopBackupFolders implements BackupFolders {
   @override
   Future<List<String>?> list(String uri) async {
     final directory = _directory(uri);
-    if (directory == null || !directory.existsSync()) return null;
+    if (directory == null || !await directory.exists()) return null;
     try {
       return [
-        for (final entity in directory.listSync(followLinks: false))
+        await for (final entity in directory.list(followLinks: false))
           if (entity is File) entity.uri.pathSegments.last,
       ];
     } on FileSystemException {
@@ -76,15 +81,15 @@ final class DesktopBackupFolders implements BackupFolders {
       // son iyi yedeği silebilirdi.
       final part = File(_join(directory, AutoBackupFiles.partName(name)));
       try {
-        part.writeAsBytesSync(bytes, flush: true);
-        if (!listEquals(part.readAsBytesSync(), bytes)) {
-          _deleteQuietly(part);
+        await part.writeAsBytes(bytes, flush: true);
+        if (!listEquals(await part.readAsBytes(), bytes)) {
+          await _deleteQuietly(part);
           return false;
         }
-        part.renameSync(_join(directory, name));
+        await part.rename(_join(directory, name));
         return true;
       } on FileSystemException {
-        _deleteQuietly(part);
+        await _deleteQuietly(part);
         return false;
       }
     } finally {
@@ -92,9 +97,9 @@ final class DesktopBackupFolders implements BackupFolders {
     }
   }
 
-  static void _deleteQuietly(File file) {
+  static Future<void> _deleteQuietly(File file) async {
     try {
-      if (file.existsSync()) file.deleteSync();
+      if (await file.exists()) await file.delete();
     } on FileSystemException {
       // Kalan ara dosyayı bir sonraki budama siler.
     }
@@ -109,8 +114,8 @@ final class DesktopBackupFolders implements BackupFolders {
       if (!_isPlainName(name)) continue;
       final file = File(_join(directory, name));
       try {
-        if (file.existsSync()) {
-          file.deleteSync();
+        if (await file.exists()) {
+          await file.delete();
           deleted++;
         }
       } on FileSystemException {

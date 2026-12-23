@@ -45,6 +45,19 @@ class BackupService {
     return deleted.isAfter(updated) ? deleted : updated;
   }
 
+  /// Zorunlu otomatik yedeğin (ana parola ya da kurtarma anahtarı değişti,
+  /// senkron ya da geri yükleme birleşti) henüz yazılamadığının işareti. Cihaz
+  /// sırları tablosunda durur ama sır taşımaz; kasa kilitliyken de yazılabilir.
+  /// Yedeğe ve senkrona girmez, kasa değiştirilince silinir.
+  static const pendingName = 'yedek-bekliyor';
+
+  Future<bool> isPending() async =>
+      await _store.readDeviceSecret(pendingName) != null;
+
+  Future<void> setPending({required bool pending}) => pending
+      ? _store.writeDeviceSecret(pendingName, Uint8List.fromList(const [1]))
+      : _store.deleteDeviceSecret(pendingName);
+
   /// Açık kasanın yedeğini üretir. Kasa kilitlenirse `VaultLockedException`.
   Future<Uint8List> create(VaultSession session, DateTime now) async {
     final records = await _store.allRecords();

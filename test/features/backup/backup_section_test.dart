@@ -47,9 +47,13 @@ void main() {
     settings = FakeSettingsRepository();
   });
 
-  Future<void> pumpSettings(WidgetTester tester) async {
+  Future<void> pumpSettings(
+    WidgetTester tester, {
+    FakeLoginRepository? logins,
+  }) async {
     await pumpKeyKey(
       tester,
+      logins: logins,
       status: VaultOpen(service.newSession()),
       service: service,
       documents: documents,
@@ -243,6 +247,19 @@ void main() {
     expect(find.text('Yedek kaydedildi.'), findsOneWidget);
     expect(find.text('Son yedek bugün'), findsOneWidget);
     expect(find.byIcon(Icons.cloud_done_rounded), findsOneWidget);
+  });
+
+  testWidgets('okunamayan kayıt varsa yedek alınıyor ve söyleniyor', (
+    tester,
+  ) async {
+    await pumpSettings(tester, logins: FakeLoginRepository(unreadableCount: 2));
+
+    await tester.tap(find.text('Yedekle'));
+    await tester.pumpAndSettle();
+
+    expect(documents.saves, 1);
+    expect(settings.settings.lastBackupAt, now);
+    expect(find.textContaining('2 kayıt okunamıyor'), findsOneWidget);
   });
 
   testWidgets('vazgeçilirse hiçbir şey değişmiyor', (tester) async {
