@@ -26,6 +26,9 @@ KeyKey'deki kullanıcıya görünen değişiklikler. Sürüm numaraları [anlams
 - **Yazılamayan otomatik yedek yeniden deneniyor:** Ana parola ya da kurtarma anahtarı değişince yazılması gereken yedek o an yazılamazsa, bir kayıt değişince ya da kasa açılınca yeniden deneniyor.
 - **Büyük kasa yavaş bağlantıda da eşitleniyor:** Senkron süresi artık dosyanın boyutuna göre uzuyor; önceden 60 saniyede bitmeyen aktarım hep yarıda kalıyordu.
 - **İçe aktarmada kaybolan alanlar:** Bitwarden'dan gelen çok satırlı alanlar ve onay kutuları korunuyor. Çöp kutusunda duran bir 2FA hesabı yeniden içe aktarılabiliyor.
+- **Doldurma penceresi dönüp durmuyor (Android):** Kayıtlar okunamazsa doldurma ve kart pencereleri sonsuza dek beklemek yerine **Yeniden dene** düğmesini gösteriyor.
+- **Boşa çıkan öneri yok (Android):** Yalnızca yeni parola isteyen formda, dokununca hiçbir şey doldurmayan öneri artık çıkmıyor; kaydetme önerisi sürüyor. Yalnızca passkey tutan kayıt da parola formunda kendiliğinden seçilmiyor.
+- **Aynı kayıt iki kez oluşmuyor (Android):** Kaydetme penceresi, var olan kayıtlara bakmadan kaydetmiyor.
 - **Beyaz ya da donuk pencere (Windows):** Pencere açılırken çizimin takılıp beyaz ya da donuk kalmasına yol açabilen bir durum giderildi.
 - **Gizlenen KeyKey zamanında kilitleniyor (Windows):** Saatin yanındaki simgeye sağ tıklamak bekleyen kilidi iptal ediyordu. Kısayolla doldurma da artık yarıda kesilmiyor; kasa yazma bitince kilitleniyor.
 - **Windows Hello bir kez soruluyor (Windows):** Tarayıcıdaki kaydetme şeridinde Hello'yu iptal edince ikinci kez çıkmıyor. Öneri penceresinde iptal ettikten sonra KeyKey'i açınca da yeniden soruluyor.
