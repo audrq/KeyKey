@@ -4,6 +4,8 @@ import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:keykey/features/backup/data/export/bitwarden_csv_export.dart';
+import 'package:keykey/features/backup/data/export/csv_writer.dart';
 import 'package:keykey/features/backup/data/import/login_import.dart';
 import 'package:keykey/features/vault/data/card_number.dart';
 import 'package:keykey/features/vault/data/login_content.dart';
@@ -202,6 +204,7 @@ void main() {
       expect(company.fields.map((f) => (f.name, f.value, f.hidden)), [
         ('PIN', '4321', true),
         ('Bölüm', 'BT', false),
+        ('Onay', 'true', false),
       ]);
       expect(company.totp, contains('digits=8'));
       final simple = export.logins[1];
@@ -608,6 +611,64 @@ void main() {
           // Beklenen.
         }
       }
+    });
+  });
+
+  group('Bitwarden özel alanları', () {
+    LoginExport readCsv(String fields) => LoginExportReader.read(
+      Uint8List.fromList(
+        utf8.encode(
+          CsvWriter.write([
+            BitwardenCsvExport.columns,
+            ['', '', 'login', 'Sunucu', '', fields, '0', '', 'u', 'p', ''],
+          ]),
+        ),
+      ),
+    );
+
+    test('CSV: ayraçsız satır önceki alanın değerine ekleniyor', () {
+      final fields = readCsv('Anahtar: -----BEGIN-----\nabc\n\ndef\nPIN: 1234')
+          .logins
+          .single
+          .fields;
+      expect(fields.map((f) => (f.name, f.value)), [
+        ('Anahtar', '-----BEGIN-----\nabc\n\ndef'),
+        ('PIN', '1234'),
+      ]);
+    });
+
+    test('CSV: baştaki ayraçsız satır atılmıyor', () {
+      final fields = readCsv('serbest metin\nPIN: 1234').logins.single.fields;
+      expect(fields.map((f) => (f.name, f.value)), [
+        ('', 'serbest metin'),
+        ('PIN', '1234'),
+      ]);
+    });
+
+    test('JSON: girişin onay kutusu alanı da alınıyor', () {
+      final export = LoginExportReader.read(
+        Uint8List.fromList(
+          utf8.encode(
+            jsonEncode({
+              'encrypted': false,
+              'items': [
+                {
+                  'type': 1,
+                  'name': 'Site',
+                  'fields': [
+                    {'name': 'Beni hatırla', 'value': 'true', 'type': 2},
+                  ],
+                  'login': {'username': 'u', 'password': 'p'},
+                },
+              ],
+            }),
+          ),
+        ),
+      );
+      expect(
+        export.logins.single.fields.map((f) => (f.name, f.value, f.hidden)),
+        [('Beni hatırla', 'true', false)],
+      );
     });
   });
 }

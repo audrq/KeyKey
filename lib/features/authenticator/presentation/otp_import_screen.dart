@@ -17,7 +17,8 @@ import 'package:keykey/l10n/generated/app_localizations.dart';
 /// Başka bir uygulamadan okunan hesapları gösterir; kullanıcı seçtiklerini
 /// ekler. Hiçbir şey onaydan önce kaydedilmez.
 ///
-/// Gizli anahtarı zaten kayıtlı olan hesaplar işaretlenir ve seçilemez.
+/// Gizli anahtarı zaten kayıtlı olan hesaplar işaretlenir ve seçilemez. Çöp
+/// kutusundakiler de işaretlenir ama seçilebilir ve yeni hesap olarak eklenir.
 class OtpImportScreen extends ConsumerStatefulWidget {
   const new({required this.source, super.key});
 
@@ -215,6 +216,8 @@ class _OtpImportScreenState extends ConsumerState<OtpImportScreen> {
                           account.account.isNotEmpty)
                         account.account,
                       if (duplicate) l10n.otpImportDuplicate,
+                      if (isOnlyInTrash(account, state.items))
+                        l10n.otpImportInTrash,
                     ].join(' · ');
                     return GlassSurface(
                       child: CheckboxListTile(

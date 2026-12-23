@@ -87,7 +87,7 @@ Kısa bir deneme bu noktaları doğruladı (bkz. [Doğrulanacaklar](#doğrulanac
 
 ### Drive istemcisi
 
-`lib/core/network/drive_client.dart`, `SyncTransport` arayüzünü uygular. Ağ denetim testi (`network_audit_test.dart`) bu dosyaya da izin verecek şekilde güncellenir. [WebDAV istemcisinin](senkron.md#webdav-istemcisi) kuralları aynen geçerli: `dart:io` `HttpClient`, yalnızca HTTPS ve sistem sertifikaları, yönlendirme izlenmez, `User-Agent: KeyKey`, çerez yok, bağlanma 10 ve istek 60 saniyede zaman aşımı, liste yanıtı 1 MiB, dosya 64 MiB ve kapsayıcı payı. Yeni bağımlılık yok (JSON `dart:convert` ile).
+`lib/core/network/drive_client.dart`, `SyncTransport` arayüzünü uygular. Ağ denetim testi (`network_audit_test.dart`) bu dosyaya da izin verecek şekilde güncellenir. [WebDAV istemcisinin](senkron.md#webdav-istemcisi) kuralları aynen geçerli: `dart:io` `HttpClient`, yalnızca HTTPS ve sistem sertifikaları, yönlendirme izlenmez, `User-Agent: KeyKey`, çerez yok, bağlanma 10 saniyede zaman aşımı, gönderim ve alım gövdeye göre uzayan süreyle, liste yanıtı 1 MiB, dosya 64 MiB ve kapsayıcı payı. Yeni bağımlılık yok (JSON `dart:convert` ile).
 
 - Adres sabittir: `https://www.googleapis.com/drive/v3/` ve yükleme için `https://www.googleapis.com/upload/drive/v3/`. Testler için yalnızca yerel adres (`127.0.0.1`, `localhost`, `::1`) verilebilir, WebDAV'daki kural.
 - Kimlik: her istekte `Authorization: Bearer <izin>`. İzin, istemciye bir işlevle verilir (`Future<String> Function()`); istemci Kotlin'i bilmez.

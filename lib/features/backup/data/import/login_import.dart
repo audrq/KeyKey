@@ -397,8 +397,8 @@ abstract final class LoginExportReader {
         _ => false,
       };
 
-  /// Kart ve notun özel alanları: tür 0 metin, 1 gizli, 2 onay kutusu. Tür 3
-  /// bağlı alan değer taşımaz.
+  /// Özel alanlar: tür 0 metin, 1 gizli, 2 onay kutusu. Tür 3 bağlı alan
+  /// değer taşımaz.
   static List<({String name, String value, bool hidden})> _bitwardenFields(
     Map<String, Object?> item,
   ) => [
@@ -586,19 +586,7 @@ abstract final class LoginExportReader {
         for (final uri in list)
           if (uri case {'uri': final String value}) value,
     ];
-    final fields = <({String name, String value, bool hidden})>[
-      if (item['fields'] case final List<Object?> list)
-        for (final field in list)
-          // Tür 0 metin, 1 gizli; 2 onay kutusu ve 3 bağlı alan alınmaz.
-          if (field
-              case {
-                'name': final String? name,
-                'value': final String? value,
-                'type': final int type,
-              }
-              when type == 0 || type == 1)
-            (name: name ?? '', value: value ?? '', hidden: type == 1),
-    ];
+    final fields = _bitwardenFields(item);
     final folderId = item['folderId'];
     final passkeys = <LoginPasskey>[];
     var skippedPasskeys = 0;
@@ -761,18 +749,34 @@ abstract final class LoginExportReader {
     }
   }
 
-  /// Bitwarden CSV'deki özel alanlar: her satırda `ad: değer`.
+  /// Bitwarden CSV'deki özel alanlar: her satırda `ad: değer`, ayraç son
+  /// `: `. Ayraçsız satır çok satırlı bir değerin devamıdır. KeyKey'in kendi
+  /// CSV'si Bitwarden'ınkiyle aynı olduğu için ayrı okunamaz.
   static List<({String name, String value, bool hidden})> _bitwardenCsvFields(
     String value,
-  ) => [
-    for (final line in const LineSplitter().convert(value))
-      if (line.contains(': '))
-        (
-          name: line.substring(0, line.lastIndexOf(': ')),
-          value: line.substring(line.lastIndexOf(': ') + 2),
+  ) {
+    final fields = <({String name, String value, bool hidden})>[];
+    for (final line in const LineSplitter().convert(value)) {
+      final at = line.lastIndexOf(': ');
+      if (at >= 0) {
+        fields.add((
+          name: line.substring(0, at),
+          value: line.substring(at + 2),
           hidden: false,
-        ),
-  ];
+        ));
+      } else if (fields.isNotEmpty) {
+        final last = fields.removeLast();
+        fields.add((
+          name: last.name,
+          value: '${last.value}\n$line',
+          hidden: false,
+        ));
+      } else if (line.isNotEmpty) {
+        fields.add((name: '', value: line, hidden: false));
+      }
+    }
+    return fields;
+  }
 
   /// KeePassXC grubu `Root/E-posta` biçimindedir; kök grubun adı atılır.
   static String? _keepassFolder(String group) {

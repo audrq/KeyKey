@@ -851,6 +851,16 @@ class FakeBackupService implements BackupService {
   /// `true` ise yedek boyut sınırını aşıyormuş gibi davranır.
   bool tooLarge = false;
 
+  /// Zorunlu yedek bekliyor işareti.
+  bool pending = false;
+
+  @override
+  Future<bool> isPending() async => pending;
+
+  @override
+  Future<void> setPending({required bool pending}) async =>
+      this.pending = pending;
+
   @override
   Future<DateTime?> latestChange() async => latest;
 
@@ -882,6 +892,9 @@ class FakeRestoreService implements RestoreService {
   bool newer = false;
   int cardCount = 0;
   int noteCount = 0;
+
+  /// Yedekte okunamadığı için atlanan kayıt sayısı.
+  int skippedCount = 0;
 
   /// Birleştirme sırasında kasaya yazılıyormuş gibi çağrılır.
   void Function()? onMerge;
@@ -932,6 +945,7 @@ class FakeRestoreService implements RestoreService {
       otpCount: 2,
       cardCount: cardCount,
       noteCount: noteCount,
+      skippedCount: skippedCount,
     );
   }
 

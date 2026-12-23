@@ -9,7 +9,9 @@ import 'package:keykey/app/ui/kk_switch.dart';
 import 'package:keykey/core/platform/backup_folders.dart';
 import 'package:keykey/core/vault/vault_session.dart';
 import 'package:keykey/features/backup/application/auto_backup_controller.dart';
+import 'package:keykey/features/backup/application/plaintext_exporter.dart';
 import 'package:keykey/features/lock/application/external_activity_gate.dart';
+import 'package:keykey/features/lock/application/vault_controller.dart';
 import 'package:keykey/features/settings/application/settings_controller.dart';
 import 'package:keykey/l10n/generated/app_localizations.dart';
 
@@ -144,8 +146,26 @@ Future<void> _turnOff(BuildContext context, WidgetRef ref) async {
 Future<void> _backUpNow(BuildContext context, WidgetRef ref) async {
   final l10n = AppLocalizations.of(context);
   final snack = kkSnackFor(context);
+  final vault = ref.read(vaultControllerProvider);
+  final exporter = ref.read(plaintextExporterProvider);
   final written = await ref
       .read(autoBackupControllerProvider.notifier)
       .backUpNow();
-  snack(written ? l10n.autoBackupSaved : l10n.autoBackupFailed);
+  if (!written) {
+    snack(l10n.autoBackupFailed);
+    return;
+  }
+  var unreadable = 0;
+  if (vault is VaultOpen) {
+    try {
+      unreadable = await exporter.unreadableCount(vault.session);
+    } on Exception {
+      // Kasa kilitlendi ya da sayılamadı; yedek yine yazıldı.
+    }
+  }
+  snack(
+    unreadable > 0
+        ? l10n.backupSavedUnreadable(unreadable)
+        : l10n.autoBackupSaved,
+  );
 }

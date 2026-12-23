@@ -82,6 +82,10 @@ class AutoBackupController extends Notifier<AutoBackupStatus> {
   /// en yeni yedek yeni üst bilgiyle açılsın.
   bool _forceOnOpen = false;
 
+  /// Her zorunlu istekte artar; yazma sürerken yeni istek geldiyse biten yazma
+  /// bekleme işaretini silmez.
+  int _requests = 0;
+
   @override
   AutoBackupStatus build() {
     final vault = ref.read(vaultControllerProvider.notifier)
@@ -118,7 +122,7 @@ class AutoBackupController extends Notifier<AutoBackupStatus> {
   }
 
   /// Değişiklik ölçütüne bakmadan şimdi yazar. Otomatik yedek kapalıysa veya
-  /// yazılamazsa `false`.
+  /// yazılamazsa `false`; yazılamayan yedek sonraki tetikte yeniden denenir.
   Future<bool> backUpNow() => _enqueue(force: true);
 
   /// Ana parola ya da kurtarma anahtarı değişince: kasa açıksa hemen yazar;
@@ -128,6 +132,7 @@ class AutoBackupController extends Notifier<AutoBackupStatus> {
       return await backUpNow();
     }
     _forceOnOpen = true;
+    await _markPending();
     return false;
   }
 
@@ -199,12 +204,32 @@ class AutoBackupController extends Notifier<AutoBackupStatus> {
 
   /// İşleri sıraya koyar; biri bitmeden öteki başlamaz.
   Future<bool> _enqueue({required bool force}) {
-    final run = _tail.then((_) => _write(force: force));
+    final marked = force ? _markPending() : Future<void>.value();
+    final run = _tail.then((_) async {
+      await marked;
+      return await _write(force: force);
+    });
     _tail = run.then<void>((_) {}, onError: (Object _) {});
     return run;
   }
 
+  /// Zorunlu isteği kalıcı olarak işaretler: yazma düşerse, kilit araya
+  /// girerse ya da süreç ölürse sonraki tetikte (kayıt değişikliği, kasanın
+  /// açılması) denenir. Otomatik yedek kapalıyken işaret konmaz; kasa
+  /// kilitliyken ayar bilinmediği için konur.
+  Future<void> _markPending() async {
+    final settings = ref.read(settingsControllerProvider);
+    if (settings != null && settings.autoBackupFolder == null) return;
+    _requests++;
+    try {
+      await ref.read(backupServiceProvider).setPending(pending: true);
+    } on Exception {
+      // İşaret yazılamadı; istek yine bu oturumda denenir.
+    }
+  }
+
   Future<bool> _write({required bool force}) async {
+    final requests = _requests;
     final generation = _generation;
     final status = ref.read(vaultControllerProvider);
     final settings = ref.read(settingsControllerProvider);
@@ -213,11 +238,11 @@ class AutoBackupController extends Notifier<AutoBackupStatus> {
       return false;
     }
     final folders = ref.read(backupFoldersProvider);
+    final backups = ref.read(backupServiceProvider);
     final String name;
     final DateTime now;
     try {
-      final backups = ref.read(backupServiceProvider);
-      if (!force) {
+      if (!force && !await backups.isPending()) {
         final latest = await backups.latestChange();
         final last = settings.lastBackupAt;
         if (latest == null || (last != null && !latest.isAfter(last))) {
@@ -260,6 +285,13 @@ class AutoBackupController extends Notifier<AutoBackupStatus> {
         // Dosya yazıldı; ayar kaydı yazılamadı (dolu disk, meşgul
         // veritabanı). Durum ve budama yalnızca dosyaya bağlı; yoksa her
         // tetikte yeni dosya birikirdi.
+      }
+    }
+    if (generation == _generation && requests == _requests) {
+      try {
+        await backups.setPending(pending: false);
+      } on Exception {
+        // İşaret kalır; sonraki tetikte bir yedek daha yazılır.
       }
     }
     _report(generation, null);

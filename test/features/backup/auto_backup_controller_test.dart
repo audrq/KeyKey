@@ -634,4 +634,75 @@ void main() {
       expect(folders.writes, 1);
     });
   });
+
+  group('zorunlu yedek yazılamazsa', () {
+    /// Kayıtlar son yedekten eski: olağan ölçütle hiçbir şey yazılmaz.
+    void upToDate() {
+      settings.settings = settings.settings.copyWith(lastBackupAt: now);
+      backups.latest = now.subtract(const Duration(hours: 1));
+    }
+
+    void relock(ProviderContainer container, FakeAsync async) {
+      final vault = container.read(vaultControllerProvider.notifier)..lock();
+      unawaited(vault.unlockWithPassword(FakeVaultService.correctPassword));
+      async.elapse(const Duration(seconds: 10));
+    }
+
+    test('sıkı döngü olmadan, sonraki tetikte yeniden denenir', () {
+      fakeAsync((async) {
+        upToDate();
+        final container = open();
+        async.elapse(const Duration(seconds: 10));
+        folders.failWrites = true;
+        final controller = container.read(
+          autoBackupControllerProvider.notifier,
+        );
+        unawaited(controller.backUpNow());
+        async.elapse(const Duration(hours: 1));
+        expect(folders.writes, 1);
+        expect(backups.pending, isTrue);
+
+        folders.failWrites = false;
+        relock(container, async);
+        expect(folders.writes, 2);
+        expect(files().keys, hasLength(1));
+        expect(backups.pending, isFalse);
+
+        // Yazıldıktan sonra yeniden denenmiyor.
+        relock(container, async);
+        expect(folders.writes, 2);
+      });
+    });
+
+    test('kasa kilitliyken istenip uygulama kapanırsa da yazılır', () {
+      fakeAsync((async) {
+        upToDate();
+        final first = open();
+        async.elapse(const Duration(seconds: 10));
+        first.read(vaultControllerProvider.notifier).lock();
+        unawaited(
+          first.read(autoBackupControllerProvider.notifier).backUpNowOrOnOpen(),
+        );
+        async.flushMicrotasks();
+        first.dispose();
+
+        open();
+        async.elapse(const Duration(seconds: 10));
+        expect(folders.writes, 1);
+      });
+    });
+
+    test('otomatik yedek kapalıyken bekleyen iş bırakılmaz', () {
+      fakeAsync((async) {
+        settings.settings = AppSettings.defaults;
+        final container = open();
+        async.elapse(const Duration(seconds: 10));
+        unawaited(
+          container.read(autoBackupControllerProvider.notifier).backUpNow(),
+        );
+        async.flushMicrotasks();
+        expect(backups.pending, isFalse);
+      });
+    });
+  });
 }
