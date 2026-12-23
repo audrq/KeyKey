@@ -62,6 +62,10 @@ class _AutoLockScopeState extends ConsumerState<AutoLockScope>
   /// geçtikten sonra açılırsa kasa kilitlenir.
   ({LockInstant at, Duration delay, Duration? own})? _background;
 
+  /// Gizleme bildirimlerinin sayısı: dönüş denetimi beklerken pencerenin
+  /// yeniden gizlendiği bununla anlaşılır.
+  int _hides = 0;
+
   LockClock get _clock => ref.read(lockClockProvider);
 
   @override
@@ -130,13 +134,15 @@ class _AutoLockScopeState extends ConsumerState<AutoLockScope>
           _clock.hasPassed(background.at, background.delay)) {
         _lock();
       } else {
+        final hides = _hides;
         final bool shown;
         try {
           shown = await api.isWindowShown();
         } on Exception {
           return;
         }
-        if (!mounted || !shown) return;
+        // Yanıt beklenirken yine gizlendiyse geç gelen "evet" eskidir.
+        if (!mounted || !shown || hides != _hides) return;
       }
     }
     _returnFromBackground();
@@ -147,6 +153,7 @@ class _AutoLockScopeState extends ConsumerState<AutoLockScope>
   /// Uygulama arka plana geçti ya da pencere gizlendi. Aynı gizleme hem
   /// yaşam döngüsünden hem C++'tan gelebilir; ikincisi bir şey yapmaz.
   void _onHidden() {
+    _hides++;
     // Dönerken de paused'dan hidden'a geçilir; bekleme zaten kurulu.
     if (_background != null) return;
     // KeyKey'in açtığı bir dosya seçicisi sürüyorsa kilit, seçicinin

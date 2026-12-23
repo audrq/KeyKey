@@ -288,6 +288,30 @@ void main() {
     expect(find.text(vaultText), findsOneWidget);
   });
 
+  // "Ekranda mı" yanıtı beklenirken pencere yine gizlenirse geç gelen
+  // "evet" bekleyen kilidi silmemeli.
+  testWidgets('yanıt gecikirken yeniden gizlenen pencerede kasa kilitleniyor', (
+    tester,
+  ) async {
+    await pumpOpen(tester, lock: DesktopLock.idle5);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    bridge.onWindowHidden();
+    api
+      ..shownGate = Completer<bool>()
+      ..idle = const Duration(seconds: 3);
+    await tester.pump(const Duration(minutes: 1));
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pump();
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    bridge.onWindowHidden();
+    await tester.pump();
+    api.shownGate!.complete(true);
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(minutes: 4, seconds: 1));
+    await tester.pumpAndSettle();
+    expect(find.text(lockedTitle), findsOneWidget);
+  });
+
   // Proje sahibi (2026-12-08): "Bilgisayar kilitlenince" Windows oturumu
   // açık kaldıkça kasayı açık tutar; Win+L, ekran ve uyku kilitler.
   group('"Bilgisayar kilitlenince"', () {
