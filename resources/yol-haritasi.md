@@ -2,7 +2,7 @@
 
 KeyKey, Android için hesapsız, sunucusuz ve açık kaynak bir parola yöneticisi ve 2FA uygulaması. Google Play'de, Windows sürümü Microsoft Store'da dağıtılır. Bu belge neyi, hangi sırayla ve neden yaptığımızın tek kaynağıdır; her faz bittiğinde güncellenir.
 
-**Son güncelleme:** 2026-12-24 · **Son sürüm:** `1.26.0` (2026-12-24): [Google Play'de herkese açık](https://play.google.com/store/apps/details?id=io.github.aaudraa.keykey); eklenti Mozilla'nın incelemesinde; GitHub yayını Mozilla onayına kadar taslak (GitHub'da herkese açık son sürüm 1.25.2). Microsoft Store'a son gönderilen 1.24.1. Faz 1-9 bitti, kodları `main`'de; Faz 10 henüz yok. Faz 1 herkese açık yayın ve telefon denemesiyle kapandı (2026-12-24). Windows'ta dağıtım Microsoft Store (2026-12-08'de yeniden açıldı) ve GitHub'daki kurulum dosyası. Açık işler: aşağıdaki bakım bölümlerinin işaretsiz maddeleri.
+**Son güncelleme:** 2026-12-24 · **Son sürüm:** `1.26.0` (2026-12-24): [Google Play'de herkese açık](https://play.google.com/store/apps/details?id=io.github.aaudraa.keykey); GitHub'da yayında (Windows), içindeki eklenti 1.25.2; 1.26.0 eklentisi Mozilla'nın incelemesinde. Microsoft Store'a son gönderilen 1.24.1. Faz 1-9 bitti, kodları `main`'de; Faz 10 henüz yok. Faz 1 herkese açık yayın ve telefon denemesiyle kapandı (2026-12-24). Windows'ta dağıtım Microsoft Store (2026-12-08'de yeniden açıldı) ve GitHub'daki kurulum dosyası. Açık işler: aşağıdaki bakım bölümlerinin işaretsiz maddeleri.
 
 ## Durum
 
@@ -474,7 +474,8 @@ Eklenti 1.26.0'dan itibaren Mozilla'nın eklenti sitesinde (addons.mozilla.org) 
 - [x] Yayın zinciri listelenen kanalda (`--channel listed`, `--amo-metadata`); `web-ext lint`'ten `--self-hosted` çıkarıldı. `updates.json` ve `keykey-zen-<sürüm>.xpi` eski kurulumlar (1.25.2 ve öncesi) için yayında kalır.
 - [x] Eklenti testleri: manifestte `update_url` yok ve veri bildirimi iki tür; `magaza.json` zorunlu alanları, iki dili ve 250 karakter sınırı.
 - [x] 1.26.0 Mozilla'ya gönderildi (2026-12-24, kısa ad `keykey-password-manager`).
-- [ ] Mozilla onayı, sonra `eklenti-ekle.yml` ve GitHub taslağının yayımlanması; mağaza bağlantısı siteye ve uygulamaya.
+- [x] Mozilla incelemesi haftalar sürebildiği için GitHub'daki 1.26.0 onay beklenmeden, 1.25.2'nin Mozilla imzalı eklentisi ve `updates.json`'ıyla yayımlandı (proje sahibinin kararı, 2026-12-24). 1.25.2 eklentisi 1.26.0 ile geçici profilli gerçek Firefox ve Zen'de denendi: bağlantı, öneri isteği, doldurma ve kaydetme isteği geçti; şeride tıklama denenmedi.
+- [ ] Mozilla onayı, sonra kurulu eklentilerin 1.26.0'a geçirilmesi (`updates.json`, [yayın](docs/yayin.md)) ve mağaza bağlantısının siteye ve uygulamaya eklenmesi. Onaya günde bir kez zamanlanmış görev bakıyor.
 
 ### Bakım — Uçtan uca denetim ve ortak sürüm (2026-12-24)
 
