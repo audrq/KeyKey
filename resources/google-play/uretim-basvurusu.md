@@ -2,7 +2,7 @@
 
 Play Console → Pano → **Üretime erişim için başvur** formu için hazırlanan yanıtlar. Adımlar [test belgesinde](test.md#6-üretim-erişimi).
 
-**Durum (2026-12-22):** başvuru gönderildi (proje sahibi), Google'ın incelemesi bekleniyor. Sonuç hesap sahibine e-postayla gelir; genelde 7 gün ya da daha kısa sürer. Sonuç gelene kadar kapalı test açık kalır.
+**Durum (2026-12-24):** başvuru 2026-12-22'de gönderildi (proje sahibi), üretim erişimi verildi (2026-12-23, proje sahibi bildirdi). 1.26.0 2026-12-24'te ilk herkese açık yayın olarak üretime gönderildi; Google'ın incelemesi bekleniyor.
 
 ## 1. Kapalı test
 

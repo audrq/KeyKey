@@ -2,13 +2,13 @@
 
 KeyKey, Android için hesapsız, sunucusuz ve açık kaynak bir parola yöneticisi ve 2FA uygulaması. Google Play'de, Windows sürümü Microsoft Store'da dağıtılır. Bu belge neyi, hangi sırayla ve neden yaptığımızın tek kaynağıdır; her faz bittiğinde güncellenir.
 
-**Son güncelleme:** 2026-12-23 · **Son sürüm:** `1.25.2` (2026-12-23): GitHub'da ve Play'in iç test ve kapalı test kanallarında; Microsoft Store'a son gönderilen 1.24.1. Faz 1-9 bitti, kodları `main`'de; Faz 10 henüz yok. Faz 1'in 14 günlük kapalı testi tamamlandı, üretim başvurusu 2026-12-22'de gönderildi; Google'ın yanıtı bekleniyor. Windows'ta dağıtım Microsoft Store (2026-12-08'de yeniden açıldı) ve GitHub'daki kurulum dosyası. Açık işler: aşağıdaki bakım bölümlerinin işaretsiz maddeleri.
+**Son güncelleme:** 2026-12-24 · **Son sürüm:** `1.26.0` (2026-12-24): Google Play'de ilk herkese açık yayın olarak gönderildi, Google'ın incelemesinde; eklenti Mozilla'nın incelemesinde; GitHub yayını Mozilla onayına kadar taslak (GitHub'da herkese açık son sürüm 1.25.2). Microsoft Store'a son gönderilen 1.24.1. Faz 1-9 bitti, kodları `main`'de; Faz 10 henüz yok. Faz 1'in 14 günlük kapalı testi tamamlandı, üretim erişimi verildi (2026-12-23, proje sahibi bildirdi). Windows'ta dağıtım Microsoft Store (2026-12-08'de yeniden açıldı) ve GitHub'daki kurulum dosyası. Açık işler: aşağıdaki bakım bölümlerinin işaretsiz maddeleri.
 
 ## Durum
 
 | Faz | Konu | Büyüklük | Branch | Durum |
 |---|---|---|---|---|
-| 1 | Google Play | M | `faz/1-google-play` | Kod `main`'de; 14 günlük kapalı test tamamlandı (2026-12-08 → 2026-12-22), üretim başvurusu 2026-12-22'de gönderildi; sonuç bekleniyor |
+| 1 | Google Play | M | `faz/1-google-play` | Kod `main`'de; 14 günlük kapalı test tamamlandı (2026-12-08 → 2026-12-22), üretim erişimi verildi; `1.26.0` 2026-12-24'te üretime gönderildi, Google'ın incelemesinde |
 | 2 | Google Drive senkronu | L | `faz/2-google-drive` | Bitti, `main`'de |
 | 3 | Windows sürümü | XL | `faz/3-windows` | Bitti: [Microsoft Store'da yayında](https://apps.microsoft.com/detail/9N6RL9152D21) (2026-12-03), `main`'de; Store sürümüyle telefon arasında Drive denemesi geçti (2026-12-08) |
 | 4 | Yeni tasarım | XL | `faz/4-yeni-tasarim` | Bitti: `1.16.0` Play kapalı testinde ve Microsoft Store'da (2026-12-05), `main`'de |
@@ -466,13 +466,36 @@ Proje sahibi (2026-12-23): bakım bölümlerinde işaretsiz kalan bütün işler
 
 ### Bakım — Mozilla mağazası (2026-12-23)
 
-Eklenti 1.26.0'dan itibaren Mozilla'nın eklenti sitesinde (addons.mozilla.org) listelenen kanala geçiyor; mağaza yayını henüz yapılmadı. Aynı sürüm numarası iki kanala birden gönderilmez, iki ayrı derleme yapılmaz; eklenti kimliği `keykey@aaudraa.github.io` aynı kalır. Yalnızca GitHub'daki kurucu sürümünü etkiler (Store paketinde köprü yok, Android değişmedi).
+Eklenti 1.26.0'dan itibaren Mozilla'nın eklenti sitesinde (addons.mozilla.org) listelenen kanala geçiyor; 1.26.0 2026-12-24'te gönderildi, inceleme bekleniyor. Aynı sürüm numarası iki kanala birden gönderilmez, iki ayrı derleme yapılmaz; eklenti kimliği `keykey@aaudraa.github.io` aynı kalır. Yalnızca GitHub'daki kurucu sürümünü etkiler (Store paketinde köprü yok, Android değişmedi).
 
 - [x] `extension/manifest.json`: `update_url` çıkarıldı; `data_collection_permissions.required` `authenticationInfo` ve `browsingActivity` oldu.
 - [x] Mağaza meta verisi `resources/firefox-eklenti/magaza.json`: ad, özet, açıklama, `privacy-security`, iki dil, `GPL-3.0-only`, Mozilla inceleyicisi notları.
 - [x] Yayın zinciri listelenen kanalda (`--channel listed`, `--amo-metadata`); `web-ext lint`'ten `--self-hosted` çıkarıldı. `updates.json` ve `keykey-zen-<sürüm>.xpi` eski kurulumlar (1.25.2 ve öncesi) için yayında kalır.
 - [x] Eklenti testleri: manifestte `update_url` yok ve veri bildirimi iki tür; `magaza.json` zorunlu alanları, iki dili ve 250 karakter sınırı.
-- [ ] Proje sahibi: 1.26.0 yayını, Mozilla incelemesi ve mağaza sayfası (mağaza yayını henüz yapılmadı).
+- [x] 1.26.0 Mozilla'ya gönderildi (2026-12-24, kısa ad `keykey-password-manager`).
+- [ ] Mozilla onayı, sonra `eklenti-ekle.yml` ve GitHub taslağının yayımlanması; mağaza bağlantısı siteye ve uygulamaya.
+
+### Bakım — Uçtan uca denetim ve ortak sürüm (2026-12-24)
+
+Proje sahibi (2026-12-23): Windows, eklenti ve Android baştan sona incelensin, bulunan hatalar düzelsin, hepsi ortak `1.26.0` sürümüyle yayımlansın. PR #93; düzeltmelerin listesi [CHANGELOG](CHANGELOG.md)'da.
+
+- [x] İki tur inceleme; son turda (güvenlik, Windows, Android ve yedek, eklenti ve yayın zinciri) yayını engelleyen bulgu çıkmadı, 1.26.0'la gelen iki hata aynı sürümde kapandı.
+- [x] Son halde bütün testler; Android 16 emülatöründe cihaz testleri (Android 11 ve 17'dekiler son iki düzeltmeden önce); geçici profille gerçek Firefox ve Zen'de öneri ve doldurma.
+- [x] Üstüne kurma: Windows'ta 1.25.2 → 1.26.0 (GitHub makinesi, boş kasa); Android'de Play'e giden AAB, kasası olan 1.25.2'nin üstüne (emülatör, deneme imzası).
+- [x] Play: iç test, kapalı test ve ilk herkese açık yayın (kademesiz; Google ilk yayında kademeye izin vermiyor).
+- [ ] Google incelemesi bitince: README ve sitede Play bağlantısı, #4 ve #6.
+- [ ] Tepsiden açınca beyaz kalan pencere: benzer bir takılma yapay olarak üretilip düzeltildi, proje sahibinin gördüğünün nedeni bu mu bilinmiyor; 1.26.0 kurulunca izlenecek.
+- [ ] Denenmedi: gerçek telefon, Play üzerinden güncelleme, gerçek tarayıcıda kaydetme şeridi, gerçek Windows Hello penceresi.
+
+Sonraya bırakılanlar (yayını engellemiyor):
+
+- [ ] Eklenti: kaydetme şeridinde yer değiştirme koruması yok (öneri listesinde var); sayfa listeyi ekran dışına alıp geri getirerek 300 ms korumasını atlatabiliyor. Etki yalnızca o sitenin kendi kaydı.
+- [ ] Eklenti: 3 saniyeden geç gelen `offer` yanıtının anahtarı bırakılmıyor; şifre KeyKey'in belleğinde yaklaşık 2 dakika kalıyor.
+- [ ] Windows: `NudgeSurface` on denemede kare alamazsa asıl boyuta dönüyor, takılma sonraki gösterime kadar sürebilir; gizli pencerede de denemeyi sürdürüyor.
+- [ ] Windows: "Hemen" kilitte, yazma sürerken pencere açılıp yazma başarısız olursa hata iletisi kilitle birlikte kayboluyor.
+- [ ] Türü bozulmuş ayar satırı senkron dosyasına giriyor; öteki cihazlar o dosyayı reddedebilir.
+- [ ] Eksik geri yüklemeden sonra eski yedekler olağan kurala göre budanıyor; uyarı yalnızca seçilen dosyayı saklamayı söylüyor.
+- [ ] Android: eşleşmeler internetten doğrulanırken "Kaydet" en çok 5 saniye göstergesiz kapalı kalıyor.
 
 ## Riskler
 
