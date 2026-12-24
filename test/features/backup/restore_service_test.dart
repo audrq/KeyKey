@@ -919,6 +919,66 @@ void main() {
         opened.dispose();
       });
 
+      // Veritabanında yalnızca `type` sütunu bozulmuş ayar satırı: kimliği
+      // hâlâ ayar kaydınınkidir, ek doğrulama verisi tutmadığı için açılmaz.
+      Future<void> putMistypedSettings(_Vault vault) async {
+        await put(
+          vault,
+          0,
+          type: 'settings',
+          json: utf8.decode(AppSettings.requireAuth.toJsonBytes()),
+        );
+        final row = (await vault.store.getRecord(id(0)))!;
+        await vault.store.putRecord(
+          StoredRecord(
+            id: row.id,
+            type: 'login',
+            blob: row.blob,
+            createdAt: row.createdAt,
+            updatedAt: row.updatedAt,
+          ),
+        );
+      }
+
+      test('değiştirme: ayar satırının türü bozuk', () async {
+        await put(a, 1);
+        await putMistypedSettings(a);
+        final opened = await openA();
+        await RestoreService(sodium: sodium, store: b.store).replace(opened);
+        expect((await b.store.getRecord(id(0)))!.type, 'settings');
+        expectSafe(await written());
+        // Ayar kaydı kullanıcı kaydı sayılmaz.
+        expect(opened.settingsUnreadable, isTrue);
+        expect(opened.skippedCount, 0);
+        opened.dispose();
+      });
+
+      // Senkron ayar satırını türünden ayırır; türü bozuk satır dosyaya girer
+      // ve öteki cihazlarda açılmaz. Eksik dosya reddi burada da geçerli.
+      test('senkron dosyasında türü bozuk satır atlanan kayıttır', () async {
+        await put(a, 1);
+        await putMistypedSettings(a);
+        final bytes = await BackupCodec(sodium).encode(
+          header: a.session.header,
+          vaultKey: a.session.vaultKey,
+          records: await a.store.allRecords(),
+          createdAt: DateTime.utc(2026, 11, 7),
+          sync: const SyncInfo(device: 'a1b2c3'),
+        );
+        final restore = RestoreService(sodium: sodium, store: b.store);
+        final opened = await restore.openWithPassword(
+          restore.parse(bytes),
+          passwordA,
+        );
+        expect(opened.skippedCount, 1);
+        expect(opened.settingsUnreadable, isTrue);
+        await expectLater(
+          restore.join(opened, b.session, sync),
+          throwsA(isA<InvalidBackupException>()),
+        );
+        opened.dispose();
+      });
+
       test('değiştirme: ayar kaydı hiç yoksa varsayılan', () async {
         await put(a, 1);
         final opened = await openA();

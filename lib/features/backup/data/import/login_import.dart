@@ -756,25 +756,33 @@ abstract final class LoginExportReader {
     String value,
   ) {
     final fields = <({String name, String value, bool hidden})>[];
+    // Açık alanın satırları burada birikir ve alan bitince bir kez yazılır;
+    // her satırda değeri yeniden birleştirmek karesel sürüyordu.
+    String? name;
+    final text = StringBuffer();
+    void close() {
+      if (name case final open?) {
+        fields.add((name: open, value: text.toString(), hidden: false));
+      }
+      text.clear();
+    }
+
     for (final line in const LineSplitter().convert(value)) {
       final at = line.lastIndexOf(': ');
       if (at >= 0) {
-        fields.add((
-          name: line.substring(0, at),
-          value: line.substring(at + 2),
-          hidden: false,
-        ));
-      } else if (fields.isNotEmpty) {
-        final last = fields.removeLast();
-        fields.add((
-          name: last.name,
-          value: '${last.value}\n$line',
-          hidden: false,
-        ));
+        close();
+        name = line.substring(0, at);
+        text.write(line.substring(at + 2));
+      } else if (name != null) {
+        text
+          ..write('\n')
+          ..write(line);
       } else if (line.isNotEmpty) {
-        fields.add((name: '', value: line, hidden: false));
+        name = '';
+        text.write(line);
       }
     }
+    close();
     return fields;
   }
 

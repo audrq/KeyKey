@@ -645,6 +645,23 @@ void main() {
       ]);
     });
 
+    test('CSV: çok satırlı büyük alan arayüzü dondurmuyor', () {
+      // Her devam satırında değer baştan birleştirilirse bu hücre dakikalar
+      // sürer; doğrusal okuma bir saniyenin altındadır. Sınır geniş tutulur.
+      final lines = List.filled(256 * 1024, 'abc');
+      final watch = Stopwatch()..start();
+      final fields = readCsv('Anahtar: ${lines.join('\n')}\nPIN: 1234')
+          .logins
+          .single
+          .fields;
+      watch.stop();
+
+      expect(watch.elapsed, lessThan(const Duration(seconds: 20)));
+      expect(fields.map((f) => f.name), ['Anahtar', 'PIN']);
+      expect(fields.first.value == lines.join('\n'), isTrue);
+      expect(fields.last.value, '1234');
+    });
+
     test('JSON: girişin onay kutusu alanı da alınıyor', () {
       final export = LoginExportReader.read(
         Uint8List.fromList(
