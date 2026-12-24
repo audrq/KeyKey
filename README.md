@@ -8,7 +8,7 @@
 
 [![CI](https://github.com/audrq/KeyKey/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/audrq/KeyKey/actions/workflows/ci.yml)
 [![Son sürüm](https://img.shields.io/github/v/release/audrq/KeyKey?label=s%C3%BCr%C3%BCm)](https://github.com/audrq/KeyKey/releases/latest)
-![Android 11 ve üstü](https://img.shields.io/badge/Android-11%2B-3DDC84?logo=android&logoColor=white)
+[![Android 11 ve üstü](https://img.shields.io/badge/Android-11%2B-3DDC84?logo=android&logoColor=white)](https://play.google.com/store/apps/details?id=io.github.aaudraa.keykey)
 [![Windows 11](https://img.shields.io/badge/Windows-11-0078D4?logo=windows11&logoColor=white)](https://apps.microsoft.com/detail/9N6RL9152D21)
 [![Lisans: GPL-3.0](https://img.shields.io/badge/lisans-GPL--3.0-blue)](LICENSE)
 
@@ -51,7 +51,7 @@
 
 ## Kurulum
 
-**Android 11 ve üstü:** KeyKey yalnızca Google Play'den dağıtılır. Uygulama şu an kapalı testte; herkese açılınca Play bağlantısı burada olacak.
+**Android 11 ve üstü:** [Google Play](https://play.google.com/store/apps/details?id=io.github.aaudraa.keykey) üzerinden indirilir; KeyKey Android'de yalnızca Google Play'den dağıtılır.
 
 **Windows 11:**
 
@@ -133,7 +133,7 @@ Repoyu `C:\KeyKey` ya da `D:\Projeler\KeyKey` gibi kısa bir yola klonla; uzun y
 KeyKey is an open-source password manager and 2FA authenticator for Android 11+ and Windows 11, with no account and no server. The vault stays encrypted on your device (libsodium: Argon2id and XChaCha20-Poly1305). Optional end-to-end encrypted sync goes through your own Google Drive or your own WebDAV server (Nextcloud, ownCloud…); you can remove a device or turn sync off everywhere, and optionally erase a lost device's data remotely. The app is available in English and Turkish; the project's documents are in Turkish.
 
 - **Features:** a home screen with vault health, recent items and 2FA codes; passwords, bank cards and secure notes in one Vault tab; TOTP/HOTP/Steam codes; autofill for apps and browsers; a passkey provider (Android 14+); encrypted and automatic backups; imports from Bitwarden, Chrome, Firefox, KeePassXC, KeePass (.kdbx) files, Google Authenticator, Aegis and 2FAS.
-- **Get it:** Android on Google Play (in closed testing for now). Windows on the [Microsoft Store](https://apps.microsoft.com/detail/9N6RL9152D21), or as an unsigned installer in [GitHub releases](https://github.com/audrq/KeyKey/releases/latest) (check its SHA-256 against the release notes; SmartScreen: "More info" → "Run anyway").
+- **Get it:** Android on [Google Play](https://play.google.com/store/apps/details?id=io.github.aaudraa.keykey). Windows on the [Microsoft Store](https://apps.microsoft.com/detail/9N6RL9152D21), or as an unsigned installer in [GitHub releases](https://github.com/audrq/KeyKey/releases/latest) (check its SHA-256 against the release notes; SmartScreen: "More info" → "Run anyway").
 - **About:** most of the code was written with an AI coding assistant; the owner set the direction and tested it on their own phone and computer. KeyKey has not had an independent security audit. Its most critical parts (crypto, lock, sync, backup, autofill) went through a multi-agent AI review, and the findings were fixed.
 - **English documents:** [security design summary](resources/docs/security-summary.md), [privacy policy](https://audrq.github.io/KeyKey/privacy/), [terms of use](https://audrq.github.io/KeyKey/terms/) and [security policy](.github/SECURITY.md#security-policy).
 
