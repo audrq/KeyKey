@@ -2,13 +2,13 @@
 
 KeyKey, Android için hesapsız, sunucusuz ve açık kaynak bir parola yöneticisi ve 2FA uygulaması. Google Play'de, Windows sürümü Microsoft Store'da dağıtılır. Bu belge neyi, hangi sırayla ve neden yaptığımızın tek kaynağıdır; her faz bittiğinde güncellenir.
 
-**Son güncelleme:** 2026-12-24 · **Son sürüm:** `1.26.0` (2026-12-24): [Google Play'de herkese açık](https://play.google.com/store/apps/details?id=io.github.aaudraa.keykey); eklenti Mozilla'nın incelemesinde; GitHub yayını Mozilla onayına kadar taslak (GitHub'da herkese açık son sürüm 1.25.2). Microsoft Store'a son gönderilen 1.24.1. Faz 1-9 bitti, kodları `main`'de; Faz 10 henüz yok. Faz 1'in 14 günlük kapalı testi tamamlandı, üretim erişimi verildi (2026-12-23, proje sahibi bildirdi). Windows'ta dağıtım Microsoft Store (2026-12-08'de yeniden açıldı) ve GitHub'daki kurulum dosyası. Açık işler: aşağıdaki bakım bölümlerinin işaretsiz maddeleri.
+**Son güncelleme:** 2026-12-24 · **Son sürüm:** `1.26.0` (2026-12-24): [Google Play'de herkese açık](https://play.google.com/store/apps/details?id=io.github.aaudraa.keykey); GitHub'da yayında (Windows), içindeki eklenti 1.25.2; 1.26.0 eklentisi Mozilla'nın incelemesinde. Microsoft Store'a son gönderilen 1.24.1. Faz 1-9 bitti, kodları `main`'de; Faz 10 henüz yok. Faz 1 herkese açık yayın ve telefon denemesiyle kapandı (2026-12-24). Windows'ta dağıtım Microsoft Store (2026-12-08'de yeniden açıldı) ve GitHub'daki kurulum dosyası. Açık işler: aşağıdaki bakım bölümlerinin işaretsiz maddeleri.
 
 ## Durum
 
 | Faz | Konu | Büyüklük | Branch | Durum |
 |---|---|---|---|---|
-| 1 | Google Play | M | `faz/1-google-play` | Kod `main`'de; 14 günlük kapalı test tamamlandı (2026-12-08 → 2026-12-22), üretim erişimi verildi; `1.26.0` ile [Google Play'de herkese açık](https://play.google.com/store/apps/details?id=io.github.aaudraa.keykey) (2026-12-24); bitiş şartı olan Play'den kurulan sürümle telefon denemesi bekliyor |
+| 1 | Google Play | M | `faz/1-google-play` | Bitti: `1.26.0` [Google Play'de herkese açık](https://play.google.com/store/apps/details?id=io.github.aaudraa.keykey) (2026-12-24), `main`'de; Play'den güncellenen sürüm proje sahibinin telefonunda denendi |
 | 2 | Google Drive senkronu | L | `faz/2-google-drive` | Bitti, `main`'de |
 | 3 | Windows sürümü | XL | `faz/3-windows` | Bitti: [Microsoft Store'da yayında](https://apps.microsoft.com/detail/9N6RL9152D21) (2026-12-03), `main`'de; Store sürümüyle telefon arasında Drive denemesi geçti (2026-12-08) |
 | 4 | Yeni tasarım | XL | `faz/4-yeni-tasarim` | Bitti: `1.16.0` Play kapalı testinde ve Microsoft Store'da (2026-12-05), `main`'de |
@@ -236,7 +236,8 @@ Emülatör testleri `flutter test integration_test -d <emülatör>` ile çalış
 - [x] Workload Identity havuzu ve sağlayıcısı (Cloud Shell bloğu), Play izinleri ve `yayin` ortamındaki `KEYKEY_PLAY_WIF_PROVIDER`/`KEYKEY_PLAY_SERVICE_ACCOUNT` (proje sahibi, [api-yukleme](google-play/api-yukleme.md))
 - [x] Kapalı test: 12 test kullanıcısı, kesintisiz 14 gün (proje sahibi; 2026-12-08 → 2026-12-22)
 - [x] Üretime erişim başvurusu (proje sahibi, 2026-12-22; [yanıtlar](google-play/uretim-basvurusu.md))
-- [ ] Google'ın onayı ve üretimde kademeli yayın
+- [x] Google'ın onayı ve üretim yayını (2026-12-24, `1.26.0`; Google ilk yayında kademeye izin vermediği için kademesiz)
+- [x] Play'den güncellenen 1.26.0 proje sahibinin telefonunda: var olan kasa açılıyor, doldurma ve passkey çalışıyor (2026-12-24, proje sahibi bildirdi). Emülatörde Play'e giden AAB deneme imzasıyla kuruldu, Play'den değil.
 
 **Bitti sayılması için:** KeyKey Play'de herkese açık; Play'den kurulan uygulama emülatörde ve proje sahibinin telefonunda kasa kuruyor, dolduruyor ve passkey oluşturuyor.
 
@@ -473,7 +474,8 @@ Eklenti 1.26.0'dan itibaren Mozilla'nın eklenti sitesinde (addons.mozilla.org) 
 - [x] Yayın zinciri listelenen kanalda (`--channel listed`, `--amo-metadata`); `web-ext lint`'ten `--self-hosted` çıkarıldı. `updates.json` ve `keykey-zen-<sürüm>.xpi` eski kurulumlar (1.25.2 ve öncesi) için yayında kalır.
 - [x] Eklenti testleri: manifestte `update_url` yok ve veri bildirimi iki tür; `magaza.json` zorunlu alanları, iki dili ve 250 karakter sınırı.
 - [x] 1.26.0 Mozilla'ya gönderildi (2026-12-24, kısa ad `keykey-password-manager`).
-- [ ] Mozilla onayı, sonra `eklenti-ekle.yml` ve GitHub taslağının yayımlanması; mağaza bağlantısı siteye ve uygulamaya.
+- [x] Mozilla incelemesi haftalar sürebildiği için GitHub'daki 1.26.0 onay beklenmeden, 1.25.2'nin Mozilla imzalı eklentisi ve `updates.json`'ıyla yayımlandı (proje sahibinin kararı, 2026-12-24). 1.25.2 eklentisi 1.26.0 ile geçici profilli gerçek Firefox ve Zen'de denendi: bağlantı, öneri isteği, doldurma ve kaydetme isteği geçti; şeride tıklama denenmedi.
+- [ ] Mozilla onayı, sonra kurulu eklentilerin 1.26.0'a geçirilmesi (`updates.json`, [yayın](docs/yayin.md)) ve mağaza bağlantısının siteye ve uygulamaya eklenmesi. Onaya günde bir kez zamanlanmış görev bakıyor.
 
 ### Bakım — Uçtan uca denetim ve ortak sürüm (2026-12-24)
 
@@ -484,9 +486,9 @@ Proje sahibi (2026-12-23): Windows, eklenti ve Android baştan sona incelensin, 
 - [x] Üstüne kurma: Windows'ta 1.25.2 → 1.26.0 (GitHub makinesi, boş kasa); Android'de Play'e giden AAB, kasası olan 1.25.2'nin üstüne (emülatör, deneme imzası).
 - [x] Play: iç test, kapalı test ve ilk herkese açık yayın (kademesiz; Google ilk yayında kademeye izin vermiyor).
 - [x] Play sayfası 2026-12-24 05:39'da açıldı (Türkiye, ABD ve Almanya'dan bakıldı); README ve sitede Play bağlantısı.
-- [ ] Play'den kurulan sürümle telefonda deneme, sonra #4 ve #6 kapanır.
+- [x] Play'den güncellenen sürümle telefonda deneme: kasa, doldurma ve passkey (2026-12-24, proje sahibi); #4 ve #6 kapandı.
 - [ ] Tepsiden açınca beyaz kalan pencere: benzer bir takılma yapay olarak üretilip düzeltildi, proje sahibinin gördüğünün nedeni bu mu bilinmiyor; 1.26.0 kurulunca izlenecek.
-- [ ] Denenmedi: gerçek telefon, Play üzerinden güncelleme, gerçek tarayıcıda kaydetme şeridi, gerçek Windows Hello penceresi.
+- [ ] Denenmedi: gerçek tarayıcıda kaydetme şeridi, gerçek Windows Hello penceresi.
 
 Sonraya bırakılanlar (yayını engellemiyor):
 

@@ -4,6 +4,8 @@ KeyKey'deki kullanıcıya görünen değişiklikler. Sürüm numaraları [anlams
 
 ## 1.26.0
 
+Tarayıcı eklentisinin 1.26.0 sürümü Mozilla'nın onayını bekliyor; GitHub yayınında o zamana kadar 1.25.2 eklentisi var ve KeyKey 1.26.0 ile çalışıyor. Aşağıda mağaza ve izin maddeleri, önerinin ilk tıklamada çıkması, listenin kaydırılamaması ve kaydetme önerilerinin karışmaması onaydan sonra gelecek.
+
 ### Yeni
 
 - **Google Play'de herkese açık (Android):** KeyKey artık kapalı testten çıktı ve Google Play'de herkese açık.
