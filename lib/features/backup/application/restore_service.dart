@@ -482,6 +482,7 @@ class RestoreService {
       var notes = 0;
       var skipped = 0;
       var settingsUnreadable = false;
+      final settingsId = SettingsRepository.recordId;
       CryptoException? failure;
       final records = <StoredRecord>[];
       try {
@@ -499,11 +500,15 @@ class RestoreService {
             }
           } on CryptoException catch (error) {
             failure ??= error;
-            if (record.type == SettingsRepository.recordType) {
-              settingsUnreadable = true;
-            } else {
-              skipped++;
-            }
+            // Yalnızca `type` sütunu bozulmuş ayar satırı kimliğinden
+            // tanınır; yoksa yerine ek onayı kapalı varsayılanlar yazılırdı.
+            final isType = record.type == SettingsRepository.recordType;
+            final isId = listEquals(record.id, settingsId);
+            if (isType || isId) settingsUnreadable = true;
+            // Ayar kaydı kullanıcı kaydı sayılmaz. Senkron dosyası ayar kaydı
+            // taşımaz; oradaki böyle bir satır atlanan kayıttır ve kurulumla
+            // katılmayı durdurur.
+            if (!isType && (!isId || contents.sync != null)) skipped++;
             continue;
           }
           records.add(record);

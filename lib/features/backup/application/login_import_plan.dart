@@ -323,9 +323,10 @@ _Fingerprint _fingerprint(LoginContent content) => _Fingerprint(
 );
 
 String _normalizeUrl(String url) {
-  var value = url.trim().toLowerCase();
-  while (value.endsWith('/')) {
-    value = value.substring(0, value.length - 1);
+  final value = url.trim().toLowerCase();
+  var end = value.length;
+  while (end > 0 && value.codeUnitAt(end - 1) == 0x2F) {
+    end--;
   }
-  return value;
+  return value.substring(0, end);
 }
