@@ -2,13 +2,13 @@
 
 KeyKey, Android için hesapsız, sunucusuz ve açık kaynak bir parola yöneticisi ve 2FA uygulaması. Google Play'de, Windows sürümü Microsoft Store'da dağıtılır. Bu belge neyi, hangi sırayla ve neden yaptığımızın tek kaynağıdır; her faz bittiğinde güncellenir.
 
-**Son güncelleme:** 2026-12-24 · **Son sürüm:** `1.26.0` (2026-12-24): Google Play'de ilk herkese açık yayın olarak gönderildi, Google'ın incelemesinde; eklenti Mozilla'nın incelemesinde; GitHub yayını Mozilla onayına kadar taslak (GitHub'da herkese açık son sürüm 1.25.2). Microsoft Store'a son gönderilen 1.24.1. Faz 1-9 bitti, kodları `main`'de; Faz 10 henüz yok. Faz 1'in 14 günlük kapalı testi tamamlandı, üretim erişimi verildi (2026-12-23, proje sahibi bildirdi). Windows'ta dağıtım Microsoft Store (2026-12-08'de yeniden açıldı) ve GitHub'daki kurulum dosyası. Açık işler: aşağıdaki bakım bölümlerinin işaretsiz maddeleri.
+**Son güncelleme:** 2026-12-24 · **Son sürüm:** `1.26.0` (2026-12-24): [Google Play'de herkese açık](https://play.google.com/store/apps/details?id=io.github.aaudraa.keykey); eklenti Mozilla'nın incelemesinde; GitHub yayını Mozilla onayına kadar taslak (GitHub'da herkese açık son sürüm 1.25.2). Microsoft Store'a son gönderilen 1.24.1. Faz 1-9 bitti, kodları `main`'de; Faz 10 henüz yok. Faz 1'in 14 günlük kapalı testi tamamlandı, üretim erişimi verildi (2026-12-23, proje sahibi bildirdi). Windows'ta dağıtım Microsoft Store (2026-12-08'de yeniden açıldı) ve GitHub'daki kurulum dosyası. Açık işler: aşağıdaki bakım bölümlerinin işaretsiz maddeleri.
 
 ## Durum
 
 | Faz | Konu | Büyüklük | Branch | Durum |
 |---|---|---|---|---|
-| 1 | Google Play | M | `faz/1-google-play` | Kod `main`'de; 14 günlük kapalı test tamamlandı (2026-12-08 → 2026-12-22), üretim erişimi verildi; `1.26.0` 2026-12-24'te üretime gönderildi, Google'ın incelemesinde |
+| 1 | Google Play | M | `faz/1-google-play` | Kod `main`'de; 14 günlük kapalı test tamamlandı (2026-12-08 → 2026-12-22), üretim erişimi verildi; `1.26.0` ile [Google Play'de herkese açık](https://play.google.com/store/apps/details?id=io.github.aaudraa.keykey) (2026-12-24); bitiş şartı olan Play'den kurulan sürümle telefon denemesi bekliyor |
 | 2 | Google Drive senkronu | L | `faz/2-google-drive` | Bitti, `main`'de |
 | 3 | Windows sürümü | XL | `faz/3-windows` | Bitti: [Microsoft Store'da yayında](https://apps.microsoft.com/detail/9N6RL9152D21) (2026-12-03), `main`'de; Store sürümüyle telefon arasında Drive denemesi geçti (2026-12-08) |
 | 4 | Yeni tasarım | XL | `faz/4-yeni-tasarim` | Bitti: `1.16.0` Play kapalı testinde ve Microsoft Store'da (2026-12-05), `main`'de |
@@ -483,7 +483,8 @@ Proje sahibi (2026-12-23): Windows, eklenti ve Android baştan sona incelensin, 
 - [x] Son halde bütün testler; Android 16 emülatöründe cihaz testleri (Android 11 ve 17'dekiler son iki düzeltmeden önce); geçici profille gerçek Firefox ve Zen'de öneri ve doldurma.
 - [x] Üstüne kurma: Windows'ta 1.25.2 → 1.26.0 (GitHub makinesi, boş kasa); Android'de Play'e giden AAB, kasası olan 1.25.2'nin üstüne (emülatör, deneme imzası).
 - [x] Play: iç test, kapalı test ve ilk herkese açık yayın (kademesiz; Google ilk yayında kademeye izin vermiyor).
-- [ ] Google incelemesi bitince: README ve sitede Play bağlantısı, #4 ve #6.
+- [x] Play sayfası 2026-12-24 05:39'da açıldı (Türkiye, ABD ve Almanya'dan bakıldı); README ve sitede Play bağlantısı.
+- [ ] Play'den kurulan sürümle telefonda deneme, sonra #4 ve #6 kapanır.
 - [ ] Tepsiden açınca beyaz kalan pencere: benzer bir takılma yapay olarak üretilip düzeltildi, proje sahibinin gördüğünün nedeni bu mu bilinmiyor; 1.26.0 kurulunca izlenecek.
 - [ ] Denenmedi: gerçek telefon, Play üzerinden güncelleme, gerçek tarayıcıda kaydetme şeridi, gerçek Windows Hello penceresi.
 
