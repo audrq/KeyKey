@@ -2,7 +2,7 @@
 
 KeyKey, Android için hesapsız, sunucusuz ve açık kaynak bir parola yöneticisi ve 2FA uygulaması. Google Play'de, Windows sürümü Microsoft Store'da dağıtılır. Bu belge neyi, hangi sırayla ve neden yaptığımızın tek kaynağıdır; her faz bittiğinde güncellenir.
 
-**Son güncelleme:** 2026-12-24 · **Son sürüm:** `1.26.0` (2026-12-24): [Google Play'de herkese açık](https://play.google.com/store/apps/details?id=io.github.aaudraa.keykey); GitHub'da yayında (Windows), içindeki eklenti 1.25.2; 1.26.0 eklentisi Mozilla'nın incelemesinde. Microsoft Store'a son gönderilen 1.24.1. Faz 1-9 bitti, kodları `main`'de; Faz 10 henüz yok. Faz 1 herkese açık yayın ve telefon denemesiyle kapandı (2026-12-24). Windows'ta dağıtım Microsoft Store (2026-12-08'de yeniden açıldı) ve GitHub'daki kurulum dosyası. Açık işler: aşağıdaki bakım bölümlerinin işaretsiz maddeleri.
+**Son güncelleme:** 2026-12-24 · **Son sürüm:** `1.26.0` (2026-12-24): [Google Play'de herkese açık](https://play.google.com/store/apps/details?id=io.github.aaudraa.keykey); GitHub'da yayında (Windows), içindeki eklenti 1.25.2; 1.26.0 eklentisi Mozilla'nın incelemesinde. Microsoft Store'a 1.26.0 gönderildi (2026-12-24), inceleme bekleniyor; Store'daki sürüm önceki. Faz 1-9 bitti, kodları `main`'de; Faz 10 henüz yok. Faz 1 herkese açık yayın ve telefon denemesiyle kapandı (2026-12-24). Windows'ta dağıtım Microsoft Store (2026-12-08'de yeniden açıldı) ve GitHub'daki kurulum dosyası. Açık işler: aşağıdaki bakım bölümlerinin işaretsiz maddeleri.
 
 ## Durum
 
@@ -418,7 +418,8 @@ Proje sahibi bilgisayarı formatladı, projeyi `D:\Projeler\KeyKey`'e taşıdı,
 - [x] İkinci tur: arayüz incelemesi (DeepSeek V4.1 Flash) ile veri kaybı ve yerel kod denetimi (Opus 5.6). Düzenlemenin senkronu ezmesi (dört kayıt türü), yükleme düşünce eski kalan liste, ekran kapanınca yarım kalan geri yükleme/katılma/içe aktarma, bozuk kayıt varken silinen eski yedekler kapandı.
 - [x] 1.24.2 yayını: Play kapalı test ve GitHub (2026-12-22). Mozilla onayı beklenirken bağlantı koptuğu için eklenti taslağa girmedi; zincir artık imzalı dosyayı Mozilla'dan ayrıca alıyor, `eklenti-ekle.yml` taslağa sonradan ekliyor (PR #85).
 - [x] Tanıtım sitesi yenilendi: kaydırınca açılan kasa kadranı ([plan](planlar/2026-12-22-site-kadran.md), PR #84).
-- [ ] Proje sahibi: telefonda Chrome'da doldurma denemesi; Microsoft Store'a son sürümün gönderimi.
+- [ ] Proje sahibi: telefonda Chrome'da doldurma denemesi.
+- [x] Microsoft Store'a son sürümün gönderimi (1.26.0, proje sahibi, 2026-12-24).
 - [x] İçe aktarma artık önce 2FA sırasını, sonra işlemi alıyor; içe aktarma sürerken başka yoldan 2FA'ya dokunulunca ikisi birbirini beklemiyor.
 - [x] İçe aktarmada alınmayan alanlar (Bitwarden parola geçmişi, bağlı özel alanlar) önizlemede söyleniyor.
 - [x] Ayarlar: yazım tek işlem içinde ve kasa kimliği denetlenerek yapılıyor; açılışta ayar okunamazsa Ayarlar ve Senkron ekranları hata ve "Yeniden dene" gösteriyor.
