@@ -72,8 +72,8 @@ bool canBindApp({
 ///
 /// Yalnızca tek bir kesin eşleşme varsa ve hiçbir uyarı yoksa: başka bir
 /// kayıtta imza tutmuyor olmamalı, sayfa WebView'da ya da `http` ile
-/// açılmamış olmalı. Kurallar güvenlik tasarımı belgesinin "Akış"
-/// bölümünde.
+/// açılmamış olmalı, formda parola alanı varsa kayıtta parola bulunmalı.
+/// Kurallar güvenlik tasarımı belgesinin "Akış" bölümünde.
 LoginItem? directFillCandidate({
   required AutofillTarget target,
   required LoginMatches matches,
@@ -100,6 +100,9 @@ LoginItem? directFillCandidate({
   // http sayılmaz ama kesin de değildir, liste açılır.
   if (target.isWeb && target.webScheme?.toLowerCase() != 'https') return null;
   final single = matches.matches.single.item;
+  // Yalnızca passkey tutan kayıt parola alanını dolduramaz; kullanıcı ne
+  // olduğunu listede görsün.
+  if (target.hasPasswordField && single.content.password.isEmpty) return null;
   final warnings = fillWarnings(target: target, item: single, matches: matches);
   return warnings.isEmpty ? single : null;
 }

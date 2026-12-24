@@ -830,4 +830,24 @@ class FieldClassifierTest {
         // Çerçeve süzmesi unlabeledWide'ı düşürmemeli.
         assertEquals(listOf(0, 1, 2), CredentialFrame.restrict(form, fields).form.unlabeledWide)
     }
+
+    @Test
+    fun yalnızYeniParolaİsteyenFormdaGirişÖnerilmez() {
+        // Doldurulan yalnızca kullanıcı adı ve giriş parolasıdır; yeni parola
+        // alanında öneri çıksa dokununca hiçbir şey dolmazdı.
+        val onlyNew = FormParser.parse(listOf(FieldInfo(autofillHints = listOf("newPassword"))))
+        assertTrue(onlyNew.hasCredentials)
+        assertFalse(onlyNew.hasFillableCredentials)
+
+        val signUp = FormParser.parse(
+            listOf(
+                FieldInfo(autofillHints = listOf("username")),
+                FieldInfo(autofillHints = listOf("newPassword")),
+            ),
+        )
+        assertTrue(signUp.hasFillableCredentials)
+
+        val login = FormParser.parse(listOf(FieldInfo(autofillHints = listOf("password"))))
+        assertTrue(login.hasFillableCredentials)
+    }
 }

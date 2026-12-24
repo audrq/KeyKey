@@ -16,7 +16,7 @@ import 'package:keykey/features/vault/data/login_repository.dart';
 import 'package:keykey/features/vault/data/vault_record_repository.dart';
 import 'package:sodium/sodium_sumo.dart';
 
-/// Açılmış ve bütün kayıtları doğrulanmış bir yedek.
+/// Açılmış bir yedek; [records] yalnızca çözülüp doğrulanmış kayıtları taşır.
 ///
 /// Kasa anahtarı korumalı bellektedir; işi bitince [dispose] çağrılmalıdır.
 final class OpenedBackup {
@@ -29,6 +29,8 @@ final class OpenedBackup {
     required this.otpCount,
     this.cardCount = 0,
     this.noteCount = 0,
+    this.skippedCount = 0,
+    this.settingsUnreadable = false,
     this.sync,
   });
 
@@ -42,6 +44,7 @@ final class OpenedBackup {
     int otpCount = 0,
     int cardCount = 0,
     int noteCount = 0,
+    int skippedCount = 0,
   }) => OpenedBackup._(
     header: header,
     vaultKey: vaultKey,
@@ -51,6 +54,7 @@ final class OpenedBackup {
     otpCount: otpCount,
     cardCount: cardCount,
     noteCount: noteCount,
+    skippedCount: skippedCount,
   );
 
   final VaultHeader header;
@@ -63,6 +67,14 @@ final class OpenedBackup {
   final int otpCount;
   final int cardCount;
   final int noteCount;
+
+  /// Çözülemediği ya da biçimine uymadığı için [records] dışında kalan
+  /// kullanıcı kayıtları (ayar kaydı sayılmaz).
+  final int skippedCount;
+
+  /// Yedekte ayar kaydı var ama okunamıyor. Yerine yazılan ayarlar
+  /// [AppSettings.requireAuth] temellidir.
+  final bool settingsUnreadable;
 
   /// Senkron dosyasıysa silme kayıtları ve yuva zamanları; yedekte `null`.
   final SyncInfo? sync;
@@ -102,8 +114,10 @@ class RestoreService {
   /// Yedek değilse veya yapısı bozuksa [InvalidBackupException].
   BackupFile parse(Uint8List bytes) => _codec.parse(bytes);
 
-  /// Yanlış parolada [WrongSecretException], bozuk içerikte
-  /// [CorruptedDataException] veya [InvalidBackupException]. Argon2id hata
+  /// Yanlış parolada [WrongSecretException], bozuk dosyada
+  /// [CorruptedDataException] veya [InvalidBackupException]. Tek tek
+  /// açılmayan kayıtlar atlanır ([OpenedBackup.skippedCount]); hiçbir kayıt
+  /// açılmıyorsa aynı hatalar fırlatılır. Argon2id hata
   /// döndürürse (bellek ayrılamazsa) [KeyDerivationFailedException].
   Future<OpenedBackup> openWithPassword(
     BackupFile file,
@@ -150,6 +164,7 @@ class RestoreService {
     DateTime? stampAt,
   }) async {
     final info = syncInfo;
+    if (info != null) _requireComplete(backup);
     final previous = await _store.readHeader();
     final sameVault =
         previous == null || listEquals(previous.vaultId, backup.header.vaultId);
@@ -182,7 +197,7 @@ class RestoreService {
         if (!backup.records.any((record) => listEquals(record.id, settingsId)))
           _settingsRecord(
             cipher,
-            AppSettings.defaults
+            _fallbackSettings(unreadable: backup.settingsUnreadable)
                 .copyWith(lastBackupAt: info == null ? backup.createdAt : null)
                 .withAutoBackupFolder(autoBackupFolder)
                 .withSync(keptSync),
@@ -342,6 +357,7 @@ class RestoreService {
     VaultSession current,
     SyncSettings sync,
   ) async {
+    _requireComplete(remote);
     final info = remote.sync;
     const settingsType = SettingsRepository.recordType;
     final byId = <String, StoredRecord>{
@@ -403,7 +419,11 @@ class RestoreService {
         _settingsRecord(
           target,
           // Eski kasanın yedek zamanı taşınmaz: klasördeki yedekler o kasanın.
-          (settings ?? AppSettings.defaults)
+          (settings ??
+                  _fallbackSettings(
+                    unreadable:
+                        settingsRecord != null || remote.settingsUnreadable,
+                  ))
               .withSync(sync)
               .withoutBackupHistory(),
           id: SettingsRepository.recordId,
@@ -425,6 +445,21 @@ class RestoreService {
     );
   }
 
+  /// Ayar kaydı alınamayınca yazılacak ayarlar. Kayıt hiç yoksa varsayılan;
+  /// var ama okunamıyorsa ek onay açık, kod kopyalama kapalı (güvenlik
+  /// tasarımı, "Ayar kaydı").
+  static AppSettings _fallbackSettings({required bool unreadable}) =>
+      unreadable ? AppSettings.requireAuth : AppSettings.defaults;
+
+  /// Senkrondan kurulum ve katılma eksik dosyayla yapılmaz: atlanan kayıt
+  /// öteki cihazın dosyasında durur ve o dosya sonraki eşitlemede bütünüyle
+  /// "okunamadı" diye düşer.
+  static void _requireComplete(OpenedBackup backup) {
+    if (backup.skippedCount > 0) {
+      throw const InvalidBackupException('Okunamayan kayıt var.');
+    }
+  }
+
   RecordCipher _cipherFor(OpenedBackup backup) {
     final key = backup.copyKey();
     final cipher = RecordCipher(_sodium, key, backup.header.vaultId);
@@ -433,8 +468,10 @@ class RestoreService {
     return cipher;
   }
 
-  /// İçeriği çözer ve her kaydı biçimine göre doğrular. Bir tanesi bile
-  /// açılmazsa yedek bozuk sayılır.
+  /// İçeriği çözer ve her kaydı biçimine göre doğrular. Dosyanın bütünlüğünü
+  /// secretstream denetler; tek tek açılmayan ya da biçime uymayan kayıt
+  /// atlanır. Atlama varken kullanıcının hiçbir kaydı gelmiyorsa yedek bozuk
+  /// sayılır.
   Future<OpenedBackup> _verify(BackupFile file, SecureKey key) async {
     try {
       final contents = await _codec.open(file, key);
@@ -443,18 +480,38 @@ class RestoreService {
       var otps = 0;
       var cards = 0;
       var notes = 0;
+      var skipped = 0;
+      var settingsUnreadable = false;
+      final settingsId = SettingsRepository.recordId;
+      CryptoException? failure;
+      final records = <StoredRecord>[];
       try {
         for (final record in contents.records) {
-          final plain = cipher.decrypt(
-            recordId: record.id,
-            type: record.type,
-            blob: record.blob,
-          );
           try {
-            validateRecordContent(record.type, plain);
-          } finally {
-            plain.fillRange(0, plain.length, 0);
+            final plain = cipher.decrypt(
+              recordId: record.id,
+              type: record.type,
+              blob: record.blob,
+            );
+            try {
+              validateRecordContent(record.type, plain);
+            } finally {
+              plain.fillRange(0, plain.length, 0);
+            }
+          } on CryptoException catch (error) {
+            failure ??= error;
+            // Yalnızca `type` sütunu bozulmuş ayar satırı kimliğinden
+            // tanınır; yoksa yerine ek onayı kapalı varsayılanlar yazılırdı.
+            final isType = record.type == SettingsRepository.recordType;
+            final isId = listEquals(record.id, settingsId);
+            if (isType || isId) settingsUnreadable = true;
+            // Ayar kaydı kullanıcı kaydı sayılmaz. Senkron dosyası ayar kaydı
+            // taşımaz; oradaki böyle bir satır atlanan kayıttır ve kurulumla
+            // katılmayı durdurur.
+            if (!isType && (!isId || contents.sync != null)) skipped++;
+            continue;
           }
+          records.add(record);
           switch (record.type) {
             case LoginRepository.recordType:
               logins++;
@@ -469,15 +526,18 @@ class RestoreService {
       } finally {
         cipher.dispose();
       }
+      if (failure != null && logins + otps + cards + notes == 0) throw failure;
       return OpenedBackup._(
         header: file.header,
         vaultKey: key,
         createdAt: contents.createdAt,
-        records: contents.records,
+        records: records,
         loginCount: logins,
         otpCount: otps,
         cardCount: cards,
         noteCount: notes,
+        skippedCount: skipped,
+        settingsUnreadable: settingsUnreadable,
         sync: contents.sync,
       );
     } on Object {

@@ -6,6 +6,7 @@ import 'package:keykey/app/secret_field.dart';
 import 'package:keykey/app/ui/kk_card.dart';
 import 'package:keykey/app/ui/kk_glass.dart';
 import 'package:keykey/app/ui/kk_group.dart';
+import 'package:keykey/app/ui/kk_load_failed.dart';
 import 'package:keykey/app/ui/kk_metrics.dart';
 import 'package:keykey/app/ui/record_avatar.dart';
 import 'package:keykey/core/platform/bridge_failure.dart';
@@ -242,6 +243,10 @@ class _AutofillCardPickScreenState
             l10n,
             items,
             cancel,
+          ),
+          RecordsFailed<CardContent>() => KkLoadFailed(
+            onRetry: () =>
+                unawaited(ref.read(cardsControllerProvider.notifier).retry()),
           ),
           _ => const Padding(
             padding: EdgeInsets.all(32),

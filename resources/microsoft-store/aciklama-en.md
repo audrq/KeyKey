@@ -75,13 +75,17 @@ Password manager and 2FA with no account. Optional end-to-end encrypted sync wit
 
 ## What's new in this version (up to 1500 characters)
 
-Partner Center → Store listings → English → "What's new in this version". Updated with every submission; for 1.25.2 (last submitted to the Store: 1.24.1):
+Partner Center → Store listings → English → "What's new in this version". Updated with every submission; for 1.26.0 (last submitted to the Store: 1.24.1):
 
 ```text
+• Blank window: fixed a case where drawing could get stuck and leave the KeyKey window white or frozen when it opened.
+• Sturdier restore: if one record in a backup can't be read, everything else still comes back.
+• Safer Google Drive sign-in: while connecting to Google Drive, no other program or page can interrupt the browser sign-in step.
 • Copied passwords don't linger: if another program is using the clipboard when the 30 seconds are up, KeyKey now keeps trying until your password is cleared.
 • Your changes stay: edit a record on two devices at once and the new password, card, note or 2FA key from the other one is kept.
 • Nothing left half done: restoring, joining sync and importing finish even if the screen closes.
 • Big vaults don't stutter: scrolling, search and the password report stay smooth with hundreds of entries, and the window doesn't freeze while a backup is prepared.
+• Sync and backup keep going: big vaults now sync on slow connections, and an automatic backup that couldn't be written is retried.
 • No surprises coming from Bitwarden: the preview lists password history and linked custom fields that won't be imported.
 • Touching a 2FA account during an import no longer freezes the app.
 • If settings can't be read, the screen no longer stays empty: a "Try again" button appears.

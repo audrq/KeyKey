@@ -39,6 +39,32 @@ mixin _SaveOffers on Notifier<BrowserBridgeState> {
   /// [BrowserBridge.editLifetime] sonra düşer.
   (_SaveOffer, LockInstant)? _pendingEdit;
 
+  /// En erken dolacak öneriye ya da bekleyen düzenlemeye kurulu; ikisi de
+  /// boşken `null`.
+  Timer? _expiryTimer;
+
+  /// Zamanlayıcının beklediği en kısa ve en uzun süre. Alt sınır, saatin
+  /// gerisinde kalan bir dönüşün sıkı döngüye girmesini önler; üst sınır,
+  /// uykuda saymayan bir zamanlayıcının şifreyi uyanınca bekletmesini.
+  static const _minExpiryWait = Duration(seconds: 1);
+  static const _maxExpiryWait = Duration(seconds: 15);
+
+  /// Şeritteki "Kaydet" Hello'yu sorup geçemediği an; kilit ekranı bir kez
+  /// tüketir ([takeHelloJustTried]).
+  LockInstant? _helloTried;
+
+  /// Bu süreden eski işaret sayılmaz: pencere olayı hiç gelmediyse sonraki
+  /// gerçek açılışta Hello yine sorulur.
+  static const _helloTriedLifetime = Duration(seconds: 5);
+
+  /// Bellekte şifresi duran önerilerin token'ları.
+  @visibleForTesting
+  Set<String> get heldOffers => {..._saveOffers.keys};
+
+  /// Kasanın açılmasını bekleyen bir düzenleme var mı.
+  @visibleForTesting
+  bool get hasPendingEdit => _pendingEdit != null;
+
   // BrowserBridge'in verdikleri.
   BrowserLink? get _link;
   Future<_InPlace> _unlockInPlace();
@@ -103,6 +129,15 @@ mixin _SaveOffers on Notifier<BrowserBridgeState> {
         matches.any((i) => i.content.password == password);
   }
 
+  /// Hello az önce şeritten soruldu ve geçilmedi mi? Yanıt bir kez `true`.
+  bool takeHelloJustTried() {
+    final tried = _helloTried;
+    _helloTried = null;
+    return tried != null &&
+        !ref.read(lockClockProvider).hasPassed(tried, _helloTriedLifetime);
+  }
+
+  /// Süresi dolanları siler ve zamanlayıcıyı kalanlara göre kurar.
   void _dropExpiredOffers() {
     final clock = ref.read(lockClockProvider);
     _saveOffers.removeWhere(
@@ -113,6 +148,54 @@ mixin _SaveOffers on Notifier<BrowserBridgeState> {
         clock.hasPassed(pending.$2, BrowserBridge.editLifetime)) {
       _pendingEdit = null;
     }
+    _scheduleExpiry();
+  }
+
+  /// Öneri olayı gelmese de şifre süresinden uzun bellekte kalmasın diye tek
+  /// zamanlayıcı. Silme kararı yine [_dropExpiredOffers]'ta, kilit saatiyle:
+  /// erken dönerse yalnızca yeniden kurulur. Liste her değiştiğinde çağrılır.
+  void _scheduleExpiry() {
+    _expiryTimer?.cancel();
+    _expiryTimer = null;
+    final now = ref.read(lockClockProvider).read();
+    Duration left(LockInstant issued, Duration limit) {
+      final wall = now.wall.difference(issued.wall);
+      final monotonic = now.monotonic - issued.monotonic;
+      return limit - (wall > monotonic ? wall : monotonic);
+    }
+
+    final pending = _pendingEdit;
+    final waits = [
+      for (final offer in _saveOffers.values)
+        left(offer.issued, BrowserBridge.tokenLifetime),
+      if (pending != null) left(pending.$2, BrowserBridge.editLifetime),
+    ];
+    if (waits.isEmpty) return;
+    var wait = waits.reduce((a, b) => a < b ? a : b);
+    if (wait < _minExpiryWait) wait = _minExpiryWait;
+    if (wait > _maxExpiryWait) wait = _maxExpiryWait;
+    _expiryTimer = Timer(wait, _dropExpiredOffers);
+  }
+
+  /// Bağlantı koptu: onun şeridi artık yok, şifreleri unutulur. Kullanıcının
+  /// "Düzenle" dediği istek ([_pendingEdit]) kendi süresini bekler.
+  void _forgetOffers(int connection) {
+    _saveOffers.removeWhere((_, o) => o.connection == connection);
+    _scheduleExpiry();
+  }
+
+  /// `offerDone`: şerit kapandı.
+  void _offerDone(Object? token) {
+    _saveOffers.remove(token);
+    _scheduleExpiry();
+  }
+
+  /// Köprü kapanıyor.
+  void _clearOffers() {
+    _expiryTimer?.cancel();
+    _expiryTimer = null;
+    _saveOffers.clear();
+    _pendingEdit = null;
   }
 
   /// Kasa açıldı: bekleyen düzenleme süresi geçmediyse kayıt ekranına.
@@ -120,6 +203,7 @@ mixin _SaveOffers on Notifier<BrowserBridgeState> {
     _dropExpiredOffers();
     final pending = _pendingEdit;
     _pendingEdit = null;
+    _scheduleExpiry();
     if (pending != null) unawaited(_requestEdit(pending.$1));
   }
 
@@ -180,7 +264,8 @@ mixin _SaveOffers on Notifier<BrowserBridgeState> {
         reply('skip');
         return;
     }
-    _dropExpiredOffers();
+    // Beklerken bağlantı koptuysa şifre tutulmaz.
+    if (!this.state.connections.contains(connection)) return;
     final token = _newToken();
     _saveOffers[token] = _SaveOffer(
       connection,
@@ -194,6 +279,7 @@ mixin _SaveOffers on Notifier<BrowserBridgeState> {
     while (_saveOffers.length > _maxOffers) {
       _saveOffers.remove(_saveOffers.keys.first);
     }
+    _dropExpiredOffers();
     reply(state, {'token': token, 'site': site, 'name': ?name});
   }
 
@@ -221,14 +307,14 @@ mixin _SaveOffers on Notifier<BrowserBridgeState> {
     if (!ref.mounted) return;
     switch (json['action']) {
       case 'dismiss':
-        _saveOffers.remove(token);
+        _offerDone(token);
         result('cancelled');
       case 'never':
-        _saveOffers.remove(token);
+        _offerDone(token);
         await _neverSites?.add(entry.site);
         if (ref.mounted) result('cancelled');
       case 'edit':
-        _saveOffers.remove(token);
+        _offerDone(token);
         await _requestEdit(entry);
         if (ref.mounted) result('editing');
       case 'save':
@@ -253,13 +339,16 @@ mixin _SaveOffers on Notifier<BrowserBridgeState> {
       if (unlocked != _InPlace.unlocked) {
         // Hello yok ya da geçilmedi: kayıt ekranı açılır, kilit ekranı
         // ana parolayı ister.
-        _saveOffers.remove(token);
+        _offerDone(token);
+        if (unlocked == _InPlace.failed) {
+          _helloTried = ref.read(lockClockProvider).read();
+        }
         await _requestEdit(entry);
         if (ref.mounted) result('editing');
         return;
       }
     }
-    _saveOffers.remove(token);
+    _offerDone(token);
     final matches = await _matches(entry.origin);
     if (!ref.mounted) return;
     if (matches == null) {
@@ -305,9 +394,11 @@ mixin _SaveOffers on Notifier<BrowserBridgeState> {
     unawaited(ref.read(desktopBridgeProvider)?.api.showMainWindow());
     if (ref.read(vaultControllerProvider) is! VaultOpen) {
       _pendingEdit = (entry, ref.read(lockClockProvider).read());
+      _scheduleExpiry();
       return;
     }
     _pendingEdit = null;
+    _scheduleExpiry();
     final matches = await _matches(entry.origin);
     if (!ref.mounted || matches == null) return;
     final existing = _recordFor(matches, entry.username, entry.oldPassword);

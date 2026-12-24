@@ -51,6 +51,7 @@ class _AutoLockScopeState extends ConsumerState<AutoLockScope>
   Timer? _backgroundTimer;
   StreamSubscription<WindowEvent>? _windowEvents;
   StreamSubscription<void>? _windowHidden;
+  StreamSubscription<void>? _showRequested;
 
   /// Son dokunma ya da yazma; dönüşte dokunmama süresi buna göre denetlenir.
   LockInstant? _lastActivity;
@@ -60,6 +61,10 @@ class _AutoLockScopeState extends ConsumerState<AutoLockScope>
   /// uzattıysa ayarın kendi süresidir: pencere kısayol kipi dışında bu süre
   /// geçtikten sonra açılırsa kasa kilitlenir.
   ({LockInstant at, Duration delay, Duration? own})? _background;
+
+  /// Gizleme bildirimlerinin sayısı: dönüş denetimi beklerken pencerenin
+  /// yeniden gizlendiği bununla anlaşılır.
+  int _hides = 0;
 
   LockClock get _clock => ref.read(lockClockProvider);
 
@@ -80,6 +85,11 @@ class _AutoLockScopeState extends ConsumerState<AutoLockScope>
         .read(desktopBridgeProvider)
         ?.windowHidden
         .listen((_) => _onHidden());
+    // Windows: "Aç". Simge menüsü odağı gizli pencerede bıraktıysa açılış
+    // yeni bir `resumed` üretmez.
+    _showRequested = ref.read(desktopBridgeProvider)?.showRequested.listen((_) {
+      if (_background != null) unawaited(_onReturn());
+    });
     _syncTimer(ref.read(vaultControllerProvider));
     // Hello'nun açılış isteği kasanın ilk açılışını görmeli (Windows).
     ref.read(startupUnlockPromptProvider);
@@ -92,6 +102,7 @@ class _AutoLockScopeState extends ConsumerState<AutoLockScope>
     _backgroundTimer?.cancel();
     unawaited(_windowEvents?.cancel());
     unawaited(_windowHidden?.cancel());
+    unawaited(_showRequested?.cancel());
     HardwareKeyboard.instance.removeHandler(_onKey);
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
@@ -105,17 +116,44 @@ class _AutoLockScopeState extends ConsumerState<AutoLockScope>
       case AppLifecycleState.detached:
         _lock();
       case AppLifecycleState.resumed:
-        _returnFromBackground();
-        // Kasa açık kaldıysa ve son eşitlemeden bir dakika geçtiyse eşitler.
-        ref.read(syncControllerProvider.notifier).onResumed();
+        unawaited(_onReturn());
       case AppLifecycleState.inactive:
         break;
     }
   }
 
+  /// `resumed` ya da "Aç". Windows'ta gizli pencere de odak alır (simge
+  /// menüsü) ve `resumed` gelir: pencere ekranda değilse dönüş sayılmaz,
+  /// gizleme kilidi sürer.
+  Future<void> _onReturn() async {
+    final background = _background;
+    final api = _desktop ? ref.read(desktopBridgeProvider)?.api : null;
+    if (background != null && api != null) {
+      // Süresi dolmuşsa pencereye bakmayı beklemeden kilitlenir.
+      if (ref.read(quickFillControllerProvider.notifier).typingDone == null &&
+          _clock.hasPassed(background.at, background.delay)) {
+        _lock();
+      } else {
+        final hides = _hides;
+        final bool shown;
+        try {
+          shown = await api.isWindowShown();
+        } on Exception {
+          return;
+        }
+        // Yanıt beklenirken yine gizlendiyse geç gelen "evet" eskidir.
+        if (!mounted || !shown || hides != _hides) return;
+      }
+    }
+    _returnFromBackground();
+    // Kasa açık kaldıysa ve son eşitlemeden bir dakika geçtiyse eşitler.
+    ref.read(syncControllerProvider.notifier).onResumed();
+  }
+
   /// Uygulama arka plana geçti ya da pencere gizlendi. Aynı gizleme hem
   /// yaşam döngüsünden hem C++'tan gelebilir; ikincisi bir şey yapmaz.
   void _onHidden() {
+    _hides++;
     // Dönerken de paused'dan hidden'a geçilir; bekleme zaten kurulu.
     if (_background != null) return;
     // KeyKey'in açtığı bir dosya seçicisi sürüyorsa kilit, seçicinin
@@ -144,14 +182,40 @@ class _AutoLockScopeState extends ConsumerState<AutoLockScope>
     final grace = ref.read(quickFillGraceProvider.notifier);
     final extended = _desktop && grace.active && grace.remaining > delay;
     if (extended) delay = grace.remaining;
-    if (delay <= Duration.zero ||
-        ref.read(vaultControllerProvider) is! VaultOpen) {
+    if (ref.read(vaultControllerProvider) is! VaultOpen) {
       _lock();
       return;
     }
     _background = (at: _clock.read(), delay: delay, own: extended ? own : null);
-    _backgroundTimer = Timer(delay, _lock);
+    if (delay <= Duration.zero) {
+      _lockHidden();
+    } else {
+      _backgroundTimer = Timer(delay, _lockHidden);
+    }
   }
+
+  /// Gizleme kilidinin vakti geldi. Kısayolun yazması sürüyorsa (Windows)
+  /// yazma yarıda kesilmesin diye bitince uygulanır; bitiş hiç gelmezse
+  /// [_maxTypingDelay] sonunda yine kilitlenir.
+  void _lockHidden() {
+    final typing = ref.read(quickFillControllerProvider.notifier).typingDone;
+    final pending = _background;
+    if (typing == null || pending == null) {
+      _lock();
+      return;
+    }
+    _backgroundTimer?.cancel();
+    _backgroundTimer = Timer(_maxTypingDelay, _lock);
+    unawaited(
+      typing.then((_) {
+        // Bu arada pencereye dönüldüyse ya da kilitlendiyse bekleme kalmaz.
+        if (mounted && _background == pending) _lock();
+      }),
+    );
+  }
+
+  /// En uzun yazma bundan kısadır (karakter başına en çok 200 ms).
+  static const _maxTypingDelay = Duration(minutes: 1);
 
   void _lock() {
     _backgroundTimer?.cancel();

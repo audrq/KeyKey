@@ -73,9 +73,18 @@ final class EncryptedImport extends ImportSource {
   final Future<ImportBatch> Function(String password) decrypt;
 }
 
-/// [account]'un gizli anahtarı zaten kayıtlıysa, çöp kutusunda bile olsa,
-/// tekrar eklenmez.
+/// [account]'un gizli anahtarı kayıtlı bir hesapta varsa tekrar eklenmez.
+/// Çöp kutusundaki sayılmaz (parola içe aktarımındaki ilke): çöp boşalınca
+/// silinir, sayılsaydı kullanıcı kodunu kaybederdi.
 bool isAlreadyAdded(ImportedAccount account, Iterable<OtpItem> existing) =>
+    hasSameSecret(
+      account.parameters,
+      existing.where((item) => !item.content.isTrashed),
+    );
+
+/// Anahtar yalnızca çöp kutusundaki bir hesapta duruyor.
+bool isOnlyInTrash(ImportedAccount account, Iterable<OtpItem> existing) =>
+    !isAlreadyAdded(account, existing) &&
     hasSameSecret(account.parameters, existing);
 
 /// [existing] içinde, çöp kutusundakiler dahil, aynı türde ve aynı gizli

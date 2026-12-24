@@ -221,12 +221,17 @@ void main() {
         restore.openWithPassword(await backupOf(a), passwordA),
         throwsA(isA<InvalidBackupException>()),
       );
+      // Yanında sağlam bir kayıt varsa bozuk olan atlanır.
       await put(a, 1, type: 'card');
       await put(a, 2, type: 'note', json: '{"version":1}');
-      await expectLater(
-        restore.openWithPassword(await backupOf(a), passwordA),
-        throwsA(isA<InvalidBackupException>()),
+      final opened = await restore.openWithPassword(
+        await backupOf(a),
+        passwordA,
       );
+      expect(opened.cardCount, 1);
+      expect(opened.noteCount, 0);
+      expect(opened.skippedCount, 1);
+      opened.dispose();
     });
 
     test('kurtarma anahtarıyla açılıyor', () async {
@@ -253,7 +258,7 @@ void main() {
       await other.close();
     });
 
-    test('içinde açılmayan bir kayıt olan yedek reddediliyor', () async {
+    test('açılmayan ve biçime uymayan kayıtlar atlanıp sayılıyor', () async {
       await put(a, 1);
       // Kayıt başka bir kimlikle şifrelenmiş gibi: AD tutmaz.
       final good = (await a.store.getRecord(id(1)))!;
@@ -266,25 +271,56 @@ void main() {
           updatedAt: good.updatedAt,
         ),
       );
-      await expectLater(
-        restore.openWithPassword(await backupOf(a), passwordA),
-        throwsA(isA<CorruptedDataException>()),
+      await put(a, 3, json: '{"version":99}');
+      await put(a, 4, type: 'otp', json: '{"kind":"totp"}');
+      await put(a, 5, type: 'otp');
+
+      final opened = await restore.openWithPassword(
+        await backupOf(a),
+        passwordA,
       );
+
+      expect(opened.skippedCount, 3);
+      expect(opened.loginCount, 1);
+      expect(opened.otpCount, 1);
+      expect(
+        opened.records.map((record) => record.id.last),
+        unorderedEquals([1, 5]),
+      );
+      opened.dispose();
     });
 
-    test('biçime uymayan kayıt içeren yedek reddediliyor', () async {
+    test('hiçbir kayıt açılmıyorsa yedek reddediliyor', () async {
       await put(a, 1, json: '{"version":99}');
       await expectLater(
         restore.openWithPassword(await backupOf(a), passwordA),
         throwsA(isA<InvalidBackupException>()),
       );
-      await put(a, 1);
-      await put(a, 2, type: 'otp', json: '{"kind":"totp"}');
+      // Ayar kaydının açılması yetmiyor: kullanıcının hiçbir kaydı gelmiyor.
+      await SettingsRepository(
+        store: a.store,
+        session: a.session,
+      ).save(AppSettings.defaults);
       await expectLater(
         restore.openWithPassword(await backupOf(a), passwordA),
         throwsA(isA<InvalidBackupException>()),
       );
     });
+
+    test(
+      'yarım kalmış dosya kayıt atlamaya başvurmadan reddediliyor',
+      () async {
+        await put(a, 1);
+        final bytes = await BackupService(
+          sodium: sodium,
+          store: a.store,
+        ).create(a.session, DateTime.utc(2026, 11, 7));
+        expect(
+          () => restore.parse(bytes.sublist(0, bytes.length - 1)),
+          throwsA(isA<InvalidBackupException>()),
+        );
+      },
+    );
   });
 
   group('kasaya alma', () {
@@ -780,6 +816,211 @@ void main() {
       expect(counts.added, 0);
       expect(readPlain(b, (await b.store.getRecord(id(1)))!), loginJson);
       expect(readPlain(b, (await b.store.getRecord(id(2)))!), '{"yeni":true}');
+    });
+
+    group('okunamayan kayıtlı yedek', () {
+      Future<OpenedBackup> openBroken() async {
+        await put(a, 1);
+        await put(a, 2, json: '{"version":99}');
+        return await RestoreService(
+          sodium: sodium,
+          store: b.store,
+        ).openWithPassword(await backupOf(a), passwordA);
+      }
+
+      test('değiştirme kalan kayıtları yazıyor', () async {
+        final opened = await openBroken();
+        await RestoreService(sodium: sodium, store: b.store).replace(opened);
+        expect(await b.store.recordsOfType('login'), hasLength(1));
+        opened.dispose();
+      });
+
+      test('birleştirme kalan kayıtları ekliyor', () async {
+        final opened = await openBroken();
+        final counts = await RestoreService(
+          sodium: sodium,
+          store: b.store,
+        ).merge(opened, b.session);
+        expect(counts.added, 1);
+        opened.dispose();
+      });
+
+      // Atlanan kayıt öteki cihazların dosyasında durur; bu cihaz onsuz
+      // kurulursa o cihazın dosyası sonraki eşitlemede "okunamadı" diye
+      // düşer. Bu yollarda eski ret korunur.
+      test('senkrondan kurulum ve katılma reddediliyor', () async {
+        final opened = await openBroken();
+        final restore = RestoreService(sodium: sodium, store: b.store);
+        final sync = WebDavSyncSettings(
+          folder: Uri.parse('https://bulut.example.com/dav/KeyKey/'),
+          username: 'ayse',
+          appPassword: 'p',
+        );
+        final header = b.session.header.toJsonString();
+
+        await expectLater(
+          restore.replace(
+            opened,
+            sync: sync,
+            syncInfo: const SyncInfo(device: 'a1b2c3'),
+          ),
+          throwsA(isA<InvalidBackupException>()),
+        );
+        await expectLater(
+          restore.join(opened, b.session, sync),
+          throwsA(isA<InvalidBackupException>()),
+        );
+        expect((await b.store.readHeader())!.toJsonString(), header);
+        expect(await b.store.allRecords(), isEmpty);
+        opened.dispose();
+      });
+    });
+
+    group('okunamayan ayar kaydı ek onayı kapatmıyor', () {
+      // Ayar kaydının kimliği 16 sıfır bayttır (`id(0)`).
+      Future<void> putBrokenSettings(_Vault vault) =>
+          put(vault, 0, type: 'settings', json: '{"version":99}');
+
+      Future<OpenedBackup> openA() async => await RestoreService(
+        sodium: sodium,
+        store: b.store,
+      ).openWithPassword(await backupOf(a), passwordA);
+
+      /// `b` telefonunda artık `a` kasası var; yazılan ayar kaydı.
+      Future<AppSettings> written() async {
+        final record = (await b.store.getRecord(id(0)))!;
+        return AppSettings.tryParse(
+          Uint8List.fromList(utf8.encode(readPlain(a, record))),
+        )!;
+      }
+
+      void expectSafe(AppSettings settings) {
+        expect(settings.otpRequireAuth, isTrue);
+        expect(settings.autofillCopyOtp, isFalse);
+      }
+
+      void expectDefaults(AppSettings settings) {
+        expect(settings.otpRequireAuth, isFalse);
+        expect(settings.autofillCopyOtp, isTrue);
+      }
+
+      final sync = WebDavSyncSettings(
+        folder: Uri.parse('https://bulut.example.com/dav/KeyKey/'),
+        username: 'ayse',
+        appPassword: 'p',
+      );
+
+      test('değiştirme: bozuk ayar kaydı', () async {
+        await put(a, 1);
+        await putBrokenSettings(a);
+        final opened = await openA();
+        await RestoreService(sodium: sodium, store: b.store).replace(opened);
+        expectSafe(await written());
+        opened.dispose();
+      });
+
+      // Veritabanında yalnızca `type` sütunu bozulmuş ayar satırı: kimliği
+      // hâlâ ayar kaydınınkidir, ek doğrulama verisi tutmadığı için açılmaz.
+      Future<void> putMistypedSettings(_Vault vault) async {
+        await put(
+          vault,
+          0,
+          type: 'settings',
+          json: utf8.decode(AppSettings.requireAuth.toJsonBytes()),
+        );
+        final row = (await vault.store.getRecord(id(0)))!;
+        await vault.store.putRecord(
+          StoredRecord(
+            id: row.id,
+            type: 'login',
+            blob: row.blob,
+            createdAt: row.createdAt,
+            updatedAt: row.updatedAt,
+          ),
+        );
+      }
+
+      test('değiştirme: ayar satırının türü bozuk', () async {
+        await put(a, 1);
+        await putMistypedSettings(a);
+        final opened = await openA();
+        await RestoreService(sodium: sodium, store: b.store).replace(opened);
+        expect((await b.store.getRecord(id(0)))!.type, 'settings');
+        expectSafe(await written());
+        // Ayar kaydı kullanıcı kaydı sayılmaz.
+        expect(opened.settingsUnreadable, isTrue);
+        expect(opened.skippedCount, 0);
+        opened.dispose();
+      });
+
+      // Senkron ayar satırını türünden ayırır; türü bozuk satır dosyaya girer
+      // ve öteki cihazlarda açılmaz. Eksik dosya reddi burada da geçerli.
+      test('senkron dosyasında türü bozuk satır atlanan kayıttır', () async {
+        await put(a, 1);
+        await putMistypedSettings(a);
+        final bytes = await BackupCodec(sodium).encode(
+          header: a.session.header,
+          vaultKey: a.session.vaultKey,
+          records: await a.store.allRecords(),
+          createdAt: DateTime.utc(2026, 11, 7),
+          sync: const SyncInfo(device: 'a1b2c3'),
+        );
+        final restore = RestoreService(sodium: sodium, store: b.store);
+        final opened = await restore.openWithPassword(
+          restore.parse(bytes),
+          passwordA,
+        );
+        expect(opened.skippedCount, 1);
+        expect(opened.settingsUnreadable, isTrue);
+        await expectLater(
+          restore.join(opened, b.session, sync),
+          throwsA(isA<InvalidBackupException>()),
+        );
+        opened.dispose();
+      });
+
+      test('değiştirme: ayar kaydı hiç yoksa varsayılan', () async {
+        await put(a, 1);
+        final opened = await openA();
+        await RestoreService(sodium: sodium, store: b.store).replace(opened);
+        expectDefaults(await written());
+        opened.dispose();
+      });
+
+      test('katılma: bu telefonun ayar kaydı biçime uymuyor', () async {
+        await put(a, 1);
+        await putBrokenSettings(b);
+        final opened = await openA();
+        await RestoreService(
+          sodium: sodium,
+          store: b.store,
+        ).join(opened, b.session, sync);
+        expectSafe(await written());
+        opened.dispose();
+      });
+
+      test('katılma: dosyadaki ayar kaydı bozuk, telefonda yok', () async {
+        await put(a, 1);
+        await putBrokenSettings(a);
+        final opened = await openA();
+        await RestoreService(
+          sodium: sodium,
+          store: b.store,
+        ).join(opened, b.session, sync);
+        expectSafe(await written());
+        opened.dispose();
+      });
+
+      test('katılma: hiç ayar kaydı yoksa varsayılan', () async {
+        await put(a, 1);
+        final opened = await openA();
+        await RestoreService(
+          sodium: sodium,
+          store: b.store,
+        ).join(opened, b.session, sync);
+        expectDefaults(await written());
+        opened.dispose();
+      });
     });
 
     test('aynı kimlikte farklı türdeki kayda dokunulmuyor', () async {

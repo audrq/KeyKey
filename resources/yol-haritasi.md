@@ -434,7 +434,7 @@ Proje sahibi: "firefox extension da ekleyebilirdik". Zen eklentisi zaten Firefox
 - [x] Metinler ve belgeler Zen ile Firefox'u birlikte anlatır.
 - [x] Yayın: `1.25.0` GitHub'da, Mozilla imzalı eklentiyle; Play'de yalnızca iç testte, kapalı test 1.24.2'de kaldı (2026-12-22).
 - [ ] Firefox'ta elle: Ctrl+Shift+L, kilitliyken öneriler, gerçek siteler, imzalı eklentiyi kurma.
-- [ ] İsteğe bağlı: eklentiyi Mozilla'nın mağazasında listelemek.
+- [x] Karar: eklenti Mozilla'nın mağazasında listelenen kanala geçiriliyor (aşağıda Bakım — Mozilla mağazası; mağaza yayını henüz yapılmadı).
 
 ### Bakım — Adsız kart formları (2026-12-22)
 
@@ -463,6 +463,16 @@ Proje sahibi (2026-12-23): bakım bölümlerinde işaretsiz kalan bütün işler
 - [ ] Geliştirme aracındaki üç `domutils` uyarısı açık kalıyor: düzeltilmiş sürümle çalışan `web-ext` yayımı yok ([bağımlılıklar](docs/bagimliliklar.md)).
 - [ ] Google Drive senkronu yeni başlıkla gerçek bir hesapta denenmedi.
 - [x] 1.25.2 yayını: Play iç test ve kapalı test, GitHub (2026-12-23, PR #91). Emülatörde (API 36) on cihaz testi geçti; bağımsız güvenlik ve arayüz incelemelerinin bulguları aynı sürümde kapandı.
+
+### Bakım — Mozilla mağazası (2026-12-23)
+
+Eklenti 1.26.0'dan itibaren Mozilla'nın eklenti sitesinde (addons.mozilla.org) listelenen kanala geçiyor; mağaza yayını henüz yapılmadı. Aynı sürüm numarası iki kanala birden gönderilmez, iki ayrı derleme yapılmaz; eklenti kimliği `keykey@aaudraa.github.io` aynı kalır. Yalnızca GitHub'daki kurucu sürümünü etkiler (Store paketinde köprü yok, Android değişmedi).
+
+- [x] `extension/manifest.json`: `update_url` çıkarıldı; `data_collection_permissions.required` `authenticationInfo` ve `browsingActivity` oldu.
+- [x] Mağaza meta verisi `resources/firefox-eklenti/magaza.json`: ad, özet, açıklama, `privacy-security`, iki dil, `GPL-3.0-only`, Mozilla inceleyicisi notları.
+- [x] Yayın zinciri listelenen kanalda (`--channel listed`, `--amo-metadata`); `web-ext lint`'ten `--self-hosted` çıkarıldı. `updates.json` ve `keykey-zen-<sürüm>.xpi` eski kurulumlar (1.25.2 ve öncesi) için yayında kalır.
+- [x] Eklenti testleri: manifestte `update_url` yok ve veri bildirimi iki tür; `magaza.json` zorunlu alanları, iki dili ve 250 karakter sınırı.
+- [ ] Proje sahibi: 1.26.0 yayını, Mozilla incelemesi ve mağaza sayfası (mağaza yayını henüz yapılmadı).
 
 ## Riskler
 

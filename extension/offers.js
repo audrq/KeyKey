@@ -44,7 +44,8 @@
 
       /**
        * Yeni öneri. http (localhost dışında) için null. Yanıt: KeyKey'e
-       * gidecek istek ve yerini aldığı önerinin tokenı (`offerDone` için).
+       * gidecek istek, oluşan kayıt (`accept` için) ve yerini aldığı
+       * önerinin tokenı (`offerDone` için).
        */
       capture(tabId, origin, data, now) {
         if (!isSecure(origin)) return null;
@@ -61,13 +62,17 @@
         return {
           replaced: previous && previous.token ? previous.token : null,
           request,
+          entry,
         };
       },
 
-      /** KeyKey'in yanıtı: `skip` ya da yanıtsızsa öneri düşer. */
-      accept(tabId, reply) {
-        const entry = offers.get(tabId);
-        if (!entry) return null;
+      /**
+       * KeyKey'in yanıtı: `skip` ya da yanıtsızsa öneri düşer. [entry]
+       * yanıtın ait olduğu kayıttır (`capture`); yerini yenisi aldıysa ya
+       * da düştüyse null döner ve sekmenin önerisine dokunulmaz.
+       */
+      accept(tabId, entry, reply) {
+        if (!entry || offers.get(tabId) !== entry) return null;
         delete entry.password;
         if (!reply || typeof reply.token !== 'string' || !reply.state || reply.state === 'skip') {
           offers.delete(tabId);

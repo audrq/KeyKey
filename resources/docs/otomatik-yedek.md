@@ -84,6 +84,7 @@ Aynı anda tek yedek yazılır. Yazarken yeni bir değişiklik gelirse iş bitin
 ### Hata
 
 - Yazma başarısız olursa durum o oturum boyunca "yazılamadı" olur. İzin kalkmış, klasör silinmiş ya da yer kalmamış olabilir. Ayarlardaki satır ve yedek kartı bunu gösterir. Kart, kullanıcıyı klasörü yeniden seçmeye ya da elle yedeğe yönlendirir.
+- Zorunlu yedek (ana parola ya da kurtarma anahtarı değişince, senkron ya da geri yükleme birleşince) yazılamazsa bekleme işareti kalır; sonraki kayıt değişikliğinde ya da kasa açılınca yeniden denenir. İşaret cihazda durur, uygulama kapansa da kaybolmaz (1.26.0).
 - Son yedek zamanı ilerlemediği için hatırlatıcı her zamanki kuralla çalışmaya devam eder.
 
 ### Arayüz

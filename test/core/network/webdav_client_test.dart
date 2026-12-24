@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:keykey/core/backup/backup_codec.dart';
 import 'package:keykey/core/network/sync_transport.dart';
 import 'package:keykey/core/network/webdav_client.dart';
 
@@ -20,6 +21,12 @@ final class _FakeDav {
   int moveStatus = HttpStatus.created;
   bool corruptReads = false;
   Duration delay = Duration.zero;
+
+  /// Yalnızca PUT yanıtından önce beklenen süre: yavaş yükleme.
+  Duration putDelay = Duration.zero;
+
+  /// Gövde yanıtının parçaları arasında bu kadar beklenir: yavaş indirme.
+  Duration bodyPause = Duration.zero;
   bool folderExists = true;
 
   /// Gövde taşıyan yanıtların `Content-Encoding` başlığı; `gzip` ise gövde
@@ -80,6 +87,7 @@ final class _FakeDav {
         response.statusCode = HttpStatus.created;
         _controlEncoding(response);
       case 'PUT':
+        await Future<void>.delayed(putDelay);
         files[name!] = body.takeBytes();
         response.statusCode = HttpStatus.created;
       case 'GET':
@@ -132,6 +140,15 @@ final class _FakeDav {
         final end = i + 16 < body.length ? i + 16 : body.length;
         response.add(body.sublist(i, end));
         await response.flush();
+      }
+    } else if (bodyPause > Duration.zero) {
+      response.contentLength = body.length;
+      final step = body.length ~/ 6 + 1;
+      for (var i = 0; i < body.length; i += step) {
+        final end = i + step < body.length ? i + step : body.length;
+        response.add(body.sublist(i, end));
+        await response.flush();
+        await Future<void>.delayed(bodyPause);
       }
     } else {
       response.add(body);
@@ -348,6 +365,41 @@ void main() {
         // Yönlendirme izlenmez: ikinci istek gitmez.
         expect(dav.requests, hasLength(1), reason: '$status');
       }
+    });
+
+    test('büyük dosyanın aktarım süresi boyutuyla uzuyor', () async {
+      final slow = client(requestTimeout: const Duration(milliseconds: 500));
+      // 64 KiB için taban süreye 2 sn eklenir.
+      final data = bytes(64 * 1024);
+      dav.putDelay = const Duration(milliseconds: 1200);
+      await slow.write('keykey-sync-a1b2c3.keykey', data);
+
+      dav
+        ..putDelay = Duration.zero
+        ..bodyPause = const Duration(milliseconds: 200);
+      expect(await slow.read('keykey-sync-a1b2c3.keykey'), data);
+    });
+
+    test('akışı duran indirme beklenen süre dolmadan kesiliyor', () async {
+      dav
+        ..files['keykey-sync-a1b2c3.keykey'] = bytes(64 * 1024)
+        ..bodyPause = const Duration(seconds: 2);
+      await expectLater(
+        client(requestTimeout: const Duration(milliseconds: 500))
+            .read('keykey-sync-a1b2c3.keykey'),
+        fails(SyncFailureKind.offline),
+      );
+    });
+
+    test('aktarım süresi boyutla sınırlı biçimde uzuyor', () {
+      const base = Duration(seconds: 60);
+      expect(transferTimeout(base, 0), base);
+      expect(transferTimeout(base, 32 * 1024), const Duration(seconds: 61));
+      // Üst sınır: en büyük yedek dosyasının süresi.
+      expect(
+        transferTimeout(base, 1 << 40),
+        transferTimeout(base, BackupCodec.maxFileSize),
+      );
     });
 
     test('zaman aşımı ve kapalı sunucu bağlantı yok sayılıyor', () async {

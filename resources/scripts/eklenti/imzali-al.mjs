@@ -2,11 +2,17 @@
 // bekleyip indirir, SHA-256 özetini doğrular ve çıktıya atomik yazar.
 //
 // Kullanım:
-//   AMO_JWT_ISSUER=... AMO_JWT_SECRET=... node imzali-al.mjs <sürüm> <çıktı.xpi>
+//   AMO_JWT_ISSUER=... AMO_JWT_SECRET=... node imzali-al.mjs <sürüm> <çıktı.xpi> [dakika]
+// [dakika]: en çok bekleme süresi (pozitif tam sayı); verilmezse 20.
+// Çıkış kodu: 0 alındı; 44 sürüm Mozilla'da yok (404); 1 diğer hatalar.
 //
-// web-ext sign yüklemeyi tamamlayıp "Waiting for approval..." sırasında ağ
-// hatasıyla düşerse Mozilla aynı sürümü ikinci kez kabul etmez; bu betik
-// imzalı dosyayı doğrudan AMO v5 sürüm ayrıntısı uç noktasından alır.
+// Yayın zinciri sürümü `web-ext sign --approval-timeout 0` ile yalnızca
+// gönderir; onayı bekleyip imzalı dosyayı bu betik AMO v5 sürüm ayrıntısı uç
+// noktasından alır. Sürüm Mozilla'ya daha önce gitmişse (iş yeniden
+// çalıştırıldı; Mozilla aynı sürümü ikinci kez kabul etmez) yine buradan alınır.
+// Listelenen ve listelenmeyen kanalda dosya durumu beklemede `unreviewed`,
+// onaylanınca `public`, reddedilince ya da devre dışı kalınca `disabled`
+// olur; yalnızca public olunca indirilir.
 // Yalnızca Node yerleşik modüllerini kullanır (bağımlılıksız).
 
 import { createHash, createHmac, randomBytes } from 'node:crypto';
@@ -32,6 +38,19 @@ const REJECTED_FILE_STATUSES = new Set(['disabled', 'rejected', 'deleted']);
 const WAITING_FILE_STATUSES = new Set(['unreviewed']);
 
 class FatalError extends Error {}
+
+// Sürüm Mozilla'da hiç yok: gönderim reddedildi ya da tamamlanmadı.
+export class VersionNotFoundError extends Error {}
+const VERSION_NOT_FOUND_EXIT_CODE = 44;
+
+// Komut satırındaki isteğe bağlı bekleme süresi (dakika) → milisaniye.
+export function parseTimeoutMinutes(value) {
+  if (value === undefined) return DEFAULT_TIMEOUT_MS;
+  if (!/^[1-9]\d*$/.test(value)) {
+    throw new Error(`Geçersiz bekleme süresi (pozitif tam sayı dakika beklenir): '${value}'`);
+  }
+  return Number(value) * 60 * 1000;
+}
 
 async function discardBody(response) {
   try {
@@ -351,7 +370,9 @@ async function waitForPublicFile(version, deadline, ctx) {
     }
 
     await discardBody(response);
-    throw new Error(describeFatalHttpStatus(response.status, version, 'status'));
+    const message = describeFatalHttpStatus(response.status, version, 'status');
+    if (response.status === 404) throw new VersionNotFoundError(message);
+    throw new Error(message);
   }
 }
 
@@ -499,9 +520,9 @@ export async function fetchSignedAddon({
 }
 
 async function main() {
-  const [version, outputPath] = process.argv.slice(2);
+  const [version, outputPath, minutes] = process.argv.slice(2);
   if (!version || !outputPath) {
-    process.stderr.write('Kullanım: node imzali-al.mjs <sürüm> <çıktı.xpi>\n');
+    process.stderr.write('Kullanım: node imzali-al.mjs <sürüm> <çıktı.xpi> [dakika]\n');
     process.exitCode = 1;
     return;
   }
@@ -512,10 +533,11 @@ async function main() {
       outputPath,
       issuer: process.env.AMO_JWT_ISSUER ?? '',
       secret: process.env.AMO_JWT_SECRET ?? '',
+      timeoutMs: parseTimeoutMinutes(minutes),
     });
   } catch (err) {
     process.stderr.write(`HATA: ${err instanceof Error ? err.message : String(err)}\n`);
-    process.exitCode = 1;
+    process.exitCode = err instanceof VersionNotFoundError ? VERSION_NOT_FOUND_EXIT_CODE : 1;
   }
 }
 

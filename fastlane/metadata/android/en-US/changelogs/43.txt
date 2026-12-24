@@ -1,0 +1,6 @@
+KeyKey is now open to everyone on Google Play! No account, no server, no ads.
+
+• Encrypted vault: Your passwords, cards and notes stay on your phone; unlock with your master password or fingerprint.
+• Autofill & passkeys: Fills logins and cards in apps and browsers, with passkeys on Android 14+.
+• 2FA codes: Keep your verification codes in one place; scan a QR code to add one.
+• Backup & sync: Take encrypted backups, or sync your devices with Google Drive or your own server.

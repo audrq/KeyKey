@@ -156,7 +156,7 @@ class KeyKeyAutofillService : AutofillService() {
         inlineSpecs: List<InlinePresentationSpec>,
     ): FillResponse {
         val datasets = buildList {
-            if (parsed.form.hasCredentials) {
+            if (parsed.form.hasFillableCredentials) {
                 add(
                     Suggestion(
                         AutofillActivity.ACTION_FILL_LOGIN,

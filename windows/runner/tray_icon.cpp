@@ -19,6 +19,7 @@ TrayIcon::TrayIcon(HWND window)
       taskbar_created_(::RegisterWindowMessageW(L"TaskbarCreated")) {}
 
 TrayIcon::~TrayIcon() {
+  ::KillTimer(window_, kRetryTimer);
   if (!added_) return;
   NOTIFYICONDATAW data{sizeof(data)};
   data.hWnd = window_;
@@ -34,6 +35,11 @@ void TrayIcon::SetTexts(std::wstring open, std::wstring lock,
   if (!added_) Add();
 }
 
+bool TrayIcon::Ensure() {
+  if (!added_ && !open_.empty()) Add();
+  return added_;
+}
+
 void TrayIcon::Add() {
   NOTIFYICONDATAW data{sizeof(data)};
   data.hWnd = window_;
@@ -45,8 +51,16 @@ void TrayIcon::Add() {
       ::GetSystemMetrics(SM_CXSMICON), ::GetSystemMetrics(SM_CYSMICON),
       LR_DEFAULTCOLOR));
   wcscpy_s(data.szTip, L"KeyKey");
-  added_ = ::Shell_NotifyIconW(NIM_ADD, &data) != FALSE;
+  // Ekleme reddedilse de simge durabilir (yinelenen TaskbarCreated ya da
+  // zaman aşımına uğrayan ekleme): güncelleme başarılıysa vardır.
+  added_ = ::Shell_NotifyIconW(NIM_ADD, &data) != FALSE ||
+           ::Shell_NotifyIconW(NIM_MODIFY, &data) != FALSE;
   if (data.hIcon) ::DestroyIcon(data.hIcon);
+  if (added_ || retries_ >= kRetries) {
+    ::KillTimer(window_, kRetryTimer);
+  } else {
+    ::SetTimer(window_, kRetryTimer, kRetryMs, nullptr);
+  }
 }
 
 std::optional<TrayIcon::Command> TrayIcon::ShowMenu() {
@@ -80,7 +94,13 @@ std::optional<TrayIcon::Command> TrayIcon::ShowMenu() {
 std::optional<std::optional<TrayIcon::Command>> TrayIcon::OnMessage(
     UINT message, WPARAM wparam, LPARAM lparam) {
   if (message == taskbar_created_ && taskbar_created_ != 0) {
+    retries_ = 0;
     if (!open_.empty()) Add();
+    return std::optional<Command>();
+  }
+  if (message == WM_TIMER && wparam == kRetryTimer) {
+    retries_++;
+    Add();
     return std::optional<Command>();
   }
   if (message != kCallbackMessage) return std::nullopt;

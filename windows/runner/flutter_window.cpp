@@ -1,12 +1,26 @@
 #include "flutter_window.h"
 
+#include <chrono>
 #include <optional>
 
 #include "flutter/generated_plugin_registrant.h"
 #include "app_packages_api.h"
 #include "clipboard_api.h"
 #include "web_link_api.h"
+#include "window_messages.h"
 #include "window_protection.h"
+
+namespace {
+
+constexpr UINT_PTR kNudgeTimer = 0x4B4E;
+constexpr UINT kNudgeRetryMs = 200;
+constexpr int kNudgeAttempts = 10;
+// Motor yeni boyutun karesini en çok 100 ms bekler
+// (flutter_windows_view.cc, kWindowResizeTimeout). Bundan kısa süren
+// boyutlandırmanın karesi gelmiştir.
+constexpr std::chrono::milliseconds kFramePresented{90};
+
+}  // namespace
 
 FlutterWindow::FlutterWindow(const flutter::DartProject& project,
                              bool start_hidden)
@@ -85,10 +99,63 @@ void FlutterWindow::OnDestroy() {
   Win32Window::OnDestroy();
 }
 
+// Motor, boyutlandırmanın karesi 100 ms'de gelmezse o boyutu beklemeye
+// devam eder. Kare çizilmeden pencere eski boyuta dönerse yüzey zaten o
+// boyuttadır: beklenen boyut sıfırlanmaz, sonraki her kare reddedilir ve
+// pencere donar ya da beyaz kalır (gizle-göster ve ForceRedraw çözmez).
+// Yalnızca yüzeyden farklı yeni bir boyut çözer. Flutter penceresi büyütülür
+// (fazlası üst pencerede kırpılır, görünmez); kare gelmeden geri alınmaz,
+// yoksa aynı takılma yeniden oluşurdu.
+void FlutterWindow::NudgeSurface() {
+  ::KillTimer(GetHandle(), kNudgeTimer);
+  if (!flutter_controller_) return;
+  HWND child = flutter_controller_->view()->GetNativeWindow();
+  RECT area = GetClientArea();
+  // Simge durumunda istemci alanı yok; geri açılınca yeniden denenir.
+  if (area.right <= 0 || area.bottom <= 0) {
+    nudge_ = 0;
+    return;
+  }
+  // Her denemede bir öncekinden farklı bir boyut (1-3 piksel fazla).
+  const int extra = 1 + nudge_++ % 3;
+  const auto start = std::chrono::steady_clock::now();
+  ::MoveWindow(child, 0, 0, area.right, area.bottom + extra, FALSE);
+  const bool presented =
+      std::chrono::steady_clock::now() - start < kFramePresented;
+  if (!presented && nudge_ < kNudgeAttempts) {
+    ::SetTimer(GetHandle(), kNudgeTimer, kNudgeRetryMs, nullptr);
+    return;
+  }
+  nudge_ = 0;
+  // Beklerken pencere boyutu değişmiş olabilir: o anki boyut.
+  area = GetClientArea();
+  ::MoveWindow(child, 0, 0, area.right, area.bottom, FALSE);
+}
+
 LRESULT
 FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
                               WPARAM const wparam,
                               LPARAM const lparam) noexcept {
+  // Gizliyken ya da simge durumundan gösterilen pencere dürtülür. İleti
+  // sıraya girer: ShowWindow'un (ve ilk kare geri çağrısının) içinden
+  // boyutlandırılmaz.
+  if (message == keykey::window_message::kSurfaceNudge ||
+      (message == WM_TIMER && wparam == kNudgeTimer)) {
+    NudgeSurface();
+    return 0;
+  }
+  if (message == WM_WINDOWPOSCHANGED &&
+      (reinterpret_cast<const WINDOWPOS*>(lparam)->flags & SWP_SHOWWINDOW)) {
+    ::PostMessageW(hwnd, keykey::window_message::kSurfaceNudge, 0, 0);
+  }
+  if (message == WM_SIZE) {
+    if (wparam == SIZE_MINIMIZED) {
+      minimized_ = true;
+    } else if (minimized_) {
+      minimized_ = false;
+      ::PostMessageW(hwnd, keykey::window_message::kSurfaceNudge, 0, 0);
+    }
+  }
   // Pencere boyutu ve konumu: en küçük boyut yanıtlanır, kapanışta yazılır.
   if (geometry_) {
     if (auto result = geometry_->OnMessage(message, wparam, lparam)) {

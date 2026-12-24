@@ -9,6 +9,7 @@ import 'package:keykey/core/crypto/crypto_exceptions.dart';
 import 'package:keykey/core/platform/document_files.dart';
 import 'package:keykey/core/vault/vault_session.dart';
 import 'package:keykey/features/backup/application/backup_service.dart';
+import 'package:keykey/features/backup/application/plaintext_exporter.dart';
 import 'package:keykey/features/backup/presentation/auto_backup_tile.dart';
 import 'package:keykey/features/backup/presentation/restore_screen.dart';
 import 'package:keykey/features/lock/application/external_activity_gate.dart';
@@ -28,6 +29,7 @@ Future<bool> backUpVault(BuildContext context, WidgetRef ref) async {
   final snack = kkSnackFor(context);
   final settings = ref.read(settingsControllerProvider.notifier);
   final files = ref.read(documentFilesProvider);
+  final exporter = ref.read(plaintextExporterProvider);
   final now = ref.read(backupClockProvider)();
   final Uint8List bytes;
   try {
@@ -37,6 +39,14 @@ Future<bool> backUpVault(BuildContext context, WidgetRef ref) async {
   } on BackupTooLargeException {
     snack(l10n.backupTooLarge);
     return false;
+  }
+  var unreadable = 0;
+  try {
+    unreadable = await exporter.unreadableCount(status.session);
+  } on VaultLockedException {
+    return false;
+  } on Exception {
+    // Sayılamadı; yedek yine alınır.
   }
   final result = await ref
       .read(externalActivityGateProvider.notifier)
@@ -57,7 +67,11 @@ Future<bool> backUpVault(BuildContext context, WidgetRef ref) async {
       } on VaultLockedException {
         // Dosya kaydedildi; kasa kilitlendiği için zaman yazılamadı.
       }
-      snack(l10n.backupSaved);
+      snack(
+        unreadable > 0
+            ? l10n.backupSavedUnreadable(unreadable)
+            : l10n.backupSaved,
+      );
       return true;
     case DocumentSaveResult.cancelled:
       return false;

@@ -544,6 +544,11 @@ void DesktopApiImpl::ShowMain() {
     return;
   }
   events_.OnShowRequested(Ignore, IgnoreError);
+  // Zaten ekrandaki pencerede gösterme iletisi oluşmaz; donmuşsa "Aç" da
+  // çözsün.
+  if (::IsWindowVisible(window_) && !::IsIconic(window_)) {
+    ::PostMessageW(window_, window_message::kSurfaceNudge, 0, 0);
+  }
   ::ShowWindow(window_, ::IsIconic(window_) ? SW_RESTORE : SW_SHOW);
   ::SetForegroundWindow(window_);
 }
@@ -575,9 +580,9 @@ std::optional<LRESULT> DesktopApiImpl::OnMessage(UINT message, WPARAM wparam,
       ShowMain();
       return 0;
     case WM_CLOSE:
-      // Kullanıcının X'i ya da Alt+F4: ayar açıksa ve simge varsa pencere
-      // gizlenir. Kip açıkken X kipi kapatır.
-      if (quitting_ || !close_to_tray_ || !tray_) break;
+      // Kullanıcının X'i ya da Alt+F4: ayar açıksa ve simge gerçekten
+      // eklendiyse pencere gizlenir. Kip açıkken X kipi kapatır.
+      if (quitting_ || !close_to_tray_ || !tray_ || !tray_->Ensure()) break;
       if (quick_fill_) {
         events_.OnQuickFillFocusLost(Ignore, IgnoreError);
         return 0;

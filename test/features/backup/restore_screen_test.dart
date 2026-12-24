@@ -166,6 +166,24 @@ void main() {
       expect(marks.enabledAt, isNotNull);
     });
 
+    testWidgets('dosyada okunamayan kayıt varsa senkrondan kurulmuyor', (
+      tester,
+    ) async {
+      restores.skippedCount = 1;
+      sync.folder = FolderOtherVault(restores.parse(backup));
+      await connect(tester);
+      await typeSecret(tester, FakeRestoreService.password);
+
+      expect(find.widgetWithText(FilledButton, 'Geri yükle'), findsNothing);
+      expect(
+        find.text(
+          'Yedek bozuk ya da değiştirilmiş. Hiçbir şey geri yüklenmedi.',
+        ),
+        findsOneWidget,
+      );
+      expect(restores.replaces, 0);
+    });
+
     testWidgets('eski notlar silinemezse kurulmuyor', (tester) async {
       sync
         ..folder = FolderOtherVault(restores.parse(backup))
@@ -315,6 +333,21 @@ void main() {
         findsOneWidget,
       );
       expect(find.textContaining('3 parola ve 2 2FA hesabı'), findsNothing);
+    });
+
+    testWidgets('okunamayan kayıt sayısı özette söyleniyor', (tester) async {
+      restores.skippedCount = 2;
+      await openFromSetup(tester);
+      await typeSecret(tester, FakeRestoreService.password);
+
+      expect(
+        find.text(
+          '2 kayıt okunamadığı için alınmayacak. Yedek dosyasını başka bir '
+          'klasöre kopyalayıp sakla.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.widgetWithText(FilledButton, 'Geri yükle'), findsOneWidget);
     });
 
     testWidgets('geri yükleyince kasa açılıyor', (tester) async {
@@ -472,6 +505,26 @@ void main() {
     testWidgets('seçici açıkken kasa kilitlenmiyor', (tester) async {
       await openFromSettings(tester);
       expect(documents.gateWasActive, isTrue);
+    });
+
+    testWidgets('değiştirme onayı okunamayan kayıt sayısını söylüyor', (
+      tester,
+    ) async {
+      restores.skippedCount = 1;
+      await openFromSettings(tester);
+      await tester.tap(find.text('Kasanın yerine yedeği koy'));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.descendant(
+          of: find.byType(BottomSheet),
+          matching: find.textContaining('1 kayıt okunamadığı için'),
+        ),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('Vazgeç'));
+      await tester.pumpAndSettle();
+      expect(restores.replaces, 0);
     });
 
     testWidgets('birleştirme sayıları söylüyor ve geri dönüyor', (

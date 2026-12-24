@@ -4,6 +4,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:drift/native.dart';
+import 'package:fake_async/fake_async.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:keykey/core/crypto/vault_header.dart';
@@ -1022,6 +1023,50 @@ void main() {
       expect(api.sent.last.$2['result'], 'failed');
     });
 
+    BrowserBridge bridge() => container.read(browserBridgeProvider.notifier);
+
+    Future<String> offerOn(int connection) async {
+      api.sent.clear();
+      link.onMessage(
+        connection,
+        jsonEncode({'v': 1, ...offer(origin: 'https://gitlab.com')}),
+      );
+      for (var i = 0; i < 200 && api.sent.isEmpty; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+      }
+      return api.sent.last.$2['token']! as String;
+    }
+
+    test('bağlantı kopunca yalnızca onun önerileri silinir', () async {
+      link.onConnection(2, true);
+      await pumpEventQueue();
+      final first = await offerOn(1);
+      final second = await offerOn(2);
+      expect(bridge().heldOffers, {first, second});
+      link.onConnection(1, false);
+      await pumpEventQueue();
+      expect(bridge().heldOffers, {second});
+    });
+
+    test('bağlantı kopunca bekleyen düzenleme silinmez', () async {
+      container.read(vaultControllerProvider.notifier).lock();
+      await pumpEventQueue();
+      final token = (await ask(offer()))['token']! as String;
+      expect(await act(token, 'edit'), 'editing');
+      link.onConnection(1, false);
+      await pumpEventQueue();
+      expect(bridge().hasPendingEdit, isTrue);
+    });
+
+    test('yanıtı beklerken kopan bağlantının önerisi tutulmaz', () async {
+      link
+        ..onMessage(1, jsonEncode({'v': 1, ...offer()}))
+        ..onConnection(1, false);
+      await pumpEventQueue(times: 50);
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+      expect(bridge().heldOffers, isEmpty);
+    });
+
     test('gerçek veritabanında tarayıcı parola güncellemesi senkronun yazdığı '
         'alanları ezmez', () async {
       final db = VaultDatabase(NativeDatabase.memory());
@@ -1118,6 +1163,172 @@ void main() {
       expect(saved.notes, 'senkron-notu');
       expect(saved.favorite, isTrue);
       expect(saved.folder, 'Geliştirme');
+    });
+  });
+
+  // Olay gelmese de süresi dolan şifre bellekten silinir.
+  group('kaydetme önerisinin süresi', () {
+    /// Zamanlayıcıların sahte zamanda kurulması için kapsayıcı [FakeAsync]
+    /// içinde yaratılır; disk işi yapan dosyalar verilmez.
+    void timed(
+      void Function(
+        FakeAsync async,
+        BrowserBridge bridge,
+        ProviderContainer container,
+      )
+      body,
+    ) {
+      FakeAsync().run((async) {
+        final timedLink = BrowserLink(api = FakeBrowserApi(), listen: false);
+        link = timedLink;
+        final container =
+            ProviderContainer(
+                overrides: [
+                  vaultServiceProvider.overrideWithValue(service),
+                  initialVaultStatusProvider.overrideWithValue(
+                    VaultOpen(service.newSession()),
+                  ),
+                  loginRepositoryFactoryProvider.overrideWithValue(
+                    (_) => FakeLoginRepository(items: []),
+                  ),
+                  publicSuffixListProvider.overrideWith((ref) => psl),
+                  browserLinkProvider.overrideWithValue(timedLink),
+                  desktopBridgeProvider.overrideWithValue(
+                    DesktopBridge(desktop, listen: false),
+                  ),
+                  lockClockProvider.overrideWithValue(clock),
+                ],
+              )
+              ..listen(browserBridgeProvider, (_, _) {})
+              ..listen(loginsControllerProvider, (_, _) {});
+        timedLink.onConnection(1, true);
+        async.flushMicrotasks();
+        body(async, container.read(browserBridgeProvider.notifier), container);
+        container.dispose();
+        async.flushMicrotasks();
+      });
+    }
+
+    void send(FakeAsync async, Map<String, Object?> message) {
+      link.onMessage(1, jsonEncode({'v': 1, ...message}));
+      async.flushMicrotasks();
+    }
+
+    String offered(FakeAsync async) {
+      send(async, {
+        'id': 11,
+        'type': 'offer',
+        'origin': 'https://gitlab.com',
+        'username': 'yeni',
+        'password': 'yeni-parola',
+      });
+      return api.sent.last.$2['token']! as String;
+    }
+
+    void pass(FakeAsync async, Duration duration) {
+      clock.advance(duration);
+      async.elapse(duration);
+    }
+
+    test('olay gelmeden süresi dolan öneri silinir, sonraki kalır', () {
+      timed((async, bridge, _) {
+        final first = offered(async);
+        pass(async, const Duration(minutes: 1));
+        final second = offered(async);
+        expect(bridge.heldOffers, {first, second});
+        pass(async, const Duration(minutes: 1, seconds: 1));
+        expect(bridge.heldOffers, {second});
+        pass(async, const Duration(minutes: 1));
+        expect(bridge.heldOffers, isEmpty);
+        expect(async.pendingTimers, isEmpty);
+      });
+    });
+
+    test('olay gelmeden süresi dolan bekleyen düzenleme silinir', () {
+      timed((async, bridge, container) {
+        container.read(vaultControllerProvider.notifier).lock();
+        async.flushMicrotasks();
+        final token = offered(async);
+        send(async, {
+          'id': 12,
+          'type': 'offerAction',
+          'token': token,
+          'action': 'edit',
+        });
+        expect(bridge.hasPendingEdit, isTrue);
+        pass(async, BrowserBridge.editLifetime - const Duration(seconds: 2));
+        expect(bridge.hasPendingEdit, isTrue);
+        pass(async, const Duration(seconds: 3));
+        expect(bridge.hasPendingEdit, isFalse);
+        expect(async.pendingTimers, isEmpty);
+      });
+    });
+
+    test('erken dönen zamanlayıcı silmez, geç dönen siler', () {
+      timed((async, bridge, _) {
+        final token = offered(async);
+        // Saat ilerlemeden dönen zamanlayıcılar.
+        async.elapse(const Duration(minutes: 10));
+        expect(bridge.heldOffers, {token});
+        // Uyku: saat ilerlemiş, zamanlayıcı ancak sonradan dönüyor.
+        clock.advance(const Duration(hours: 1));
+        async.elapse(const Duration(seconds: 15));
+        expect(bridge.heldOffers, isEmpty);
+      });
+    });
+
+    test('Hello beklerken süre dolsa da süren kaydetme tamamlanır', () {
+      timed((async, bridge, container) {
+        final gate = Completer<void>();
+        service
+          ..biometricSupportValue = BiometricSupport.available
+          ..biometricEnabled = true
+          ..nextBiometric = const BiometricSuccess(null)
+          ..biometricGate = gate;
+        container.read(vaultControllerProvider.notifier).lock();
+        async.flushMicrotasks();
+        final token = offered(async);
+        send(async, {
+          'id': 12,
+          'type': 'offerAction',
+          'token': token,
+          'action': 'save',
+        });
+        pass(async, BrowserBridge.tokenLifetime + const Duration(seconds: 1));
+        expect(bridge.heldOffers, isEmpty);
+        gate.complete();
+        async.elapse(const Duration(seconds: 5));
+        expect(api.sent.last.$2['result'], 'saved');
+      });
+    });
+
+    test('offerDone ile liste boşalınca zamanlayıcı durur', () {
+      timed((async, bridge, _) {
+        final token = offered(async);
+        send(async, {'type': 'offerDone', 'token': token});
+        expect(bridge.heldOffers, isEmpty);
+        expect(async.pendingTimers, isEmpty);
+      });
+    });
+
+    test('kapanışta liste temizlenir, bekleyen zamanlayıcı kalmaz', () {
+      timed((async, bridge, container) {
+        container.read(vaultControllerProvider.notifier).lock();
+        async.flushMicrotasks();
+        final token = offered(async);
+        send(async, {
+          'id': 12,
+          'type': 'offerAction',
+          'token': token,
+          'action': 'edit',
+        });
+        offered(async);
+        container.dispose();
+        async.flushMicrotasks();
+        expect(bridge.heldOffers, isEmpty);
+        expect(bridge.hasPendingEdit, isFalse);
+        expect(async.pendingTimers, isEmpty);
+      });
     });
   });
 }

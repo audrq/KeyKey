@@ -252,4 +252,22 @@ void main() {
       'keykey-backup-2026-03-09.keykey',
     );
   });
+
+  test(
+    'bekleyen yedek işareti kalıcı, kasa değiştirilince siliniyor',
+    () async {
+      BackupService service() => BackupService(sodium: sodium, store: store);
+      expect(await service().isPending(), isFalse);
+
+      await service().setPending(pending: true);
+      expect(await service().isPending(), isTrue);
+
+      await service().setPending(pending: false);
+      expect(await service().isPending(), isFalse);
+
+      await service().setPending(pending: true);
+      await store.replaceVault(session.header, const []);
+      expect(await service().isPending(), isFalse);
+    },
+  );
 }
