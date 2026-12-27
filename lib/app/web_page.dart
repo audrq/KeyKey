@@ -12,7 +12,7 @@ const keyKeyExtensionPage =
 
 /// KeyKey'in sitesi (GitHub Pages): gizlilik bildirimi ve kullanım koşulları.
 /// Kaynağı `resources/site`.
-const keyKeySite = 'https://audrq.github.io/KeyKey';
+const keyKeySite = 'https://keykey.audrqq.com';
 
 /// Gizlilik bildirimi arayüz dilinde; Türkçe dışında İngilizcesi.
 Uri privacyPage(BuildContext context) {

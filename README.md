@@ -12,7 +12,7 @@
 [![Windows 11](https://img.shields.io/badge/Windows-11-0078D4?logo=windows11&logoColor=white)](https://apps.microsoft.com/detail/9N6RL9152D21)
 [![Lisans: GPL-3.0](https://img.shields.io/badge/lisans-GPL--3.0-blue)](LICENSE)
 
-[Kullanım kılavuzu](resources/docs/kullanim.md) · [Güvenlik tasarımı](resources/docs/guvenlik-tasarimi.md) · [Site](https://audrq.github.io/KeyKey/) · [Gizlilik](https://audrq.github.io/KeyKey/gizlilik/) · [Değişiklik günlüğü](resources/CHANGELOG.md) · [English](#in-english)
+[Kullanım kılavuzu](resources/docs/kullanim.md) · [Güvenlik tasarımı](resources/docs/guvenlik-tasarimi.md) · [Site](https://keykey.audrqq.com/) · [Gizlilik](https://keykey.audrqq.com/gizlilik/) · [Değişiklik günlüğü](resources/CHANGELOG.md) · [English](#in-english)
 
 <img src="resources/design/kilavuz/04-kasa-listesi.webp" width="190" alt="Kasa listesi">
 <img src="resources/design/kilavuz/09-2fa-kodlari.webp" width="190" alt="2FA kodları">
@@ -68,7 +68,7 @@
 - **Kendi kriptografimizi yazmıyoruz.** Kasa denenmiş [libsodium](https://libsodium.org) kütüphanesiyle şifrelenir: ana paroladan anahtar türetmek için **Argon2id**, verileri şifrelemek için **XChaCha20-Poly1305**.
 - **Standart algoritmalar test vektörleriyle doğrulanır.** 2FA kodları (TOTP, HOTP) ve başka uygulamaların şifreli dışa aktarmalarını açmak için gereken birkaç algoritmayı biz uyguluyoruz; hepsi RFC test vektörleriyle sınanır.
 - **Arka kapı yok.** Ana parola hiçbir yerde saklanmaz. Onu ve kurtarma anahtarını birlikte kaybedersen verilerin geri getirilemez. Senkron sunucusu da yalnızca şifreli dosya görür.
-- **Veri toplanmaz.** KeyKey'de analitik, reklam ya da hata raporlama yok ([gizlilik bildirimi](https://audrq.github.io/KeyKey/gizlilik/)).
+- **Veri toplanmaz.** KeyKey'de analitik, reklam ya da hata raporlama yok ([gizlilik bildirimi](https://keykey.audrqq.com/gizlilik/)).
 
 Neyin korunduğu ve neyin korunmadığı, [güvenlik tasarımı belgesinin](resources/docs/guvenlik-tasarimi.md) "Tehdit modeli" ve "Bilinen sınırlar" bölümlerinde. Projenin OWASP MASVS'e göre yaptığı kendi denetimi [denetim belgesinde](resources/docs/guvenlik-denetimi.md).
 
@@ -137,8 +137,8 @@ KeyKey is an open-source password manager and 2FA authenticator for Android 11+ 
 - **Get it:** Android on [Google Play](https://play.google.com/store/apps/details?id=io.github.aaudraa.keykey). Windows on the [Microsoft Store](https://apps.microsoft.com/detail/9N6RL9152D21), or as an unsigned installer in [GitHub releases](https://github.com/audrq/KeyKey/releases/latest) (check its SHA-256 against the release notes; SmartScreen: "More info" → "Run anyway").
 - **Browser extension** — Install KeyKey with the Windows installer from GitHub, then open [Mozilla Add-ons](https://addons.mozilla.org/firefox/addon/keykey-password-manager/) in Zen or Firefox and add KeyKey.
 - **About:** most of the code was written with an AI coding assistant; the owner set the direction and tested it on their own phone and computer. KeyKey has not had an independent security audit. Its most critical parts (crypto, lock, sync, backup, autofill) went through a multi-agent AI review, and the findings were fixed.
-- **English documents:** [security design summary](resources/docs/security-summary.md), [privacy policy](https://audrq.github.io/KeyKey/privacy/), [terms of use](https://audrq.github.io/KeyKey/terms/) and [security policy](.github/SECURITY.md#security-policy).
+- **English documents:** [security design summary](resources/docs/security-summary.md), [privacy policy](https://keykey.audrqq.com/privacy/), [terms of use](https://keykey.audrqq.com/terms/) and [security policy](.github/SECURITY.md#security-policy).
 
 ## Lisans
 
-© 2026 KeyKey geliştiricileri. KeyKey, [GNU GPL v3.0](LICENSE) lisansıyla dağıtılır: kaynak kodunu inceleyebilir, değiştirebilir ve aynı lisansla paylaşabilirsin. Google Drive senkronu için Google Play hizmetleri kütüphaneleriyle birlikte dağıtılabilmesine [ek izin](resources/LISANS-EK-IZNI.md) verilmiştir (GPL-3.0 madde 7). KeyKey **hiçbir garanti olmadan**, olduğu gibi sunulur (lisansın 15. ve 16. maddeleri). Uygulamayı ilk açtığında [kullanım koşulları](https://audrq.github.io/KeyKey/kosullar/) ([English](https://audrq.github.io/KeyKey/terms/)) gösterilir. Kullanılan kütüphanelerin lisansları uygulamada Ayarlar → Hakkında → Lisanslar'da ve [bağımlılıklar belgesinde](resources/docs/bagimliliklar.md).
+© 2026 KeyKey geliştiricileri. KeyKey, [GNU GPL v3.0](LICENSE) lisansıyla dağıtılır: kaynak kodunu inceleyebilir, değiştirebilir ve aynı lisansla paylaşabilirsin. Google Drive senkronu için Google Play hizmetleri kütüphaneleriyle birlikte dağıtılabilmesine [ek izin](resources/LISANS-EK-IZNI.md) verilmiştir (GPL-3.0 madde 7). KeyKey **hiçbir garanti olmadan**, olduğu gibi sunulur (lisansın 15. ve 16. maddeleri). Uygulamayı ilk açtığında [kullanım koşulları](https://keykey.audrqq.com/kosullar/) ([English](https://keykey.audrqq.com/terms/)) gösterilir. Kullanılan kütüphanelerin lisansları uygulamada Ayarlar → Hakkında → Lisanslar'da ve [bağımlılıklar belgesinde](resources/docs/bagimliliklar.md).

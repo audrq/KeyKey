@@ -46,8 +46,18 @@ test('magaza.json: ad, özet, açıklama ve sayfa adresi iki dilde', () => {
   }
   assert.equal(magaza.name.tr, 'KeyKey Parola Yöneticisi');
   assert.equal(magaza.name['en-US'], 'KeyKey Password Manager');
-  assert.equal(magaza.homepage.tr, 'https://audrq.github.io/KeyKey/');
-  assert.equal(magaza.homepage['en-US'], 'https://audrq.github.io/KeyKey/en/');
+  assert.ok(
+    magaza.description.tr.includes(
+      '[keykey.audrqq.com/gizlilik/](https://keykey.audrqq.com/gizlilik/)',
+    ),
+  );
+  assert.ok(
+    magaza.description['en-US'].includes(
+      '[keykey.audrqq.com/privacy/](https://keykey.audrqq.com/privacy/)',
+    ),
+  );
+  assert.equal(magaza.homepage.tr, 'https://keykey.audrqq.com/');
+  assert.equal(magaza.homepage['en-US'], 'https://keykey.audrqq.com/en/');
 });
 
 test('magaza.json: özetler 250 karakteri geçmiyor', () => {

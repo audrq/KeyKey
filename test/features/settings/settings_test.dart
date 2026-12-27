@@ -355,7 +355,7 @@ void main() {
     for (final (title, url) in [
       ('Kaynak kod', 'https://github.com/audrq/KeyKey'),
       ('Sorun bildir', 'https://github.com/audrq/KeyKey/issues'),
-      ('Gizlilik bildirimi', 'https://audrq.github.io/KeyKey/gizlilik/'),
+      ('Gizlilik bildirimi', 'https://keykey.audrqq.com/gizlilik/'),
     ]) {
       testWidgets('"$title" tarayıcıda açılıyor', (tester) async {
         final links = RecordingWebLinks();
@@ -397,7 +397,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(links.opened, [
-        Uri.parse('https://audrq.github.io/KeyKey/privacy/'),
+        Uri.parse('https://keykey.audrqq.com/privacy/'),
       ]);
     });
 

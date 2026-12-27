@@ -6,9 +6,8 @@ title: KeyKey
 description: Parolaların ve 2FA kodların tek bir şifreli kasada. Hesap yok, reklam yok.
 description_en: Your passwords and 2FA codes in one encrypted vault. No account, no ads.
 lang: tr
-# Site depo adının altında yayımlanır; bağlantılar bu öneki taşır.
-baseurl: /KeyKey
-url: https://audrq.github.io
+baseurl: ""
+url: https://keykey.audrqq.com
 plugins:
   - jekyll-relative-links
 relative_links:
