@@ -576,8 +576,9 @@ std::optional<LRESULT> DesktopApiImpl::OnMessage(UINT message, WPARAM wparam,
     }
   }
   switch (message) {
-    case kShowRequestMessage:
-      ShowMain();
+    case window_message::kShowRequest:
+      // Devir sırasında elle açılan kopya eski süreçte Hello başlatmasın.
+      if (!quitting_) ShowMain();
       return 0;
     case WM_CLOSE:
       // Kullanıcının X'i ya da Alt+F4: ayar açıksa ve simge gerçekten
@@ -622,7 +623,7 @@ std::optional<LRESULT> DesktopApiImpl::OnMessage(UINT message, WPARAM wparam,
       break;
     case WM_HOTKEY:
       if (wparam != kHotkeyId) break;
-      OnHotkey();
+      if (!quitting_) OnHotkey();
       return 0;
     case kFocusTargetMessage:
       focus_ok_ = FocusTarget();

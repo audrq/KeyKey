@@ -1165,13 +1165,13 @@
   "@termsContinue": {
     "description": "Terms: button that records acceptance and continues."
   },
-  "aboutSource": "Source code",
-  "@aboutSource": {
-    "description": "About row that opens the source code on GitHub."
+  "aboutWebsite": "KeyKey website",
+  "@aboutWebsite": {
+    "description": "About row that opens the KeyKey website."
   },
   "aboutIssues": "Report a problem",
   "@aboutIssues": {
-    "description": "About row that opens the GitHub issue list."
+    "description": "About row that opens the contact section of the KeyKey website."
   },
   "aboutPrivacy": "Privacy policy",
   "@aboutPrivacy": {
@@ -3989,7 +3989,7 @@
     }
   },
   "zenExtensionNotConnected": "Not connected · tap to install",
-  "zenExtensionHelp": "Click a sign-in field in Zen or Firefox and KeyKey suggests that site's items right below it; click one to fill. The list only shows items whose website matches, and the password goes only to the page you clicked, only for the item you picked.\n\nTo install, tap this row: KeyKey's latest GitHub release opens. Click the keykey-zen-….xpi file there in Zen or Firefox and choose \"Add\". The extension connects by itself while KeyKey is open.",
+  "zenExtensionHelp": "Click a sign-in field in Zen or Firefox and choose an item for that site. KeyKey sends only the selected password to that page.\n\nTap this row to open Mozilla Add-ons. Add the extension to Zen or Firefox. It connects automatically while KeyKey is open.",
   "zenExtensionOutdated": "Old version {version} · tap to update",
   "@zenExtensionOutdated": {
     "placeholders": {
@@ -4045,7 +4045,7 @@
   "updateDownloading": "Downloading…",
   "updateFailed": "Couldn't download or verify the update. Try again.",
   "settingsCheckUpdates": "Check for updates",
-  "settingsCheckUpdatesHelp": "Once a day KeyKey asks GitHub for its latest version. The only thing sent is KeyKey's version; your vault goes nowhere.",
+  "settingsCheckUpdatesHelp": "Once a day, KeyKey checks its website for updates. It sends only the installed version number. Your vault stays on your device.",
   "settingsCheckNow": "Check now",
   "updateUpToDate": "KeyKey is up to date",
   "updateFound": "KeyKey {version} is out; you can install it from the home screen",

@@ -6,7 +6,7 @@ Durum: onaylandı ve yapıldı (2026-12-07, 1.19.0); plan: [2026-12-07](../planl
 
 Proje sahibi bilgisayarda KeyKey'i kullanamıyor: otomatik doldurma yok, kullanıcı adı ve parola her seferinde kopyala-yapıştırla taşınıyor. Bilgisayarda Zen tarayıcısında (Firefox tabanlı) ve tarayıcı dışında Steam, Discord gibi uygulamalarda giriş yapıyor. Aynı gün alınan kararlar:
 
-- Windows'ta dağıtım GitHub'daki kurulum dosyasıyla yürür, Microsoft Store bekletilir. Kurulum dosyasıyla güncelleme bugün elle yapılıyor; bundan sonraki sürümlerin kullanıcıya kendiliğinden ulaşması gerekiyor.
+- Windows kurucusuyla yüklenen KeyKey yeni sürümleri uygulama içinden kurar. Microsoft Store paketini Store günceller.
 - Yaklaşım A seçildi: önce her pencerede çalışan genel kısayol (bu faz), Zen eklentisi sonra (Faz 8).
 
 ## Hedefler
@@ -85,12 +85,12 @@ Bugün Android'e özgü olan "Otomatik doldurma" bölümü Windows'ta da görün
 ### Güncelleme (yalnızca kurulum dosyasıyla kurulan KeyKey)
 
 - Ayarlar → Hakkında'da **Güncellemeleri denetle** (varsayılan açık) ve "Şimdi denetle" düğmesi.
-- Yeni sürüm varsa ana sayfanın üstünde kapatılabilir bir şerit: "KeyKey 1.19.0 çıktı · Yenilikler · Kur". "Yenilikler" GitHub yayın sayfasını tarayıcıda açar.
-- "Kur": dosya indirilir ve doğrulanır, kullanıcıya "KeyKey kapanıp yeniden açılacak" denir, onaylanınca kurucu çalışır, KeyKey kapanır, kurulum bitince yeniden açılır. Kasa yerinde kalır, açılınca kilitlidir.
+- Yeni sürüm varsa ana sayfanın üstünde kapatılabilir bir şerit: "KeyKey 1.19.0 çıktı · Yenilikler · Kur". "Yenilikler" tarayıcıda KeyKey'in sitesini açar (Türkçe `/yenilikler/`, İngilizce `/en/whats-new/`).
+- "Kur" düğmesi onay ister. Kullanıcı onaylayınca KeyKey dosyayı indirip doğrular, kasayı kilitler, kurucuyu çalıştırır ve kapanır. Kurulum bitince KeyKey kilitli açılır.
 
 ## Nasıl çalışır
 
-**Store (MSIX) sürümü** (kurucunun kararı): kısayolla doldurma, bildirim alanı ve X'in gizlemesi orada da çalışır; paket tam güvenle çalışıyor, `RegisterHotKey`, `SendInput` ve `Shell_NotifyIconW` paket kısıtı taşımaz. "Windows açılınca başlat" ve güncelleme denetimi orada görünmez. Store bekletildiği için MSIX yalnızca derlenir ve paket denetiminden geçer; elle deneme kurulum dosyasıyla yapılır.
+**Store (MSIX) sürümü** (kurucunun kararı): kısayolla doldurma, bildirim alanı ve X'in gizlemesi orada da çalışır; paket tam güvenle çalışıyor, `RegisterHotKey`, `SendInput` ve `Shell_NotifyIconW` paket kısıtı taşımaz. "Windows açılınca başlat" ve güncelleme denetimi orada görünmez. Store kendi paketini günceller.
 
 ### Kısayol ve hedef
 
@@ -163,11 +163,11 @@ Neden: KeyKey'in seçim penceresi öne gelince hedef odağı kaybeder. Klasik pr
 ### Güncelleme
 
 - Yalnızca paketsiz kurulumda (`GetCurrentPackageFullName` `APPMODEL_ERROR_NO_PACKAGE` döner). Store sürümünde bölüm görünmez.
-- Denetim: açılışta (kasa açık olsun olmasın, 1 dakika gecikmeyle) ve sonra 24 saatte bir, `GET https://api.github.com/repos/audrq/KeyKey/releases/latest` (kimliksiz, `User-Agent: KeyKey`). Taslak ve ön sürümler bu uçtan gelmez. Etiket `vX.Y.Z` biçiminde değilse ya da sürüm bugünkünden büyük değilse bir şey yapılmaz. Son denetim zamanı ve "bu sürümü gösterme" seçimi düz ayar dosyasında (gizli değil).
-- İndirme: `KeyKey-<sürüm>-windows-x64-kurulum.exe` adlı varlık, yalnızca `https://github.com/audrq/KeyKey/releases/download/` ile başlayan adresten (yönlendirmeler GitHub'ın kendi alan adlarında). Boyut sınırı 100 MB. Dosya `%TEMP%\KeyKey-guncelleme\` altına.
-- Doğrulama: GitHub API'nin varlık için verdiği `digest` (`sha256:<özet>`) ile indirilenin SHA-256'sı aynı olmalı; `digest` yoksa ya da tutmuyorsa dosya silinir, kurulmaz. Bu, yarım ya da bozuk indirmeye ve yanlış dosyaya karşıdır; GitHub hesabının ele geçirilmesine karşı değildir (kurucu imzasız; bilinen sınır 17 ile aynı). Ek olarak dosyanın Inno kurucusu olduğu (`MZ` başlığı) denetlenir.
+- Açılıştan bir dakika sonra ve ardından 24 saatte bir `GET https://audrqq.com/keykey/indir/surum.json` gönderilir (`Accept: application/json`, `User-Agent: KeyKey/<sürüm>`). Kasanın açık olması gerekmez. Son denetim zamanı ve atlanan sürüm düz ayar dosyasına yazılır.
+- `surum` tam `n.n.n` biçiminde ve kurulu sürümden büyük olmalıdır. `dosya` beklenen `KeyKey-<sürüm>-windows-x64-kurulum.exe` adıyla birebir eşleşmelidir. `boyut` pozitif tam sayı olmalı ve 100 MiB'ı aşmamalıdır. `sha256` küçük harfli 64 onaltılık basamaktan oluşmalıdır.
+- İstemci beklenen adı `https://audrqq.com/keykey/indir/` sonuna ekler. İlk istekte ve her yönlendirmede yalnızca `audrqq.com/keykey` üzerinde HTTPS, 443 portu ve boş kullanıcı bilgisi kabul edilir. Dosya `%TEMP%` altında yeni bir klasöre indirilir. Boyut, SHA-256 veya `MZ` başlığı tutmazsa silinir. Kurucu imzasızdır. Cloudflare hesabını ya da alan adını ele geçiren biri aynı sitedeki dosyayı ve özeti birlikte değiştirebilir ([bilinen sınır 17](guvenlik-tasarimi.md#bilinen-sınırlar)).
 - Kurulum: kurucunun `AppMutex` denetimi KeyKey'i açık bulursa sessiz kurulum iptal olur ya da bir kutu çıkar. Bu yüzden sıra şöyle: KeyKey kasayı kilitler, tek örnek kilidini (mutex) bırakır, kurucuyu `/SILENT /SUPPRESSMSGBOXES /NORESTART /relaunch` ile başlatır ve hemen çıkar; kurucunun `InitializeSetup`'ı KeyKey'in çıkmasını birkaç saniye bekler. Sessiz kipin bu sırayla gerçekten geçtiği planda denenerek kesinleşir. Inno'nun `[Run]` bölümüne, `/relaunch` verildiyse sessiz kurulumda da KeyKey'i açan bir satır eklenir; yeniden açmayı bu satır yapar (`/RESTARTAPPLICATIONS` yalnızca Restart Manager'ın kapattığı programları açar, burada işe yaramaz). Eski sürümlerde güncelleme denetimi olmadığından bu fazın sürümüne geçiş bugünkü gibi elle yapılır; sonraki güncellemeler uygulamanın içinden gelir. 1.22.0'dan itibaren `AppMutex` yok: elle çalıştırılan kurucu açık KeyKey'i kendisi kapatır ([windows.md](windows.md), "Elle güncelleme"); sessiz kurulumun beklemesi aynı kaldı.
-- Ağ: GitHub'a giden bu istek kullanıcının IP adresini ve KeyKey sürümünü GitHub'a gösterir; gizlilik bildirimi bunu söyler ve ayar kapatılabilir. İstek kasadan hiçbir veri taşımaz.
+- Cloudflare istekte kullanıcının IP adresini ve KeyKey sürümünü görür. Kasadan hiçbir veri gitmez. Kullanıcı Ayarlar → Hakkında'da otomatik denetimi kapatabilir.
 
 ## Etkilenen yerler
 
@@ -175,14 +175,14 @@ Neden: KeyKey'in seçim penceresi öne gelince hedef odağı kaybeder. Klasik pr
 - `windows/runner/`: yeni `quick_fill_api.cpp` (kısayol, hedef, yazma), `tray.cpp` (bildirim alanı), `flutter_window.cpp` (`WM_HOTKEY`, `WM_CLOSE`, hızlı kip boyutu), `main.cpp` (`--background`).
 - `lib/features/autofill/`: masaüstü hızlı doldurma ekranı, öneri sıralayıcı (saf Dart, testli), son seçim deposu; ayarlar bölümünün Windows hâli.
 - `lib/core/platform/platform_capabilities.dart`: Windows'ta "kısayolla doldurma" ve "güncelleme denetimi" yetenekleri.
-- `lib/core/network/`: GitHub yayın istemcisi, indirme ve doğrulama.
+- `lib/core/network/`: KeyKey sürüm istemcisi, indirme ve doğrulama.
 - `windows/packaging/keykey.iss`: `[Run]` satırı, kaldırırken `Run` değerinin silinmesi.
-- `resources/scripts/surum-notu.sh`: yayın notundaki "Microsoft Store kendiliğinden güncellenir" satırı (Store bekletildiği için).
-- Belgeler: güvenlik tasarımı (Windows, yeni "Kısayolla doldurma" ve "Güncelleme" bölümleri, bilinen sınırlar), `windows.md`, kılavuz, gizlilik bildirimi (GitHub isteği), değişiklik günlüğü, Play değil yalnızca GitHub yayın notu.
+- `resources/scripts/windows-surum-notu.sh` yayın notuna kurucu ve MSIX özetlerini ekler.
+- Belgeler arasında güvenlik tasarımı, `windows.md`, kılavuz, gizlilik bildirimi, değişiklik günlüğü ve yayın notu yer alır.
 
 ## Testler
 
-- Birim: öneri sıralayıcı (son seçim, ad, alan adı etiketi, tarayıcı eki atma, Türkçe harfler), son seçim deposunun sınırı ve silinen kayıt, sürüm karşılaştırma, yayın yanıtının ayrıştırılması (eksik `digest`, yabancı adres, ön sürüm etiketi), özet denetimi.
+- Birim: öneri sıralayıcı (son seçim, ad, alan adı etiketi, tarayıcı eki atma, Türkçe harfler), son seçim deposunun sınırı ve silinen kayıt, sürüm karşılaştırma, `surum.json` yanıtının ayrıştırılması (eksik `sha256`, yanıltıcı ad, geçersiz sürüm), yabancı adrese yönlendirme, özet denetimi.
 - Widget: hızlı doldurma ekranı (Enter, Alt+U/P/K, Esc, arama, kilitli kasada kilit ekranı), Windows ayarlar bölümü, güncelleme şeridi.
 - Platform: Android görünümünü sabitleyen testler değişmeden geçer; Windows'ta yeni bölümler görünür.
 - Entegrasyon (Windows, CI): hızlı kipin açılıp kapanınca pencereyi önceki durumuna döndürmesi; yazma köprüsü bir deneme penceresine (Notepad yerine kendi küçük Win32 test penceresi) yazıp metni okuyarak.

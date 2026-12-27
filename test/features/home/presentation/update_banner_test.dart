@@ -7,6 +7,7 @@ import 'package:keykey/app/router.dart';
 import 'package:keykey/core/platform/desktop_bridge.dart';
 import 'package:keykey/core/platform/desktop_settings.dart';
 import 'package:keykey/core/platform/platform_capabilities.dart';
+import 'package:keykey/core/platform/web_links.dart';
 import 'package:keykey/features/lock/application/vault_controller.dart';
 import 'package:keykey/features/settings/application/update_controller.dart';
 import 'package:keykey/features/vault/data/login_content.dart';
@@ -23,6 +24,7 @@ void main() {
   late FakeVaultService service;
   late FakeUpdateSource source;
   late FakeDesktopApi api;
+  late RecordingWebLinks links;
 
   setUpAll(() async {
     sodium = await SodiumSumoInit.init();
@@ -32,11 +34,13 @@ void main() {
     service = FakeVaultService(sodium);
     source = FakeUpdateSource()..next = releaseOf('1.19.0');
     api = FakeDesktopApi();
+    links = RecordingWebLinks();
   });
 
   Future<ProviderContainer> open(
     WidgetTester tester, {
     String location = AppRoutes.home,
+    Locale locale = const Locale('tr'),
     PlatformCapabilities capabilities = PlatformCapabilities.windows,
   }) async {
     tester.view.physicalSize = const Size(1200, 4000);
@@ -47,12 +51,14 @@ void main() {
       status: VaultOpen(service.newSession()),
       service: service,
       location: location,
+      locale: locale,
       logins: FakeLoginRepository(
         items: [
           FakeLoginRepository.item(const LoginContent(name: 'Steam'), id: 1),
         ],
       ),
       extraOverrides: [
+        webLinksProvider.overrideWithValue(links),
         platformCapabilitiesProvider.overrideWithValue(capabilities),
         desktopBridgeProvider.overrideWithValue(
           DesktopBridge(api, listen: false),
@@ -78,7 +84,19 @@ void main() {
     expect(find.text('KeyKey 1.19.0 çıktı'), findsNothing);
     await found(tester, c);
     expect(find.text('KeyKey 1.19.0 çıktı'), findsOneWidget);
-    expect(find.text('Yenilikler'), findsOneWidget);
+    await tester.tap(find.text('Yenilikler'));
+    await tester.pumpAndSettle();
+    expect(links.opened, [Uri.parse('https://audrqq.com/keykey/yenilikler/')]);
+  });
+
+  testWidgets('İngilizce şerit İngilizce yenilikleri açar', (tester) async {
+    final c = await open(tester, locale: const Locale('en'));
+    await found(tester, c);
+    await tester.tap(find.text("What's new"));
+    await tester.pumpAndSettle();
+    expect(links.opened, [
+      Uri.parse('https://audrqq.com/keykey/en/whats-new/'),
+    ]);
   });
 
   testWidgets('kapatınca şerit gider, sürüm atlanır', (tester) async {

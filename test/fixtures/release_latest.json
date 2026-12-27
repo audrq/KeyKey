@@ -1,43 +1,6 @@
 {
-  "url": "https://api.github.com/repos/audrq/KeyKey/releases/472213122",
-  "html_url": "https://github.com/audrq/KeyKey/releases/tag/v1.18.0",
-  "tag_name": "v1.18.0",
-  "name": "KeyKey 1.18.0",
-  "draft": false,
-  "prerelease": false,
-  "published_at": "2026-12-07T11:43:21Z",
-  "assets": [
-    {
-      "name": "keykey-1.18.0-mapping.txt",
-      "content_type": "text/plain; charset=utf-8",
-      "state": "uploaded",
-      "size": 27258945,
-      "digest": "sha256:ddd9235ac79c0bfbb0b601c40b1a6eb72e823459e948a588c87aff9e87153d5d",
-      "browser_download_url": "https://github.com/audrq/KeyKey/releases/download/v1.18.0/keykey-1.18.0-mapping.txt"
-    },
-    {
-      "name": "KeyKey-1.18.0-windows-x64-kurulum.exe",
-      "content_type": "application/octet-stream",
-      "state": "uploaded",
-      "size": 14376225,
-      "digest": "sha256:1b55322255535f2fe1c44a34b5c810377803efaac4b2d023ee4f8a2bd7f0f7d1",
-      "browser_download_url": "https://github.com/audrq/KeyKey/releases/download/v1.18.0/KeyKey-1.18.0-windows-x64-kurulum.exe"
-    },
-    {
-      "name": "KeyKey-1.18.0-windows-x64.msix",
-      "content_type": "application/msix",
-      "state": "uploaded",
-      "size": 17854993,
-      "digest": "sha256:1df10d54bd30342d742042826c73bffc37deaf915aa93c65ff29d2d0c620386a",
-      "browser_download_url": "https://github.com/audrq/KeyKey/releases/download/v1.18.0/KeyKey-1.18.0-windows-x64.msix"
-    },
-    {
-      "name": "keykey-1.18.0.aab",
-      "content_type": "application/octet-stream",
-      "state": "uploaded",
-      "size": 79916678,
-      "digest": "sha256:44b6b459820c1f3a3893cbcbb8d49303f4b4e045e689dedb53b5fc6bf5e9ecc1",
-      "browser_download_url": "https://github.com/audrq/KeyKey/releases/download/v1.18.0/keykey-1.18.0.aab"
-    }
-  ]
+  "surum": "1.26.1",
+  "dosya": "KeyKey-1.26.1-windows-x64-kurulum.exe",
+  "boyut": 14537444,
+  "sha256": "1b55322255535f2fe1c44a34b5c810377803efaac4b2d023ee4f8a2bd7f0f7d1"
 }

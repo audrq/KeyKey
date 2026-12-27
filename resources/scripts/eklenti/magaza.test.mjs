@@ -15,6 +15,7 @@ const DILLER = ['tr', 'en-US'];
 
 test('manifest: listelenen kanal, update_url yok, veri bildirimi iki tür', () => {
   const gecko = manifest.browser_specific_settings.gecko;
+  assert.equal(manifest.homepage_url, 'https://audrqq.com/keykey/');
   assert.equal(gecko.id, 'keykey@aaudraa.github.io');
   assert.equal('update_url' in gecko, false);
   assert.equal(JSON.stringify(manifest).includes('update_url'), false);
@@ -46,8 +47,27 @@ test('magaza.json: ad, özet, açıklama ve sayfa adresi iki dilde', () => {
   }
   assert.equal(magaza.name.tr, 'KeyKey Parola Yöneticisi');
   assert.equal(magaza.name['en-US'], 'KeyKey Password Manager');
-  assert.equal(magaza.homepage.tr, 'https://audrq.github.io/KeyKey/');
-  assert.equal(magaza.homepage['en-US'], 'https://audrq.github.io/KeyKey/en/');
+  assert.ok(
+    magaza.description.tr.includes(
+      '[audrqq.com/keykey/gizlilik/](https://audrqq.com/keykey/gizlilik/)',
+    ),
+  );
+  assert.ok(
+    magaza.description['en-US'].includes(
+      '[audrqq.com/keykey/privacy/](https://audrqq.com/keykey/privacy/)',
+    ),
+  );
+  for (const locale of DILLER) {
+    assert.ok(magaza.description[locale].includes(magaza.homepage[locale] + '#indir'));
+    for (const field of ['name', 'summary', 'description', 'homepage']) {
+      assert.doesNotMatch(magaza[field][locale], /github\.(com|io)/i);
+    }
+  }
+  assert.ok(magaza.version.approval_notes.includes('https://audrqq.com/keykey/en/#indir'));
+  assert.doesNotMatch(magaza.version.approval_notes, /github\.com\/.*\/releases/);
+  assert.equal(magaza.homepage.tr, 'https://audrqq.com/keykey/');
+  assert.equal(magaza.homepage['en-US'], 'https://audrqq.com/keykey/en/');
+  assert.match(magaza.support_email.tr, /^[^@\s]+@[^@\s]+$/);
 });
 
 test('magaza.json: özetler 250 karakteri geçmiyor', () => {

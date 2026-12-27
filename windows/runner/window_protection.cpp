@@ -34,8 +34,18 @@ WindowProtection::WindowProtection(HWND window,
   SetCaptureProtection(true);
   session_registered_ =
       WTSRegisterSessionNotification(window_, NOTIFY_FOR_THIS_SESSION) != 0;
-  // Kayıt anında Windows ekranın o anki durumunu bir kez gönderir; açıksa
-  // (1) yok sayılır.
+  // Süreç kilitli oturumda açılmış olabilir.
+  LPWSTR data = nullptr;
+  DWORD bytes = 0;
+  if (session_registered_ &&
+      WTSQuerySessionInformationW(WTS_CURRENT_SERVER_HANDLE, WTS_CURRENT_SESSION,
+                                  WTSSessionInfoEx, &data, &bytes)) {
+    const auto* info = reinterpret_cast<const WTSINFOEXW*>(data);
+    locked_ = bytes >= sizeof(WTSINFOEXW) && info->Level == 1 &&
+              info->Data.WTSInfoExLevel1.SessionFlags == WTS_SESSIONSTATE_LOCK;
+    WTSFreeMemory(data);
+  }
+  // Kayıt anında da ekranın durumu gelir.
   display_notification_ = RegisterPowerSettingNotification(
       window_, &GUID_CONSOLE_DISPLAY_STATE, DEVICE_NOTIFY_WINDOW_HANDLE);
   // Modern Standby'da kapak kapanınca bu olay gelmeyebilir; ekranın
@@ -85,27 +95,46 @@ bool WindowProtection::ReapplyFrame() {
   return true;
 }
 
-void WindowProtection::OnMessage(UINT message, WPARAM wparam, LPARAM lparam) {
+bool WindowProtection::OnMessage(UINT message, WPARAM wparam, LPARAM lparam) {
   switch (message) {
     case WM_WTSSESSION_CHANGE:
       if (wparam == WTS_SESSION_LOCK) {
+        locked_ = true;
         events_.OnSessionLocked(Ignore, IgnoreError);
+        return true;
+      }
+      if (wparam == WTS_SESSION_UNLOCK) {
+        locked_ = false;
+        suspended_ = false;
+        display_off_ = false;
+        return true;
       }
       break;
     case WM_POWERBROADCAST:
       if (wparam == PBT_APMSUSPEND) {
+        suspended_ = true;
         events_.OnSuspend(Ignore, IgnoreError);
-      } else if (wparam == PBT_POWERSETTINGCHANGE && lparam != 0) {
+        return true;
+      }
+      if (wparam == PBT_APMRESUMEAUTOMATIC || wparam == PBT_APMRESUMESUSPEND) {
+        suspended_ = false;
+        // Otomatik uyanışta ekran kapalı kalabilir.
+        return wparam == PBT_APMRESUMESUSPEND;
+      }
+      if (wparam == PBT_POWERSETTINGCHANGE && lparam != 0) {
         const auto* setting =
             reinterpret_cast<const POWERBROADCAST_SETTING*>(lparam);
         if (IsEqualGUID(setting->PowerSetting, GUID_CONSOLE_DISPLAY_STATE) &&
-            setting->DataLength >= sizeof(DWORD) &&
-            *reinterpret_cast<const DWORD*>(setting->Data) == 0) {
-          events_.OnDisplayOff(Ignore, IgnoreError);
+            setting->DataLength >= sizeof(DWORD)) {
+          const DWORD state = *reinterpret_cast<const DWORD*>(setting->Data);
+          display_off_ = state == 0;
+          if (display_off_) events_.OnDisplayOff(Ignore, IgnoreError);
+          return true;
         }
       }
       break;
   }
+  return false;
 }
 
 }  // namespace keykey

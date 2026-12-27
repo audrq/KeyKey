@@ -1,0 +1,19 @@
+---
+import Sayfa from '../bilesenler/Sayfa.astro';
+import KLogo from '../bilesenler/KLogo.astro';
+import { metinler, siteYolu } from '../icerik/site';
+---
+<Sayfa dil="tr" hata>
+  <main id="icerik" class="hata" tabindex="-1">
+    <KLogo class="marka-k" />
+    <h1>404</h1>
+    {(['tr', 'en'] as const).map((dil) => (
+      <p lang={dil}>
+        {metinler[dil].hata.bulunamadi}{' '}
+        <a href={dil === 'tr' ? siteYolu('/') : siteYolu('/en/')} hreflang={dil}>
+          {metinler[dil].hata.don} →
+        </a>
+      </p>
+    ))}
+  </main>
+</Sayfa>

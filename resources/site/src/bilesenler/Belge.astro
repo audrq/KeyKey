@@ -1,0 +1,57 @@
+---
+import Sayfa from './Sayfa.astro';
+import Altlik from './Altlik.astro';
+import { metinler, siteYolu } from '../icerik/site';
+import type { BelgeVerisi } from '../icerik/belge';
+
+interface Props {
+  belge: BelgeVerisi;
+  aktif: 'gizlilik' | 'kosullar';
+}
+
+const { belge, aktif } = Astro.props;
+const { dil } = belge;
+const m = metinler[dil];
+const en = dil === 'en';
+const trYol = en ? belge.digerYol : belge.yol;
+const enYol = en ? belge.yol : belge.digerYol;
+---
+<Sayfa
+  dil={dil}
+  baslik={`${belge.baslik} | KeyKey`}
+  aciklama={m.siteAciklama}
+  yol={belge.yol}
+  trYol={trYol}
+  enYol={enYol}
+>
+  <nav class="menu" aria-label={m.menuEtiket}>
+    <a href={en ? siteYolu('/en/') : siteYolu('/')}>{m.belge.geri}</a>
+    <div class="menu-dil">
+      <a href={trYol} hreflang="tr" lang="tr" aria-label={m.dilSec.tr} aria-current={dil === 'tr' ? 'page' : undefined}>TR</a>
+      <span aria-hidden="true">/</span>
+      <a href={enYol} hreflang="en" lang="en" aria-label={m.dilSec.en} aria-current={dil === 'en' ? 'page' : undefined}>EN</a>
+    </div>
+  </nav>
+
+  <main id="icerik" class="belge-kap" tabindex="-1">
+    {belge.icindekiler.length > 0 && (
+      <aside class="belge-icindekiler" aria-label={m.belge.icindekiler}>
+        <h2>{m.belge.icindekiler}</h2>
+        <ul>
+          {belge.icindekiler.map((b) => (
+            <li class:list={[b.duzey === 3 && 'alt-baslik']}>
+              <a href={`#${b.id}`}>{b.metin}</a>
+            </li>
+          ))}
+        </ul>
+      </aside>
+    )}
+
+    <article class="belge-govde">
+      <h1>{belge.baslik}</h1>
+      <div class="belge-icerik" set:html={belge.html} />
+    </article>
+  </main>
+
+  <Altlik dil={dil} aktif={aktif} />
+</Sayfa>

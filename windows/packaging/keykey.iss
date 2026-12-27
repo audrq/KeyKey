@@ -1,4 +1,4 @@
-; KeyKey'in GitHub'daki Windows kurucusu (Inno Setup 6).
+; KeyKey'in Windows kurucusu (Inno Setup 6).
 ; resources/scripts/windows-paketle.ps1 çalıştırır:
 ;   ISCC /DAppVersion=1.15.0 /DSourceDir=<Release klasörü> /DOutputDir=<çıktı> keykey.iss
 ; Yönetici izni istemez; kullanıcının kendi klasörüne kurar. Kaldırıcı
@@ -24,9 +24,9 @@ AppName=KeyKey
 AppVersion={#AppVersion}
 AppVerName=KeyKey {#AppVersion}
 AppPublisher=aaudraa
-AppPublisherURL=https://github.com/audrq/KeyKey
-AppSupportURL=https://github.com/audrq/KeyKey/issues
-AppUpdatesURL=https://github.com/audrq/KeyKey/releases
+AppPublisherURL=https://audrqq.com/keykey/
+AppSupportURL=https://audrqq.com/keykey/#iletisim
+AppUpdatesURL=https://audrqq.com/keykey/#indir
 VersionInfoVersion={#AppVersion}
 PrivilegesRequired=lowest
 DefaultDirName={localappdata}\Programs\KeyKey

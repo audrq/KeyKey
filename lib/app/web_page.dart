@@ -1,21 +1,28 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:keykey/app/ui/kk_snack.dart';
+import 'package:keykey/core/keykey_site.dart';
 import 'package:keykey/core/platform/web_links.dart';
 import 'package:keykey/l10n/generated/app_localizations.dart';
 
-/// KeyKey'in kaynak kodu ve sorun listesi.
-const keyKeyRepository = 'https://github.com/audrq/KeyKey';
+const keyKeyExtensionPage =
+    'https://addons.mozilla.org/firefox/addon/keykey-password-manager/';
 
-/// KeyKey'in sitesi (GitHub Pages): gizlilik bildirimi ve kullanım koşulları.
-/// Kaynağı `resources/site`.
-const keyKeySite = 'https://audrq.github.io/KeyKey';
+/// Site bağlantıları arayüz dilinde açılır. Türkçe dışında İngilizcesi açılır.
+bool _isTurkish(BuildContext context) =>
+    Localizations.localeOf(context).languageCode == 'tr';
 
-/// Gizlilik bildirimi arayüz dilinde; Türkçe dışında İngilizcesi.
+Uri homePage(BuildContext context) =>
+    Uri.parse(_isTurkish(context) ? '$keyKeySite/' : '$keyKeySite/en/');
+
+Uri contactPage(BuildContext context) =>
+    homePage(context).replace(fragment: 'iletisim');
+
+Uri whatsNewPage(BuildContext context, Uri page) =>
+    _isTurkish(context) ? page : Uri.parse('$keyKeySite/en/whats-new/');
+
 Uri privacyPage(BuildContext context) {
-  final page = Localizations.localeOf(context).languageCode == 'tr'
-      ? 'gizlilik'
-      : 'privacy';
+  final page = _isTurkish(context) ? 'gizlilik' : 'privacy';
   return Uri.parse('$keyKeySite/$page/');
 }
 

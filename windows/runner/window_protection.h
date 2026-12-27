@@ -27,8 +27,9 @@ class WindowProtection : public WindowApi {
   // göndermediyse false; o zaman sistemin teması uygulanır.
   bool ReapplyFrame();
 
-  // Üst düzey pencerenin her iletisi buraya da gelir; yalnızca izlenir.
-  void OnMessage(UINT message, WPARAM wparam, LPARAM lparam);
+  // Yoklama yeniden değerlendirilecekse true döner.
+  bool OnMessage(UINT message, WPARAM wparam, LPARAM lparam);
+  bool CanProbe() const { return !locked_ && !display_off_ && !suspended_; }
 
  private:
   HWND window_;
@@ -36,6 +37,9 @@ class WindowProtection : public WindowApi {
   HPOWERNOTIFY display_notification_ = nullptr;
   HPOWERNOTIFY suspend_notification_ = nullptr;
   bool session_registered_ = false;
+  bool locked_ = false;
+  bool display_off_ = false;
+  bool suspended_ = false;
   // Dart'ın son gönderdiği çerçeve renkleri (COLORREF).
   std::optional<COLORREF> caption_;
   COLORREF text_ = 0;

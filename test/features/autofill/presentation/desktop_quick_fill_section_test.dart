@@ -11,6 +11,7 @@ import 'package:keykey/core/platform/browser_link.dart';
 import 'package:keykey/core/platform/desktop_bridge.dart';
 import 'package:keykey/core/platform/desktop_settings.dart';
 import 'package:keykey/core/platform/platform_capabilities.dart';
+import 'package:keykey/core/platform/web_links.dart';
 import 'package:keykey/features/autofill/data/never_save_sites.dart';
 import 'package:keykey/features/lock/application/vault_controller.dart';
 import 'package:sodium/sodium_sumo.dart';
@@ -39,6 +40,7 @@ void main() {
     WidgetTester tester, {
     PlatformCapabilities capabilities = PlatformCapabilities.windows,
     BrowserLink? browser,
+    WebLinks? links,
     File? neverFile,
     String appVersion = '1.23.0',
   }) async {
@@ -57,6 +59,7 @@ void main() {
             DesktopBridge(api, listen: false),
           ),
         if (browser != null) browserLinkProvider.overrideWithValue(browser),
+        if (links != null) webLinksProvider.overrideWithValue(links),
         if (neverFile != null)
           neverSaveSitesFileProvider.overrideWithValue(neverFile),
         appVersionProvider.overrideWith((ref) async => appVersion),
@@ -208,6 +211,25 @@ void main() {
   testWidgets('Tarayıcı eklentisi: köprü yoksa satır yok', (tester) async {
     await open(tester);
     expect(find.text('Tarayıcı eklentisi'), findsNothing);
+  });
+
+  testWidgets('Tarayıcı eklentisi Mozilla mağaza sayfasını açar', (
+    tester,
+  ) async {
+    final links = RecordingWebLinks();
+    await open(
+      tester,
+      browser: BrowserLink(FakeBrowserApi(), listen: false),
+      links: links,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Tarayıcı eklentisi'));
+    await tester.pumpAndSettle();
+    expect(links.opened, [
+      Uri.parse(
+        'https://addons.mozilla.org/firefox/addon/keykey-password-manager/',
+      ),
+    ]);
   });
 
   testWidgets('Tarayıcı eklentisi: bağlı değil, bağlanınca sürüm', (

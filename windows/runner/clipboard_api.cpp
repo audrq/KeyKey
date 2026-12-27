@@ -189,13 +189,19 @@ std::optional<FlutterError> WindowsClipboard::CopySensitive(
 }
 
 void CALLBACK WindowsClipboard::OnTimer(HWND, UINT, UINT_PTR id, DWORD) {
-  KillTimer(nullptr, id);
   if (g_instance == nullptr || g_instance->timer_ != id) return;
-  g_instance->timer_ = 0;
   g_instance->ClearIfOurs();
+  // Pano meşgulse yalnızca zamanlayıcıdan yeniden dene.
+  if (g_instance->sequence_ != 0) {
+    g_instance->timer_ = SetTimer(nullptr, 0, 1000, &WindowsClipboard::OnTimer);
+  }
 }
 
 void WindowsClipboard::ClearIfOurs() {
+  if (timer_ != 0) {
+    KillTimer(nullptr, timer_);
+    timer_ = 0;
+  }
   if (sequence_ == 0) return;
   // Kullanıcı bu arada başka bir şey kopyaladıysa ona dokunulmaz.
   if (GetClipboardSequenceNumber() != sequence_) {
@@ -203,14 +209,10 @@ void WindowsClipboard::ClearIfOurs() {
     return;
   }
   if (OpenClipboardWithRetry(window_)) {
-    EmptyClipboard();
+    if (GetClipboardSequenceNumber() == sequence_) EmptyClipboard();
     CloseClipboard();
     sequence_ = 0;
-    return;
   }
-  // Pano başka uygulamada açık; birazdan yeniden denenir.
-  if (timer_ != 0) KillTimer(nullptr, timer_);
-  timer_ = SetTimer(nullptr, 0, 1000, &WindowsClipboard::OnTimer);
 }
 
 ErrorOr<std::optional<std::vector<uint8_t>>> WindowsClipboard::ReadImagePng() {

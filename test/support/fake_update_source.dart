@@ -28,13 +28,9 @@ final class FakeUpdateSource implements UpdateSource {
   }
 }
 
-ReleaseInfo releaseOf(String version) => ReleaseInfo(
-  version: version,
-  page: Uri.parse('https://github.com/audrq/KeyKey/releases/tag/v$version'),
-  installerUrl: Uri.parse(
-    'https://github.com/audrq/KeyKey/releases/download/v$version/'
-    'KeyKey-$version-windows-x64-kurulum.exe',
-  ),
-  sha256: '0' * 64,
-  size: 10,
-);
+ReleaseInfo releaseOf(String version) => parseLatestRelease({
+  'surum': version,
+  'dosya': 'KeyKey-$version-windows-x64-kurulum.exe',
+  'sha256': '0' * 64,
+  'boyut': 10,
+}, currentVersion: '0.0.0')!;

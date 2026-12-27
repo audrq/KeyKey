@@ -352,10 +352,13 @@ void main() {
       expect(find.byType(BottomSheet), findsOneWidget);
     });
 
-    for (final (title, url) in [
-      ('Kaynak kod', 'https://github.com/audrq/KeyKey'),
-      ('Sorun bildir', 'https://github.com/audrq/KeyKey/issues'),
-      ('Gizlilik bildirimi', 'https://audrq.github.io/KeyKey/gizlilik/'),
+    for (final (language, title, url) in [
+      ('tr', "KeyKey'in sitesi", 'https://audrqq.com/keykey/'),
+      ('tr', 'Sorun bildir', 'https://audrqq.com/keykey/#iletisim'),
+      ('tr', 'Gizlilik bildirimi', 'https://audrqq.com/keykey/gizlilik/'),
+      ('en', 'KeyKey website', 'https://audrqq.com/keykey/en/'),
+      ('en', 'Report a problem', 'https://audrqq.com/keykey/en/#iletisim'),
+      ('en', 'Privacy policy', 'https://audrqq.com/keykey/privacy/'),
     ]) {
       testWidgets('"$title" tarayıcıda açılıyor', (tester) async {
         final links = RecordingWebLinks();
@@ -363,6 +366,7 @@ void main() {
           tester,
           status: VaultOpen(service.newSession()),
           service: service,
+          locale: Locale(language),
           extraOverrides: [webLinksProvider.overrideWithValue(links)],
         );
         await tester.tap(find.byIcon(Icons.settings_outlined));
@@ -376,30 +380,6 @@ void main() {
         expect(links.opened, [Uri.parse(url)]);
       });
     }
-
-    testWidgets('İngilizce arayüzde gizlilik bildirimi İngilizce', (
-      tester,
-    ) async {
-      final links = RecordingWebLinks();
-      await pumpKeyKey(
-        tester,
-        status: VaultOpen(service.newSession()),
-        service: service,
-        locale: const Locale('en'),
-        extraOverrides: [webLinksProvider.overrideWithValue(links)],
-      );
-      await tester.tap(find.byIcon(Icons.settings_outlined));
-      await tester.pumpAndSettle();
-      await tester.scrollUntilVisible(find.text('Privacy policy'), 200);
-      await tester.ensureVisible(find.text('Privacy policy'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Privacy policy'));
-      await tester.pumpAndSettle();
-
-      expect(links.opened, [
-        Uri.parse('https://audrq.github.io/KeyKey/privacy/'),
-      ]);
-    });
 
     testWidgets("sürüm satırı sahte API'nin döndürdüğü sürümü gösterir", (
       tester,

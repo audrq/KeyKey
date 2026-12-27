@@ -1,0 +1,39 @@
+---
+import KLogo from './KLogo.astro';
+import { baglantilar, metinler, posta, siteYolu, type Dil } from '../icerik/site';
+
+interface Props {
+  dil: Dil;
+  aktif?: 'gizlilik' | 'kosullar' | 'yenilikler';
+}
+
+const { dil, aktif } = Astro.props;
+const m = metinler[dil];
+const en = dil === 'en';
+---
+<footer class="altlik">
+  <div class="altlik-iletisim" id="iletisim">
+    <p>
+      {m.altlik.iletisimMetin}{' '}
+      <a href={`mailto:${posta}`}>{posta}</a>
+    </p>
+  </div>
+  <div class="altlik-ust">
+    <a class="altlik-sol" href={en ? siteYolu('/en/') : siteYolu('/')}>
+      <KLogo />
+      <span>KeyKey</span>
+    </a>
+    <nav class="altlik-baglar" aria-label={m.altlik.etk}>
+      <a href={en ? siteYolu('/privacy/') : siteYolu('/gizlilik/')} aria-current={aktif === 'gizlilik' ? 'page' : undefined}>
+        {m.altlik.gizlilik}
+      </a>
+      <a href={en ? siteYolu('/terms/') : siteYolu('/kosullar/')} aria-current={aktif === 'kosullar' ? 'page' : undefined}>
+        {m.altlik.kosullar}
+      </a>
+      <a href={en ? siteYolu('/en/whats-new/') : siteYolu('/yenilikler/')} aria-current={aktif === 'yenilikler' ? 'page' : undefined}>
+        {m.altlik.yenilikler}
+      </a>
+      <a href={baglantilar.audrqq[dil]}>{m.altlik.audrqq} ↗</a>
+    </nav>
+  </div>
+</footer>

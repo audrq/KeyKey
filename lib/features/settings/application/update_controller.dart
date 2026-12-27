@@ -11,7 +11,7 @@ import 'package:keykey/core/platform/platform_capabilities.dart';
 import 'package:keykey/features/lock/application/vault_controller.dart';
 import 'package:keykey/features/onboarding/application/terms_controller.dart';
 
-/// Güncelleme kaynağı: GitHub'ın son yayını, uygulamanın sürümüyle.
+/// KeyKey'in sitesindeki sürümü uygulamanın sürümüyle karşılaştırır.
 final updateSourceProvider = FutureProvider<UpdateSource>(
   (ref) async =>
       ReleaseClient(currentVersion: await ref.watch(appVersionProvider.future)),

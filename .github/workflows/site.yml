@@ -1,9 +1,8 @@
 name: Site
 
-# resources/site'taki gizlilik bildirimini ve kullanım koşullarını GitHub
-# Pages'te yayımlar: https://audrq.github.io/KeyKey/
-# Google Play gizlilik bildiriminin herkese açık bir adreste olmasını istiyor.
-# PR'da yalnızca derlenir (yayımlanmaz); derleme çıktısı indirilip bakılabilir.
+# resources/site altındaki Astro sitesinin derleme denetimi.
+# Yayın Cloudflare Workers üzerinden yapılır; bu iş akışı yalnızca
+# main'e itilen değişikliklerde ve PR'larda derlemenin temiz geçtiğini doğrular.
 on:
   push:
     branches: [main]
@@ -21,43 +20,35 @@ permissions:
   contents: read
 
 concurrency:
-  group: site
-  cancel-in-progress: false
+  group: site-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   derle:
     name: Derleme
     runs-on: ubuntu-24.04
     timeout-minutes: 10
-    # configure-pages, Pages ayarını API'den okur.
     permissions:
       contents: read
-      pages: read
+    defaults:
+      run:
+        working-directory: resources/site
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
-      - uses: actions/jekyll-build-pages@44a6e6beabd48582f863aeeb6cb2151cc1716697 # v1.0.13
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          source: resources/site
-          destination: _site
-      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
-        with:
-          path: _site
-
-  yayimla:
-    name: Yayımla
-    needs: derle
-    if: github.event_name != 'pull_request'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    permissions:
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.pages.outputs.page_url }}
-    steps:
-      - id: pages
-        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: resources/site/package-lock.json
+      - name: Bağımlılıklar
+        run: npm ci
+      - name: Kurucu ve sürüm bilgisi
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node araclar/kurucu.mjs
+      - name: Derleme
+        env:
+          KURUCU_ATLA: "1"
+        run: npm run build

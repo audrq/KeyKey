@@ -2,9 +2,22 @@
 
 KeyKey'deki kullanıcıya görünen değişiklikler. Sürüm numaraları [anlamsal sürümlemeye](https://semver.org/lang/tr/) uyar. Yayımlanmamış değişiklikler "Yayımlanmamış" başlığı altında birikir; yayında başlık sürümün adını alır ([yayın](docs/yayin.md)).
 
+## 1.26.1
+
+### Değişenler
+
+- **Hakkında (Android ve Windows)** — Ayarlar → Hakkında'dan artık [KeyKey'in sitesine](https://audrqq.com/keykey/) gidebilirsin. **Sorun bildir** sitenin [iletişim bölümünü](https://audrqq.com/keykey/#iletisim) açar.
+- **Windows güncellemeleri** — Kurucuyla yüklenen KeyKey yeni sürümleri artık kendi sitesinden denetler ve indirir. **Yenilikler** sürüm notlarını arayüz dilinde açar. Mağaza sürümünü Microsoft Store güncellemeye devam eder.
+- **Zen ve Firefox eklentisi Mozilla mağazasında (Windows)** — [Sitedeki kurucuyla](https://audrqq.com/keykey/#indir) yüklediğin KeyKey'de Ayarlar → Otomatik doldurma → Tarayıcı eklentisi'ne dokun. Açılan [Mozilla mağazasından](https://addons.mozilla.org/firefox/addon/keykey-password-manager/) eklentiyi ekle. Mağazada eklentiyi artık KeyKey simgesinden tanıyabilirsin.
+- **1.26.0'da onay bekleyen düzeltmeler geldi** — Mozilla 27 Aralık'ta eklentiyi onayladı. Öneriler ilk tıklamada açılıyor, siteler listeyi tıklayacağın yere kaydıramıyor ve kaydetme önerileri birbirine karışmıyor. Tarayıcı yeni izinler için onay isteyebilir.
+
+### Düzeltilenler
+
+- **Beyaz pencere (Windows):** Ekran kartı sürücüsü sıfırlanıp pencere yaklaşık 10 saniye beyaz kalırsa KeyKey kendini yeniden başlatır. Kasan kilitli açılır. Formda kaydetmediğin değişiklikler kaybolur.
+
 ## 1.26.0
 
-Tarayıcı eklentisinin 1.26.0 sürümü Mozilla'nın onayını bekliyor; GitHub yayınında o zamana kadar 1.25.2 eklentisi var ve KeyKey 1.26.0 ile çalışıyor. Aşağıda mağaza ve izin maddeleri, önerinin ilk tıklamada çıkması, listenin kaydırılamaması ve kaydetme önerilerinin karışmaması onaydan sonra gelecek.
+1.26.0 yayımlandığında tarayıcı eklentisi Mozilla'nın onayını bekliyordu; GitHub yayınına KeyKey 1.26.0 ile çalışan 1.25.2 eklentisi eklendi. Aşağıdaki mağaza, izin ve öneri listesi değişiklikleriyle kaydetme düzeltmeleri 27 Aralık'taki onayla kullanıma açıldı.
 
 ### Yeni
 
@@ -12,7 +25,7 @@ Tarayıcı eklentisinin 1.26.0 sürümü Mozilla'nın onayını bekliyor; GitHub
 
 ### Değişenler
 
-- **Tarayıcı eklentisi Mozilla'nın mağazasına geçiyor (Windows):** Eklenti bundan sonra güncellemelerini Mozilla'dan alıyor; kurulu eklenti bu sürüme kendiliğinden geçiyor, bu geçişte tarayıcı yeni izin için onay isteyebilir. Mağaza sayfası Mozilla onaylayınca açılacak.
+- **Tarayıcı eklentisi Mozilla'nın mağazasına geçiyor (Windows):** Eklenti bundan sonra güncellemelerini Mozilla'dan alıyor; 1.25.2 ve önceki sürümler 1.26.1 yayınıyla mağaza sürümüne geçecek. Tarayıcı yeni izin için onay isteyebilir. Mağaza sayfası 27 Aralık'ta açıldı.
 - **Eklenti neyi paylaştığını kurulumda söylüyor (Windows):** Tarayıcı "kimlik doğrulama bilgisi" ve "gezinme etkinliği" için onay isteyebilir. Mozilla bilgisayarındaki KeyKey'e giden veriyi de aktarım sayıyor; gönderilen veri değişmedi, hâlâ yalnızca bu bilgisayardaki KeyKey'e gidiyor. Gizlilik bildirimi de şifre kaydetme önerisinde neyin KeyKey'e gittiğini ve "Bu sitede sorma" listesinin nasıl saklandığını artık yazıyor.
 
 ### Güvenlik

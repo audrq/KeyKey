@@ -282,14 +282,22 @@ Telefonunda "Animasyonları kaldır" erişilebilirlik ayarı açıksa KeyKey'in 
 
 Ayarlar → Hakkında → **Lisanslar**: önce KeyKey'in kendi lisansı (GPL-3.0), sonra KeyKey'in kullandığı parçalar ne işe yaradıklarıyla (şifreleme, veritabanı, QR kod okuma, sözcük listeleri…), en sonda bütün paketlerin lisans metinleri.
 
+Ayarlar → Hakkında'daki **KeyKey'in sitesi** bağlantısı [ana sayfayı](https://audrqq.com/keykey/), **Sorun bildir** ise [iletişim bölümünü](https://audrqq.com/keykey/#iletisim) açar.
+
 ## Windows
 
 KeyKey 1.15.0'dan itibaren Windows 11'de (x64) de çalışır. Kasa, parolalar, kartlar, notlar, 2FA kodları, yedek, içe aktarma ve senkron telefondakiyle aynıdır. Android'deki otomatik doldurmanın yerine Windows'ta [kısayolla doldurma](#kısayolla-doldurma) var; passkey ve kamerayla QR okuma yalnızca telefonda.
 
 **Kurulum.** İki yol var:
 
-- **GitHub'daki kurucu** (önerilen): [yayınlar](https://github.com/audrq/KeyKey/releases) sayfasından `KeyKey-<sürüm>-windows-x64-kurulum.exe`. Yönetici izni istemez, kendi kullanıcı klasörüne kurar. Kurucu imzasız olduğu için Windows SmartScreen "Windows bilgisayarınızı korudu" der: **Ek bilgi** → **Yine de çalıştır**. Önce dosyanın yayın notundaki SHA-256 özetiyle aynı olduğunu denetle: PowerShell'de `Get-FileHash .\KeyKey-<sürüm>-windows-x64-kurulum.exe`. 1.19.0'dan itibaren yeni sürüm çıkınca ana sayfada bir şerit görürsün: **Kur**'a basınca KeyKey kurucuyu indirip doğrular, kapanır, kurulumdan sonra yeniden açılır (kasa yerinde kalır, açılınca kilitlidir). Ayarlar → Hakkında → **Güncellemeleri denetle** ile bu denetimi kapatabilir, **Şimdi denetle** ile elle sorabilirsin. 1.18.0 ve öncesinden geçerken yeni kurucuyu bir kez elle çalıştırırsın. Kurucuyu elle çalıştırdığında KeyKey kuruluysa bunun bir güncelleme olduğunu söyler ("1.21.2 → 1.22.0", tek sayfa, **Güncelle** düğmesi); kasan ve ayarların olduğu gibi kalır, açık KeyKey'i kendisi kapatıp sonunda yeniden açar.
-- **Microsoft Store:** [Store sayfası](https://apps.microsoft.com/detail/9N6RL9152D21). Paketi Microsoft imzalar; ama Store sürümü şimdilik güncellenmiyor, yeni özellikler önce GitHub'daki kurucuda.
+- **[KeyKey'in sitesinden Windows kurucusunu indir](https://audrqq.com/keykey/#indir)** (önerilen). Kurucu yönetici izni istemez ve kendi kullanıcı klasörüne kurar. PowerShell'de `Get-FileHash .\KeyKey-<sürüm>-windows-x64-kurulum.exe` çalıştır. Sonucu [sürüm bilgisindeki](https://audrqq.com/keykey/indir/surum.json) aynı dosyanın `sha256` değeriyle karşılaştır. Kurucu imzasız olduğu için Windows SmartScreen uyarı verir (**Ek bilgi** → **Yine de çalıştır**).
+- **[Microsoft Store](https://apps.microsoft.com/detail/9N6RL9152D21)** paketini Microsoft imzalar ve günceller.
+
+**Kurucuyla yüklediysen** KeyKey yeni sürüm çıktığında ana sayfada bir şerit gösterir. 1.26.1'den itibaren sürüm bilgisi ve kurucu KeyKey'in sitesinden gelir. **Yenilikler** sürüm notlarını açar. **Kur**'a basıp onayladığında KeyKey kurucuyu indirip doğrular, kapanır ve kurulumdan sonra yeniden açılır. Kasan yerinde kalır ve kilitli açılır. Ayarlar → Hakkında → **Güncellemeleri denetle** ile günlük denetimi kapatabilir, **Şimdi denetle** ile elle sorabilirsin.
+
+1.18.0 ve öncesinden geçerken yeni kurucuyu bir kez elle çalıştır. KeyKey kuruluysa **Güncelle** düğmesini görürsün. Kurucu açık KeyKey'i kapatır, kasanı ve ayarlarını korur ve sonunda KeyKey'i yeniden açar.
+
+**Pencere beyaz kalırsa** yaklaşık 10 saniye bekle. KeyKey kendini yeniden başlattığında kasan kilitli açılır ve formda kaydetmediğin değişiklikler kaybolur.
 
 **Telefondaki kasayı bilgisayara almak.** Telefonda senkronu aç (Google Drive ya da kendi sunucun). Bilgisayarda KeyKey'i ilk açışta **Senkrondan kur**'u seç, aynı yeri seç ve ana parolanla aç. Google Drive'da Google'a giriş tarayıcında açılır; izin verince KeyKey'e dön. Bu girişi bir kez yaparsın, sonraki eşitlemeler tarayıcı açmadan olur.
 
@@ -313,11 +321,11 @@ Ayarlar → Otomatik doldurma'da kısayolu değiştirebilir, kısayolla doldurma
 
 Zen ya da Firefox kullanıyorsan eklentiyle kısayola bile gerek kalmaz:
 
-1. KeyKey'de Ayarlar → Otomatik doldurma → **Tarayıcı eklentisi**'ne dokun. KeyKey'in GitHub'daki son yayını açılır; oradaki `keykey-zen-….xpi` dosyasına Zen ya da Firefox'ta tıkla ve **Ekle**'ye bas. KeyKey açıkken eklenti kendiliğinden bağlanır; satır "Bağlı" yazar.
+1. KeyKey'de Ayarlar → Otomatik doldurma → **Tarayıcı eklentisi**'ne dokun. Açılan [Mozilla mağaza sayfasından](https://addons.mozilla.org/firefox/addon/keykey-password-manager/) KeyKey'i Zen veya Firefox'a ekle. KeyKey açıkken eklenti kendiliğinden bağlanır; satır "Bağlı" yazar.
 2. Zen ya da Firefox'ta bir giriş kutusuna tıkla. O sitenin kayıtları kutunun hemen altında çıkar; birine tıkla, kullanıcı adı ve parola dolar. Oklarla seçip Enter'a da basabilirsin; Esc listeyi kapatır.
 3. Kasa kilitliyse liste "KeyKey kilitli · açmak için tıkla" der. Tıklayınca yalnızca Windows Hello çıkar; onaylayınca liste o sitenin kayıtlarıyla dolar, KeyKey'in penceresi açılmaz. Kasa ondan sonra 2 dakika açık kalır (ya da Otomatik kilit'te seçtiğin süre kadar), sonra kendiliğinden kilitlenir. Hello kurulu değilse KeyKey'in küçük penceresi ana parolayı sorar. Ayarlar'da "Kilitliyken siteleri göster" açıksa (varsayılan) liste kilitliyken de o sitenin kayıtlarının adını gösterir. Sitenin kaydı yoksa "KeyKey ile doldur", istediğin kayıt listede değilse "Başka bir kayıt seç" KeyKey'in penceresini o site için açar. Siteye ait olmayan bir kayıt seçersen KeyKey önce uyarır: sahte bir site olabilir, adres çubuğuna bak.
 
-Liste yalnızca adresi eşleşen kayıtları gösterir; sahte bir sitede kayıtlarının adı görünmez. Eklenti kuruluyken Ctrl+Shift+L de siteyi pencere başlığından tahmin etmez, eklentiden öğrenir. Eklenti yalnızca GitHub'daki kurucuyla kurulan KeyKey'le çalışır.
+Liste yalnızca adresi eşleşen kayıtları gösterir; sahte bir sitede kayıtlarının adı görünmez. Eklenti kuruluyken Ctrl+Shift+L de siteyi pencere başlığından tahmin etmez, eklentiden öğrenir. Eklenti yalnızca sitedeki kurucuyla kurulan KeyKey'le çalışır.
 
 **Kilitliyken siteleri göster.** Açıkken (varsayılan) KeyKey kilitliyken de listede o sitedeki kayıtlarının adı ve kullanıcı adı çıkar; birine tıklayınca Windows Hello sorulur ve o kayıt dolar. Bunun için site, ad ve kullanıcı adları Windows'un senin hesabına bağlı şifrelemesiyle ayrıca saklanır: senin hesabında çalışan bir program bu listeyi okuyabilir, parolaları okuyamaz. Ayarlar → Otomatik doldurma'dan kapatabilirsin; kapatınca liste silinir.
 
@@ -339,7 +347,7 @@ Liste yalnızca adresi eşleşen kayıtları gösterir; sahte bir sitede kayıtl
 
 **Geniş pencere ve kısayollar.** Pencere genişse liste solda, seçtiğin kayıt sağda durur. Ctrl+F arama, Ctrl+N yeni kayıt, Ctrl+L kilit, Esc geri; seçili parola kaydında Ctrl+C parolayı, Ctrl+B kullanıcı adını kopyalar.
 
-**Kaldırmak.** GitHub kurucusuyla kurduysan kaldırıcı kasayı silmez (`%APPDATA%\aaudraa\KeyKey`); istersen klasörü kendin sil. Store sürümünü kaldırınca kasası da silinir; ama bu Windows kullanıcısında daha önce GitHub sürümünü kullandıysan Store sürümü de aynı klasörü kullanır ve kasa kalır. Her durumda önce bir yedek al.
+**Kaldırmak.** Sitedeki kurucuyla kurduysan kaldırıcı kasayı silmez (`%APPDATA%\aaudraa\KeyKey`); istersen klasörü kendin sil. Store sürümünü kaldırınca kasası da silinir; ama bu Windows kullanıcısında daha önce kurucuyla yüklenen sürümü kullandıysan Store sürümü de aynı klasörü kullanır ve kasa kalır. Her durumda önce bir yedek al.
 
 ## Bilinen sınırlar
 

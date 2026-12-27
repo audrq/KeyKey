@@ -361,7 +361,7 @@
   "termsWarrantyBody": "KeyKey olduğu gibi, hiçbir garanti olmadan sunulur. Yürürlükteki hukukun izin verdiği ölçüde geliştiriciler; veri kaybından, verilerinin başkalarının eline geçmesinden ya da KeyKey'in kullanımından doğan zararlardan sorumlu tutulamaz. Ayrıntılar GPL-3.0 lisansının 15. ve 16. maddelerinde (Ayarlar → Hakkında → Lisanslar).",
   "termsAgree": "Okudum, anladım ve kabul ediyorum.",
   "termsContinue": "Kabul et ve devam et",
-  "aboutSource": "Kaynak kod",
+  "aboutWebsite": "KeyKey'in sitesi",
   "aboutIssues": "Sorun bildir",
   "aboutPrivacy": "Gizlilik bildirimi",
   "introSkip": "Atla",
@@ -1069,7 +1069,7 @@
     }
   },
   "zenExtensionNotConnected": "Bağlı değil · kurmak için dokun",
-  "zenExtensionHelp": "Zen ve Firefox'ta bir giriş kutusuna tıklayınca KeyKey o sitenin kayıtlarını kutunun altında önerir; birine tıklayınca kutular dolar. Liste yalnızca adresi eşleşen kayıtları gösterir, parola yalnızca tıkladığın kayıt için ve yalnızca o sayfaya gider.\n\nKurmak için bu satıra dokun: KeyKey'in GitHub'daki son yayını açılır. Oradaki keykey-zen-….xpi dosyasına Zen ya da Firefox'ta tıkla ve \"Ekle\"ye bas. KeyKey açıkken eklenti kendiliğinden bağlanır.",
+  "zenExtensionHelp": "Zen veya Firefox'ta giriş kutusuna tıkla ve o siteye ait bir kayıt seç. KeyKey yalnızca seçtiğin kaydın parolasını o sayfaya gönderir.\n\nKurmak için bu satıra dokun. Mozilla mağazasında eklentiyi Zen veya Firefox'a ekle. KeyKey açıkken eklenti kendiliğinden bağlanır.",
   "zenExtensionOutdated": "Eski sürüm {version} · güncellemek için dokun",
   "@zenExtensionOutdated": {
     "placeholders": {
@@ -1111,7 +1111,7 @@
   "updateDownloading": "İndiriliyor…",
   "updateFailed": "İndirilemedi ya da doğrulanamadı. Yeniden dene.",
   "settingsCheckUpdates": "Güncellemeleri denetle",
-  "settingsCheckUpdatesHelp": "Günde bir kez GitHub'a KeyKey'in son sürümünü sorar. Giden tek bilgi KeyKey'in sürümüdür; kasan hiçbir yere gitmez.",
+  "settingsCheckUpdatesHelp": "Günde bir kez KeyKey'in sitesine son sürümü sorar. Yalnızca KeyKey'in sürümünü gönderir. Kasan cihazında kalır.",
   "settingsCheckNow": "Şimdi denetle",
   "updateUpToDate": "KeyKey güncel",
   "updateFound": "KeyKey {version} çıktı, ana sayfadan kurabilirsin",

@@ -85,7 +85,7 @@ final class PlatformCapabilities {
   /// "Windows açılınca başlat" (Run anahtarı; paketli uygulamada yok).
   final bool runAtStartup;
 
-  /// GitHub'dan güncelleme denetimi (kurucu sürümü; Store kendisi günceller).
+  /// Kurucu sürümü güncellemeleri KeyKey'in sitesinden denetler.
   final bool updateCheck;
 
   /// Store (MSIX) paketi: Run anahtarı ve kurucuyla güncelleme yok.

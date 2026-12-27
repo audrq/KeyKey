@@ -1,0 +1,222 @@
+/* Uygulama ekranı: çerçevesiz, yalnız yuvarlak köşe ve gölge. */
+.ekran {
+  border-radius: clamp(14px, 1.6vw, 24px);
+  overflow: hidden;
+  box-shadow: 0 0 0 1px #ffffff14, 0 30px 70px #000000a6;
+}
+.ekran img { display: block; width: 100%; height: auto }
+.acilis-win, .cihaz-bilgisayar { border-radius: 12px }
+
+/* Giriş: audrqq.com'un girişiyle aynı ölçüler. */
+.sahne { position: relative }
+.sahne-ic { position: relative; isolation: isolate; overflow-x: clip }
+.alan {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  height: 100svh;
+  overflow: clip;
+  pointer-events: none;
+}
+/* Kod duvarı görünen alandan büyük: süzülürken kenarı görünmez. */
+.duvar { position: absolute; inset: -48px -80px }
+.duvar canvas { position: absolute; top: 0; left: 0 }
+.alan::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(min(400px, 62vw) 135px at 50% 48%, var(--zemin) 40%, transparent),
+    linear-gradient(90deg, var(--zemin), transparent 10% 90%, var(--zemin)),
+    radial-gradient(115% 80% at 50% 48%, transparent 55%, var(--zemin) 95%);
+}
+.giris {
+  position: relative;
+  height: calc(100svh - var(--menu) - var(--serit));
+  display: grid;
+  place-content: center;
+  text-align: center;
+  padding: 0 6vw 4svh;
+  background: radial-gradient(ellipse 320px 125px, #131313de, transparent);
+}
+.giris h1 {
+  font-size: clamp(2.75rem, 5vw, 4.25rem);
+  font-weight: 500;
+  line-height: 1.1;
+  letter-spacing: -.045em;
+}
+.giris h1 span { display: inline-block }
+.giris h1 i {
+  display: inline-block;
+  width: 3px;
+  height: .83em;
+  margin-left: .13em;
+  background: var(--vurgu);
+  vertical-align: -.08em;
+}
+.giris p {
+  margin-top: 14px;
+  color: #c8c1b9;
+  font-size: clamp(1rem, 1.4vw, 1.25rem);
+  line-height: 1.5;
+  text-wrap: balance;
+}
+.ipucu { display: none }
+
+/* Akan şerit */
+.serit {
+  position: relative;
+  z-index: 3;
+  height: var(--serit);
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  white-space: pre;
+  color: #a09991;
+  background: var(--zemin);
+  border-block: 1px solid var(--cizgi);
+}
+.akis { display: flex; width: max-content; letter-spacing: .025em }
+
+/* İlk içerik */
+.acilis {
+  width: var(--genislik);
+  margin: auto;
+  padding-block: clamp(40px, 7svh, 72px);
+  display: grid;
+  grid-template-columns: minmax(0, .72fr) minmax(0, 1.28fr);
+  align-items: center;
+  gap: clamp(28px, 4vw, 64px);
+}
+.vaat {
+  max-width: 13ch;
+  font-size: clamp(2rem, 3.9vw, 3.6rem);
+  font-weight: 600;
+  line-height: 1.07;
+  letter-spacing: -.035em;
+  text-wrap: balance;
+}
+.acilis-alt {
+  max-width: 40ch;
+  margin-top: clamp(12px, 2svh, 20px);
+  color: #c8c1b9;
+  font-size: clamp(1rem, 1.3vw, 1.2rem);
+  text-wrap: pretty;
+}
+.acilis-eylem {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px 22px;
+  margin-top: clamp(18px, 3.2svh, 34px);
+}
+.dugme-ana {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  padding: 12px 24px;
+  border-radius: 9px;
+  background: var(--keykey);
+  color: #131313;
+  font-weight: 650;
+  letter-spacing: -.01em;
+  transition: background-color .2s;
+}
+.dugme-ana:hover { background: #ff8e57; color: #131313 }
+.bag-ikincil {
+  padding-block: 8px;
+  border-bottom: 1px solid #45413d;
+  color: #c8c1b9;
+  font: 400 .92rem/1.4 var(--tek);
+  transition: color .2s, border-color .2s;
+}
+.bag-ikincil:hover { color: var(--vurgu); border-color: var(--vurgu) }
+/* Boyu telefon belirler; pencere arkasında, sağa yaslı durur. */
+.acilis-gorsel {
+  --boy: min(62svh, 29vw, 560px);
+  position: relative;
+  height: var(--boy);
+  max-width: calc(var(--boy) * 1.6);
+  width: 100%;
+  margin-left: auto;
+}
+.acilis-gorsel::before {
+  content: '';
+  position: absolute;
+  inset: -12% -8%;
+  background: radial-gradient(closest-side, #ff7a3a24, transparent);
+  pointer-events: none;
+}
+.acilis-telefon { position: absolute; left: 0; top: 0; height: 100%; aspect-ratio: 9 / 20 }
+.acilis-win { position: absolute; right: 0; top: 50%; width: 82%; translate: 0 -50% }
+
+/* Kasa kadranı */
+.kadran, .kadran-tanim { display: none }
+.kadran {
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  top: calc(50% + (var(--menu) + var(--serit)) / 2);
+  width: var(--cap);
+  height: var(--cap);
+  margin: calc(var(--cap) / -2);
+  --cap: min(42svh, 72vw, 380px);
+  pointer-events: none;
+}
+.kadran-yari { position: absolute; inset-block: 0; width: 50%; overflow: hidden }
+.kadran-yari > div { position: absolute; inset-block: 0; width: 200% }
+.kadran-yari--sol { left: 0 }
+.kadran-yari--sag { right: 0 }
+.kadran-yari--sag > div { right: 0 }
+.kadran-yari svg { position: absolute; inset: 0; width: 100%; height: 100% }
+.kadran-isik {
+  position: absolute;
+  inset: -30%;
+  background: radial-gradient(closest-side, #ff8a4c80, #ff7a3a2b 45%, transparent);
+}
+.kadran-ring-bg { fill: #1c1c1f }
+.kadran-ring-edge, .kadran-knurl { fill: none; stroke: #ffffff1f; stroke-width: 1.2 }
+.kadran-ticks-minor { fill: none; stroke: #a6a6ad6b; stroke-width: 1.9; stroke-linecap: round }
+.kadran-ticks-major { fill: none; stroke: #f2f2f3cc; stroke-width: 3.1; stroke-linecap: round }
+.kadran-marker { fill: #f2f2f3 }
+.kadran-knob-shadow { fill: #0000006b }
+.kadran-knob-face { stroke: #ffffff1f; stroke-width: 1.2 }
+.kadran-k { fill: var(--keykey) }
+
+/* Canlı sahne: iki ekran boyunca yapışık durur, hareket/sahne.ts oynatır. */
+.canli .sahne { height: 200vh }
+.canli .sahne-ic { position: sticky; top: 0; height: 100vh; overflow: clip }
+.canli .menu { position: relative; z-index: 4 }
+.canli .kadran, .canli .kadran-tanim { display: block }
+.canli .kadran-tanim { position: absolute }
+.canli .acilis {
+  position: absolute;
+  z-index: 1;
+  inset: calc(var(--menu) + var(--serit)) 0 0;
+  padding-block: 0;
+}
+.canli .ipucu {
+  display: block;
+  position: absolute;
+  left: 50%;
+  bottom: 14px;
+  width: 1px;
+  height: 30px;
+}
+.ipucu::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(transparent, #a09991);
+  animation: nefes 3.2s steps(24) infinite;
+}
+@keyframes nefes {
+  0%, 100% { opacity: .25; transform: translateY(-4px) }
+  50% { opacity: .9; transform: translateY(2px) }
+}
+
+@media (max-width: 60em) {
+  .acilis { grid-template-columns: 1fr; align-content: center; gap: clamp(20px, 4svh, 40px) }
+  .vaat { max-width: 16ch }
+  .acilis-gorsel { --boy: min(38svh, 60vw, 460px); margin-inline: auto }
+}

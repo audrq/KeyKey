@@ -78,7 +78,7 @@ Değişiklik (proje sahibi, 2026-12-08; 1.22.0): bedelleri anlatıldıktan sonra
 
 ### Kısayolla
 
-1. Eklentiyi bir kez kurar: 1.26.0'dan itibaren Mozilla'nın eklenti sitesindeki (addons.mozilla.org) sayfasından ya da GitHub yayınındaki `keykey-zen-<sürüm>.xpi` dosyasını Zen ya da Firefox'ta açıp "Ekle"ye basarak. Mağaza yayını henüz yapılmadı. KeyKey'in Ayarlar → Otomatik doldurma (Windows) bölümü eklentinin bağlı olup olmadığını gösterir ve kurulum adımını anlatır.
+1. [KeyKey'in sitesindeki Windows kurucusuyla](https://audrqq.com/keykey/#indir) KeyKey'i kurar. Zen veya Firefox'ta [Mozilla mağazasını](https://addons.mozilla.org/firefox/addon/keykey-password-manager/) açıp KeyKey'i ekler. KeyKey'in Ayarlar → Otomatik doldurma (Windows) bölümü eklentinin bağlı olup olmadığını gösterir ve kurulum adımını anlatır.
 2. Zen ya da Firefox'ta giriş sayfasında **Ctrl+Shift+L**'ye basar. Seçim penceresi Faz 7'deki gibi açılır; başlıkta pencere başlığı yerine sitenin alan adı (`github.com`) yazar. Önerilenler adresi eşleşen kayıtlardır; tahmin uyarısı yoktur.
 3. Enter'a basar. KeyKey penceresi kapanır, kutular dolar. Kademeli girişte e-posta sayfasında yalnızca kullanıcı adı, parola sayfasında yalnızca parola dolar (sayfada hangi kutular varsa).
 4. Adresi eşleşmeyen bir kaydı seçerse ya da sayfa `http` ise, Android'deki "şüpheli durumlar" uyarısı gelir ve ayrıca onay istenir.
@@ -161,6 +161,8 @@ KeyKey bilinmeyen ya da bozuk mesajı yok sayar. Listeden gelen `fill` ancak ön
 
 ## Paketleme ve imza
 
+Mozilla mağazası için `resources/firefox-eklenti/gorseller/kaynak.html` dosyası sırasıyla `?1`, `?2` ve `?3` ekleriyle tek kullanımlık boş profilde, açık temada ve %100 ölçekte başsız Edge ile açılıp 1280×800 piksel olarak PNG biçiminde çekildi.
+
 - `resources/scripts/eklenti/`: `web-ext` kilit dosyasıyla (`npm ci --ignore-scripts`); yayına girmez.
 - Mağaza meta verisi `resources/firefox-eklenti/magaza.json`: ad, özet, açıklama, sayfa adresi, kategori (`privacy-security`), diller (`tr` ve `en-US`, varsayılan `tr`), lisans (`GPL-3.0-only`) ve Mozilla inceleyicisi için notlar (`version.approval_notes`); `web-ext sign --amo-metadata` ile gönderilir.
 - Yayın zincirinin "Zen eklentisi" işi testleri, sürüm uyumunu (`extension/manifest.json` = `pubspec.yaml`) ve `web-ext lint`'i (`--warnings-as-errors`) koşar. Gerçek yayında `AMO_JWT_ISSUER` ve `AMO_JWT_SECRET` sırları varsa eklentiyi Mozilla'nın listelenen kanalında (`--channel listed`, `--amo-metadata resources/firefox-eklenti/magaza.json`) imzalatır. İnceleme sürerken `imzali-al.mjs` ve `eklenti-ekle.yml` dosya durumuna bakar: `unreviewed` bekler, `public` olunca indirir, `disabled` olunca hata verir. `keykey-zen-<sürüm>.xpi` ve `updates.json` yayına yine konur: dosya adı ve eklenti kimliği değişmez, 1.25.2 ve öncesi kurulumlar bunlarla son sürüme geçer, o sürümde `update_url` olmadığı için sonrası Mozilla'dan gelir. Sırlar yoksa ya da inceleme bekleme süresini aşarsa uyarı verir, eklenti o yayına girmez, zincir durmaz; inceleme uzarsa eklenti o yayına sonradan `eklenti-ekle.yml` ile girer.
@@ -168,5 +170,4 @@ KeyKey bilinmeyen ya da bozuk mesajı yok sayar. Listeden gelen `fill` ancak ön
 
 ## Proje sahibine kalanlar
 
-1. Mozilla eklenti sitesinde hesap ve API anahtarı; anahtar GitHub'a `AMO_JWT_ISSUER` ve `AMO_JWT_SECRET` sırları olarak girer (zamanı gelince komutuyla birlikte istenir). 1.26.0'ın listelenen kanalda ilk gönderimi ve Mozilla incelemesi; mağaza yayını henüz yapılmadı.
-2. Bilgisayarında deneme; mağaza sayfası onaylanınca oradan kurulum.
+- Eklentiyi Mozilla mağazasından kurup bilgisayarında dene.

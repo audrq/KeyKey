@@ -1,0 +1,2 @@
+• Ayarlar → Hakkında bölümünden artık KeyKey'in sitesine gidebilir, Sorun bildir ile iletişim bölümünü açabilirsin.
+• Android, Windows ve tarayıcı eklentisinin sürüm numarası artık 1.26.1.

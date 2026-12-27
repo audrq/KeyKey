@@ -1,0 +1,2 @@
+• In Settings → About, you can now visit the KeyKey website or choose Report a problem to open its contact section.
+• Android, Windows and the browser extension now share version 1.26.1.

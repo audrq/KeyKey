@@ -69,7 +69,7 @@ Notlar:
 2. E-posta: servis hesabının adresi (`...@...iam.gserviceaccount.com`).
 3. **Uygulama izinleri** sekmesi → **Uygulama ekle** → yalnızca KeyKey. Şunları işaretle:
    - **Sürümleri test kanallarına yayınla** (Release apps to testing tracks): iç ve kapalı test yüklemeleri için.
-   - **Sürümleri üretime yayınla, cihazları hariç tut ve Play App Signing'i kullan** (Release to production, exclude devices, and use Play App Signing): production'a yükleme, ilk yayın, oranı değiştirme ve durdurma için.
+   - **Sürümleri üretime yayınla, cihazları hariç tut ve Play App Signing'i kullan** (Release to production, exclude devices, and use Play App Signing): production'a yükleme, yükseltme, oranı değiştirme ve durdurma için.
    - Uygulamayı görmek için gereken izin (**Uygulama bilgilerini görüntüle ve rapor indir**, View app information and download bulk reports) zaten seçili gelir; kalsın.
 4. **Hesap izinleri** sekmesinde hiçbir şey seçme.
 5. **Kullanıcıyı davet et**.
@@ -78,7 +78,7 @@ Notlar:
 
 - Menü ve izin adları Play Console'da değişebilir; parantez içindeki İngilizce adlar aramak içindir.
 - İznin etkili olması 24 saate kadar sürebilir. Hemen denersen API yetki hatası verir; bekleyip yeniden dene.
-- Üretim izni isteğe bağlıdır: vermezsen `production` kanalına yükleme, `play-ilk-yayin`, `play-oran` ve `play-durdur` API'de yetki hatasıyla durur, test kanalları çalışmaya devam eder. İstersen yalnızca **Sürümleri test kanallarına yayınla** ile başla, üretime geçince üretim iznini sonradan ekle. Üretim iznini ileride yine Play Console'dan geri alabilirsin.
+- Üretim izni isteğe bağlıdır: vermezsen `production` kanalına yükleme, `play-yukselt`, `play-oran` ve `play-durdur` API'de yetki hatasıyla durur, test kanalları çalışmaya devam eder. İstersen yalnızca **Sürümleri test kanallarına yayınla** ile başla, üretime geçince üretim iznini sonradan ekle. Üretim iznini ileride yine Play Console'dan geri alabilirsin.
 
 ## 3. GitHub değişkenleri
 
@@ -101,48 +101,32 @@ Ya da GitHub → repo **Settings → Environments → yayin → Environment vari
 Değişkenlerden biri yoksa:
 
 - `yayin.yml`'in `play` işi uyarı verip yüklemeyi atlar ve yeşil biter; AAB'yi taslak GitHub sürümünden elle yüklersin.
-- `play-ilk-yayin`, `play-oran` ve `play-durdur` hata verip durur.
+- `play-yukselt`, `play-oran` ve `play-durdur` hata verip durur.
 
 ## 4. Kanal ve oran
 
-Kanal ve oran depo değişkeni değil, yayını başlatırken verdiğin girdilerdir. Etiketi gönderdikten sonra yayını elle başlat:
+Etiketi gönderdikten sonra `yayin.yml` iş akışını elle başlat. Aşağıdaki girdiler yükleme adımına aittir.
 
 | Girdi | Anlamı | Varsayılan |
 |---|---|---|
-| `kanallar` | Virgülle ayrılmış Play kanalları: `internal` (iç test), `alpha` (Play'in varsayılan kapalı test kanalının API adı), `production` ya da Play Console'da adı verilmiş özel bir kapalı test kanalının adı (harf, rakam, `-`, `_`). | `alpha` |
+| `kanallar` | Virgülle ayrılmış Play kanalları: `internal` (iç test), `alpha` (Play'in varsayılan kapalı test kanalının API adı), `production` ya da Play Console'da adı verilmiş özel bir kapalı test kanalının adı (harf, rakam, `-`, `_`). | `internal` |
 | `oran` | Yalnızca `production` için başlangıç oranı (ör. `0.2`). | boş (`0.2`) |
 
-```sh
-# Yalnızca kapalı test (varsayılan)
-gh workflow run yayin.yml --ref v1.24.0
+Kapalı test (`alpha`) duraklatıldı. Denemeler yalnızca proje sahibinin katıldığı dahili testte yapılır. `yayin.yml` test kanalına `completed` sürüm yükler ve `oran` verilirse uyarıyla yok sayar. Doğrudan yüklemede `production` tek başına seçilebilir ve en çok %50 ile başlar. Bu sınır yalnızca `yayin.yml` için geçerlidir.
 
-# İç test ve kapalı test, aynı sürüm tek koşuda
-gh workflow run yayin.yml --ref v1.24.0 -f kanallar=internal,alpha
+### Dahili testten üretime yükseltme
 
-# Üretim: %20 ile başlar
-gh workflow run yayin.yml --ref v1.24.0 -f kanallar=production -f oran=0.2
-```
+Örnekteki `v1.27.0` yerine yeni sürümün etiketini kullan. İş akışları etikette bulunmalı ve `yayin` ortamı yalnızca `v*` etiketlerine açık olmalı.
 
-GitHub arayüzünden: **Actions → Yayın → Run workflow** → **Use workflow from** listesinden etiketi (`v1.24.0`) seç → girdileri doldur → **Run workflow**. `main` seçilirse zincir sürüm uyuşmazlığıyla durur (`yayin` ortamı da yalnızca etiketlere açıktır).
+1. `gh workflow run yayin.yml --ref v1.27.0` ile AAB'yi bir kez `internal` kanalına yükle.
+2. Sürümü telefona Play'den kur ve [denetim listesini](test.md#denetim-listesi) uygula.
+3. Deneme başarılıysa aynı etiketle `gh workflow run play-yukselt.yml --ref v1.27.0` çalıştır. Aynı sürüm kodu tekrar yüklenemediği için `yayin.yml` işini yeniden çalıştırma.
 
-Kurallar:
+Varsayılan başlangıç oranı %20. Başka bir oran için `-f oran=0.3` gibi 0'dan büyük, en çok 1 olan bir değer ver. **Yalnızca proje sahibi açıkça isterse** `-f oran=1` ile doğrudan %100'e aç.
 
-- Test kanallarında sürüm herkese (`completed`) açılır; `oran` verilirse uyarıyla yok sayılır.
-- `production` her zaman kademeli başlar ([ilk yayın](#ilk-herkese-açık-yayın) dışında) ve listede tek başına olmalıdır (yükleme adımı tek bir durumu bütün kanallara uygular). `oran` boşsa `0.2`; en çok `0.5`: daha büyük bir değer (`1` dahil) uyarıyla `0.5`'e indirilir. Geçersiz değer (`0`, `abc`, `1.5`) zinciri onaydan önce durdurur.
-- Özel kapalı test kanalının adını Play Console'da **Test → Kapalı test** altında, kanalın adından oku. API adının büyük küçük harfi birebir aynı olmayabilir; emin değilsen ilk denemede hata mesajına bak ve gerekirse küçük harfle dene.
-- Aynı sürüm kodu ikinci koşuda yeniden yüklenemez: tüm kanalları tek koşuda ver (`kanallar=internal,alpha`). Kapalı testteki bir sürümü sonradan üretime almak için Play Console'u kullan: **Üretim → Yeni sürüm → Kitaplıktan ekle** (Play'e daha önce yüklenen AAB'yi seçersin). İlk herkese açık yayın için aşağıdaki iş akışı var.
+[`play-yukselt.yml`](../../.github/workflows/play-yukselt.yml) sürüm kodunu etiketteki `pubspec.yaml` dosyasından okur. `play-dagitim.sh yukselt <kod> <oran>` dahili testte bu kodu içeren `completed` sürümden yalnızca adı, sürüm kodlarını ve "Yenilikler" metinlerini taşır. Kademeli dağıtımda yeni sürüm `inProgress` olur ve önceki `completed` sürüm kalır. %100'de yeni sürüm onun yerini alır. Taslaklar her iki durumda da korunur.
 
-### İlk herkese açık yayın
-
-Google kademeli dağıtıma yalnızca güncellemelerde izin verir; uygulamanın ilk üretim yayınında oran seçilemez ([Google'ın yardım sayfası](https://support.google.com/googleplay/android-developer/answer/9859348)). Yayın zinciri production'a hep kademeli (`inProgress`) yüklediği için ilk yayında `kanallar=production` kullanılmaz. İlk yayın seçili ülkelerdeki **herkese** açılır. Sıra:
-
-1. Play Console → **Üretim → Ülkeler/bölgeler**: uygulamanın açılacağı ülkeleri seç. İş akışı ülke seçmez.
-2. Sürümü test kanallarına yükle: `gh workflow run yayin.yml --ref v1.26.0 -f kanallar=internal,alpha`. Play'den kurup [denetle](test.md#denetim-listesi).
-3. Aynı etiketle üretime yükselt: `gh workflow run play-ilk-yayin.yml --ref v1.26.0`. Girdi yok; sürüm kodu etiketteki `pubspec.yaml`'dan okunur.
-
-İş akışı (`play-dagitim.sh ilk-yayin <sürüm kodu>`) alpha'da bu kodu içeren `completed` sürümün adını, sürüm kodlarını ve "Yenilikler" metinlerini alıp production'a `completed` olarak yazar; ülke hedefleme ve oran yazmaz. Production'daki taslaklar (draft) korunur. Alpha'da bu kod yoksa ya da production'da `completed`, `inProgress` veya `halted` bir sürüm varsa hiçbir şey değiştirmeden durur. Google isteği reddederse iletisi günlükte aynen görünür; iş başka bir ayarla kendiliğinden yeniden denemez.
-
-Sonraki güncellemeler yine `kanallar=production` ile %20'den başlar.
+Dahili testte uygun sürüm yoksa, üretimde `inProgress` veya `halted` sürüm varsa ya da kod üretimdeki tüm kodlardan (taslaklar dahil) büyük değilse iş hiçbir değişiklik yapmadan durur.
 
 ### Kademeli dağıtımı yönetmek
 
@@ -150,19 +134,19 @@ Production'daki dağıtımı Play Console'dan (**Üretim → Sürümler → Dağ
 
 ```sh
 # Oranı %50'ye çıkar
-gh workflow run play-oran.yml --ref v1.24.0 -f oran=0.5
+gh workflow run play-oran.yml --ref v1.27.0 -f oran=0.5
 
-# Herkese aç (%100)
-gh workflow run play-oran.yml --ref v1.24.0 -f oran=1
+# Yalnızca proje sahibi isterse herkese aç (%100)
+gh workflow run play-oran.yml --ref v1.27.0 -f oran=1
 
 # Dağıtımı durdur (halted)
-gh workflow run play-durdur.yml --ref v1.24.0
+gh workflow run play-durdur.yml --ref v1.27.0
 
 # Durdurulmuş dağıtımı yeniden başlat (oranı yeniden ver)
-gh workflow run play-oran.yml --ref v1.24.0 -f oran=0.2
+gh workflow run play-oran.yml --ref v1.27.0 -f oran=0.2
 ```
 
-Üretimde ilk oran çoğunlukla `0.2`'dir; sorun görünmüyorsa oranı artır, görünüyorsa durdur. `play-oran` ve `play-durdur` yalnızca production kanalına bakar.
+Sorun varsa dağıtımı durdur. %100'e yalnızca proje sahibinin isteğiyle geç. `play-oran` ve `play-durdur` yalnızca production kanalına bakar.
 
 ## 5. Nasıl çalışır
 
@@ -180,9 +164,9 @@ Yükleme [`r0adkll/upload-google-play`](https://github.com/r0adkll/upload-google
 
 Girişi [`google-github-actions/auth`](https://github.com/google-github-actions/auth) yapar (v3.1.0, `9f7340860df7cdfaba9f643d21e26ff0024a5e77`, aynı şekilde SHA'ya sabit). `play` işi için `create_credentials_file: true` ile bir `external_account` kimlik dosyası üretir (kalıcı anahtar yok; iş sürdükçe geçerli GitHub OIDC istek belirteci içerir) ve yolunu `serviceAccountJson` girdisine verir. Bunun çalıştığı şöyle doğrulandı: upload action'ı verilen yolu `GOOGLE_APPLICATION_CREDENTIALS` yapar ve `google.auth.GoogleAuth` ile (Application Default Credentials) oturum açar; paketlenmiş `lib/index.js` `google-auth-library` 9.15.1 içerir ve `external_account`, `IdentityPoolClient` ile `service_account_impersonation_url` desteği o pakette vardır. Action yalnızca `serviceAccountJsonPlainText` verildiğinde kendi dosyasını siler; bizim dosyamızı `play` işinin son adımı, iş düşse de siler (`export_environment_variables: false` iken auth'un kendi temizliği çalışmaz).
 
-`play-ilk-yayin`, `play-oran` ve `play-durdur` ise `token_format: access_token` ile `androidpublisher` kapsamlı, 600 saniyelik bir erişim belirteci ister ve onu betiğe `PLAY_ACCESS_TOKEN` olarak verir; betik belirteci yalnızca umask 077'li geçici bir başlık dosyasına yazar. Üç iş akışında da `id-token: write` izni yalnızca ilgili işe verilmiştir.
+`play-yukselt`, `play-oran` ve `play-durdur` ise `token_format: access_token` ile `androidpublisher` kapsamlı, 600 saniyelik bir erişim belirteci ister ve onu betiğe `PLAY_ACCESS_TOKEN` olarak verir; betik belirteci yalnızca umask 077'li geçici bir başlık dosyasına yazar. Üç iş akışında da `id-token: write` izni yalnızca ilgili işe verilmiştir.
 
-Fastlane yerine bu action seçildi: fastlane çalışma anında Ruby ve yaklaşık 80 gem kurar, kökte `Gemfile` ve `Gemfile.lock` ister. Action tek dosyadır, SHA ile değişmez, Dependabot güncelliyor. İlk yayın, oran ve durdurma için ayrı bir betik ([`play-dagitim.sh`](../scripts/play-dagitim.sh)) doğrudan Play Developer API'yi çağırır (`curl`, `jq`); ek bağımlılık yoktur.
+Fastlane yerine bu action seçildi: fastlane çalışma anında Ruby ve yaklaşık 80 gem kurar, kökte `Gemfile` ve `Gemfile.lock` ister. Action tek dosyadır, SHA ile değişmez, Dependabot güncelliyor. Yükseltme, oran ve durdurma için ayrı bir betik ([`play-dagitim.sh`](../scripts/play-dagitim.sh)) doğrudan Play Developer API'yi çağırır (`curl`, `jq`); ek bağımlılık yoktur.
 
 ## 6. Erişimi kesmek
 

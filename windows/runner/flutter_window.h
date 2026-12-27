@@ -11,6 +11,7 @@
 #include "browser_pipe.h"
 #include "clipboard_api.h"
 #include "desktop_api.h"
+#include "surface_recovery.h"
 #include "web_link_api.h"
 #include "window_geometry.h"
 #include "window_protection.h"
@@ -36,9 +37,13 @@ class FlutterWindow : public Win32Window {
   // KeyKey'in Pigeon köprülerinin Windows karşılıklarını kaydeder.
   void RegisterPlatformApis();
 
-  // Motorun takılı kalan boyutlandırmasını çözer: Flutter penceresine hiç
-  // çizilmemiş bir boyut verir, kare gelince asıl boyuta döndürür.
+  bool CanProbe();
+  void StartProbe(bool activation = false);
+  void StopProbe();
+  void ScheduleProbe(UINT delay);
   void NudgeSurface();
+  bool MeasureFrame(HWND child, LONG width, LONG height);
+  void RecoverSurface();
 
   std::unique_ptr<keykey::WindowsBiometric> biometric_;
   std::unique_ptr<keykey::WindowsClipboard> clipboard_;
@@ -53,8 +58,22 @@ class FlutterWindow : public Win32Window {
 
   // Simge durumundan dönüş de bir göstermedir.
   bool minimized_ = false;
-  // Süren dürtmenin deneme sayısı; yoksa 0.
-  int nudge_ = 0;
+  bool sizing_ = false;
+  enum class Probe { kIdle, kWaiting, kMeasuring, kRecovering };
+  Probe probe_ = Probe::kIdle;
+  // StopProbe çağrılsa bile MoveWindow dönene kadar kapanış bekler.
+  bool in_move_ = false;
+  MSG deferred_close_{};
+  // Son yoklamada motor kare çizdi mi; çizmediyse ekran suçlanmaz.
+  bool frame_drawn_ = false;
+  bool frame_missed_ = false;
+  // Motorun tek geri çağrı yeri var: bekleyenin üstüne yazılırsa sarmalayıcı
+  // boş işlevi çağırıp süreci düşürür.
+  bool frame_callback_pending_ = false;
+  bool waited_for_frame_ = false;
+  keykey::recovery::FrameFailures failures_;
+  uint64_t probe_started_ = 0;
+  uint64_t cooldown_until_ = 0;
 
   // The project to run.
   flutter::DartProject project_;

@@ -1,0 +1,76 @@
+name: Play dahili testten üretime yükselt
+
+# Telefonda denenen sürümü aynı etiketle yükselt. AAB yeniden yüklenmez.
+#   gh workflow run play-yukselt.yml --ref v1.27.0
+# Ayrıntılar: resources/google-play/api-yukleme.md
+on:
+  workflow_dispatch:
+    inputs:
+      oran:
+        description: "Başlangıç oranı (0'dan büyük, en çok 1). Yalnız proje sahibi isterse 1 ile herkese aç."
+        type: string
+        default: "0.2"
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  yukselt:
+    name: Dahili testten üretime yükselt
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: yayin
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: surum
+        name: Etiketteki sürüm kodu
+        env:
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          version="$(sed -n 's/^version: *\([^+ ]*\).*$/\1/p' pubspec.yaml)"
+          kod="$(sed -n 's/^version: *[^+ ]*+\([0-9]*\).*$/\1/p' pubspec.yaml)"
+          if [[ "v${version}" != "${REF_NAME}" ]]; then
+            echo "::error::etiket ${REF_NAME}, pubspec.yaml sürümü ${version}."
+            exit 1
+          fi
+          if [[ -z "$kod" ]]; then
+            echo "::error::pubspec.yaml sürümünde derleme numarası (+N) yok."
+            exit 1
+          fi
+          echo "kod=${kod}" >> "$GITHUB_OUTPUT"
+      - name: Play erişim değişkenleri var mı
+        env:
+          WIF_PROVIDER: ${{ vars.KEYKEY_PLAY_WIF_PROVIDER }}
+          SERVICE_ACCOUNT: ${{ vars.KEYKEY_PLAY_SERVICE_ACCOUNT }}
+        run: |
+          if [[ -z "$WIF_PROVIDER" || -z "$SERVICE_ACCOUNT" ]]; then
+            echo "::error::yayin ortamında KEYKEY_PLAY_WIF_PROVIDER ya da KEYKEY_PLAY_SERVICE_ACCOUNT yok; sürüm yükseltilemedi."
+            exit 1
+          fi
+      - id: auth
+        name: Google'a anahtarsız giriş (WIF)
+        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
+        with:
+          workload_identity_provider: ${{ vars.KEYKEY_PLAY_WIF_PROVIDER }}
+          service_account: ${{ vars.KEYKEY_PLAY_SERVICE_ACCOUNT }}
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/androidpublisher
+          access_token_lifetime: 600s
+          create_credentials_file: false
+          export_environment_variables: false
+      - name: Dahili testteki sürümü üretime yükselt
+        env:
+          ORAN: ${{ inputs.oran }}
+          KOD: ${{ steps.surum.outputs.kod }}
+          PLAY_ACCESS_TOKEN: ${{ steps.auth.outputs.access_token }}
+        run: bash resources/scripts/play-dagitim.sh yukselt "$KOD" "$ORAN"

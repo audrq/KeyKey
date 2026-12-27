@@ -58,8 +58,9 @@ class UpdateBanner extends ConsumerWidget {
           spacing: 8,
           children: [
             TextButton(
-              onPressed: () =>
-                  unawaited(openWebPage(context, ref, release.page)),
+              onPressed: () => unawaited(
+                openWebPage(context, ref, whatsNewPage(context, release.page)),
+              ),
               child: Text(l10n.updateWhatsNew),
             ),
             FilledButton(

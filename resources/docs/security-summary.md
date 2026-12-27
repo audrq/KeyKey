@@ -1,6 +1,6 @@
 # KeyKey Security Design: Summary in English
 
-KeyKey is an open-source password manager and TOTP/HOTP authenticator for Android with no account and no server of its own, written in Flutter with small Kotlin parts. It can sync the vault, end-to-end encrypted, through a WebDAV folder the user provides, and be a passkey provider on Android 14+. It is distributed on Google Play. It needs Android 11 (API 30) or newer.
+KeyKey is an open-source password manager and TOTP/HOTP authenticator for Android 11+ and Windows 11 (x64). It requires no KeyKey account. It can sync the vault with end-to-end encryption through WebDAV or Google Drive and act as a passkey provider on Android 14+. Android users install it from Google Play. Windows users can choose the Microsoft Store or the [KeyKey installer](https://audrqq.com/keykey/en/#indir).
 
 This page summarises the security design for reviewers who don't read Turkish. The full and authoritative design is the Turkish [security design document](guvenlik-tasarimi.md); the [self-audit against OWASP MASVS](guvenlik-denetimi.md) is also in Turkish. Section links below point into those documents. If this summary and the Turkish document disagree, the Turkish document wins, and the disagreement is a bug worth reporting.
 
@@ -22,7 +22,9 @@ KeyKey does not protect against:
 
 **Principle:** we don't implement our own vault cryptography. All vault primitives come from [libsodium](https://libsodium.org) 1.0.22; KeyKey only composes them.
 
-**Network:** only features the user turns on go online. The breach check the user starts in the password report: k-anonymity against Have I Been Pwned's Pwned Passwords API, sending only the first 5 hex characters of each password's SHA-1 hash, over HTTPS only. [Sync](#sync), only if the user turns it on, only with the WebDAV server the user enters, and only end-to-end encrypted files. If the user turns it on, autofill may fetch a site's `/.well-known/assetlinks.json` to verify an app's website; nothing from the vault is sent. Backups, the rest of autofill and the clipboard never go online. All network code lives in three files (`lib/core/network/pwned_passwords_client.dart`, `lib/core/network/webdav_client.dart` and `lib/core/network/asset_links_client.dart`), and a test fails the build if network APIs appear anywhere else in the Dart or Kotlin sources; CI also checks the release APK's permission list. [Sızıntı kontrolü](guvenlik-tasarimi.md#sızıntı-kontrolü).
+**Network access.** The user starts the [breach check](guvenlik-tasarimi.md#sızıntı-kontrolü), which sends only the first five hex characters of each password's SHA-1 hash to Pwned Passwords over HTTPS. Optional [sync](#sync) sends end-to-end encrypted files to WebDAV or Google Drive. Optional app verification fetches a site's `/.well-known/assetlinks.json` without sending vault data. Backups, the rest of autofill and the clipboard stay offline. A test restricts network APIs to six files under `lib/core/network/` across the Dart, Android and Windows sources. CI also checks the release APK's permissions.
+
+**Windows updates.** Starting with 1.26.1, the installer edition checks `https://audrqq.com/keykey/indir/surum.json` one minute after launch and every 24 hours. Users can disable automatic checks in Settings → About. Cloudflare sees the IP address and installed version. No vault data is sent. The app accepts only a newer three-part version, an exact installer filename, a positive integer size up to 100 MiB and a 64-digit lowercase hexadecimal SHA-256 hash. With the user's approval, it builds the download URL under `https://audrqq.com/keykey/indir/` and allows redirects only to that exact host over HTTPS on port 443 with no user information. It checks the size, SHA-256 and `MZ` header before running the installer. The Microsoft Store signs and updates its own package independently. [Güncelleme](guvenlik-tasarimi.md#güncelleme).
 
 ## Threat model (condensed)
 
@@ -37,6 +39,7 @@ Full table: [Tehdit modeli](guvenlik-tasarimi.md#tehdit-modeli).
 | Can write to the vault file on disk | Can't read it, and modified records don't decrypt; but rollback and deletion aren't detected |
 | Malicious app on the device without special permissions | Protected by app sandboxing; only the launcher activity and the system-bound autofill service are exported |
 | Network attacker (same Wi-Fi, captive portal, ISP) on the breach check or sync | Protected: no password in the traffic, only 5-character hash prefixes; HTTPS with system CAs only (Dart's client reads Android's system CA store itself and does not load user-added CAs), non-HTTPS addresses refused, redirects not followed; a malformed response such as a captive portal's HTML fails the check instead of reporting "not seen". The attacker can block the check |
+| Controls the Cloudflare account or domain for the KeyKey website | The unsigned Windows installer and its SHA-256 hash come from the same site. An attacker can replace both. The hash detects corruption but cannot authenticate the publisher. |
 | Have I Been Pwned or Cloudflare in front of it | Partly: sees the IP address, the prefixes asked for and the time; the set of prefixes can fingerprint a vault; a false "not seen" answer can't be detected |
 | The WebDAV server, or whoever controls it | Protected if the password is strong: sees file names (device IDs), sizes, modification times and the IP address, and can delete, withhold or roll back files, which only delays changes; can guess the master password offline as with a backup |
 | An unused phone's sync file or the server's file history | **Not protected**: opens with the old password and yields the vault key, which also opens later files; a password change is not a revocation |
@@ -237,7 +240,7 @@ The project audited itself against OWASP MASVS v2 with release builds ([summary 
   - no secrets in logcat;
   - exported components protected;
   - no WebView;
-  - network code confined to three files and checked by a test;
+  - network code confined to six files and checked by a test;
   - dependency scan with OSV.
 - **Fixed during the audit:** Flutter's deep linking was enabled by default, so any app could open KeyKey on a chosen screen while the vault was unlocked. It is now disabled, and CI checks that it stays disabled.
 - **Out of scope on purpose:** anti-tampering, root detection and obfuscation. The project is open source, and its security rests on cryptography rather than on hiding code.

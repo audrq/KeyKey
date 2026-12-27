@@ -5,9 +5,10 @@ import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
+import 'package:keykey/core/keykey_site.dart';
 
 /// Kurulum dosyasıyla kurulan Windows KeyKey'in güncelleme denetimi:
-/// GitHub'ın "son yayın" yanıtı ve kurucunun indirilip doğrulanması.
+/// KeyKey'in sitesindeki sürüm bilgisi ve kurucunun indirilip doğrulanması.
 /// Tasarım: `resources/docs/masaustu-doldurma.md`, "Güncelleme"; ağ
 /// kuralları: `resources/docs/guvenlik-tasarimi.md`, "Ağ".
 ///
@@ -29,7 +30,7 @@ final class ReleaseInfo {
   final Uri page;
   final Uri installerUrl;
 
-  /// Küçük harfli onaltılık SHA-256 (GitHub'ın `digest` alanı).
+  /// Küçük harfli onaltılık SHA-256.
   final String sha256;
   final int size;
 }
@@ -51,14 +52,23 @@ final class UpdateVerificationException extends UpdateException {
 
 const int maxInstallerBytes = 100 * 1024 * 1024;
 
-const _repository = 'https://github.com/audrq/KeyKey';
-final _tag = RegExp(r'^v(\d+)\.(\d+)\.(\d+)$');
-final _version = RegExp(r'^(\d+)\.(\d+)\.(\d+)(\+\d+)?$');
-final _digest = RegExp(r'^sha256:([0-9a-f]{64})$');
+String _installerName(String version) =>
+    'KeyKey-$version-windows-x64-kurulum.exe';
 
-List<int>? _parts(RegExpMatch? match) => match == null
-    ? null
-    : [for (var i = 1; i <= 3; i++) int.parse(match.group(i)!)];
+final _releaseVersion = RegExp(r'^\d+\.\d+\.\d+$');
+final _version = RegExp(r'^(\d+)\.(\d+)\.(\d+)(\+\d+)?$');
+final _digest = RegExp(r'^[0-9a-f]{64}$');
+
+List<int>? _parts(RegExpMatch? match) {
+  if (match == null) return null;
+  final parts = <int>[];
+  for (var i = 1; i <= 3; i++) {
+    final part = int.tryParse(match.group(i)!);
+    if (part == null) return null;
+    parts.add(part);
+  }
+  return parts;
+}
 
 /// [version], [than]'dan eski mi (`1.9.0 < 1.10.0`; derleme numarası
 /// sayılmaz). İkisinden biri sürüm değilse `false`. Zen eklentisi
@@ -73,62 +83,39 @@ bool isOlderVersion(String version, String than) {
   return false;
 }
 
-/// GitHub'ın `releases/latest` yanıtından, [currentVersion]'dan yeniyse
-/// kurucunun bilgisi; yoksa ya da yanıtta bir şey tutmazsa `null`.
+/// Sitedeki sürüm [currentVersion]'dan yeniyse kurucunun bilgisini verir.
+/// Adresleri istemci kurar. Yanıttaki bir alan tutmazsa sonuç null olur.
 ReleaseInfo? parseLatestRelease(
   Object? json, {
   required String currentVersion,
 }) {
   if (json is! Map<String, Object?>) return null;
-  if (json['draft'] == true || json['prerelease'] == true) return null;
-  final tag = json['tag_name'];
-  if (tag is! String) return null;
-  final latest = _parts(_tag.firstMatch(tag));
-  final current = _parts(_version.firstMatch(currentVersion));
-  if (latest == null || current == null) return null;
-  var newer = false;
-  for (var i = 0; i < 3; i++) {
-    if (latest[i] != current[i]) {
-      newer = latest[i] > current[i];
-      break;
-    }
-  }
-  if (!newer) return null;
-  final version = latest.join('.');
-  final page = json['html_url'];
-  if (page is! String || page != '$_repository/releases/tag/$tag') return null;
-  final assets = json['assets'];
-  if (assets is! List) return null;
-  final name = 'KeyKey-$version-windows-x64-kurulum.exe';
-  for (final asset in assets) {
-    if (asset is! Map<String, Object?> || asset['name'] != name) continue;
-    final url = asset['browser_download_url'];
-    final size = asset['size'];
-    final digest = asset['digest'];
-    if (url != '$_repository/releases/download/$tag/$name') return null;
-    if (size is! int || size <= 0 || size > maxInstallerBytes) return null;
-    final sha = digest is String ? _digest.firstMatch(digest)?.group(1) : null;
-    if (sha == null) return null;
-    return ReleaseInfo(
-      version: version,
-      page: Uri.parse(page),
-      installerUrl: Uri.parse(url! as String),
-      sha256: sha,
-      size: size,
-    );
-  }
-  return null;
+  final version = json['surum'];
+  if (version is! String || !_releaseVersion.hasMatch(version)) return null;
+  if (!isOlderVersion(currentVersion, version)) return null;
+  final name = _installerName(version);
+  if (json['dosya'] != name) return null;
+  final size = json['boyut'];
+  if (size is! int || size <= 0 || size > maxInstallerBytes) return null;
+  final sha = json['sha256'];
+  if (sha is! String || !_digest.hasMatch(sha)) return null;
+  return ReleaseInfo(
+    version: version,
+    page: Uri.parse('$keyKeySite/yenilikler/'),
+    installerUrl: Uri.parse('$keyKeySite/indir/$name'),
+    sha256: sha,
+    size: size,
+  );
 }
 
-/// Kurucu yalnızca bu alanlardan, https ile indirilir (GitHub yayın
-/// varlıkları bu alanlara yönlendirir).
+/// İlk istek ve her yönlendirme `audrqq.com/keykey/indir/` ile sınırlıdır.
+/// Aynı alan adındaki başka sayfalar ve projeler kurucu veremez.
 bool isTrustedDownloadUrl(Uri uri) =>
     uri.scheme == 'https' &&
-    const {
-      'github.com',
-      'objects.githubusercontent.com',
-      'release-assets.githubusercontent.com',
-    }.contains(uri.host);
+    uri.host == keyKeyHost &&
+    uri.port == 443 &&
+    uri.userInfo.isEmpty &&
+    uri.path.startsWith('/keykey/indir/');
 
 /// Güncelleme kaynağı; testler sahtesini verir.
 abstract interface class UpdateSource {
@@ -151,11 +138,7 @@ final class ReleaseClient implements UpdateSource {
     Uri? latestUri,
     this.isAllowedUrl = isTrustedDownloadUrl,
     this.timeout = const Duration(seconds: 15),
-  }) : latestUri =
-           latestUri ??
-           Uri.parse(
-             'https://api.github.com/repos/audrq/KeyKey/releases/latest',
-           );
+  }) : latestUri = latestUri ?? Uri.parse('$keyKeySite/indir/surum.json');
 
   final String currentVersion;
   final Uri latestUri;
@@ -173,10 +156,13 @@ final class ReleaseClient implements UpdateSource {
   Future<ReleaseInfo?> latest() async {
     final client = _client();
     try {
+      if (!isAllowedUrl(latestUri)) {
+        throw const UpdateException('izinsiz adres');
+      }
       final request = await client.getUrl(latestUri).timeout(timeout);
       request
         ..followRedirects = false
-        ..headers.set(HttpHeaders.acceptHeader, 'application/vnd.github+json');
+        ..headers.set(HttpHeaders.acceptHeader, 'application/json');
       final response = await request.close().timeout(timeout);
       if (response.statusCode != HttpStatus.ok) {
         await response.drain<void>();
@@ -212,10 +198,8 @@ final class ReleaseClient implements UpdateSource {
     Directory dir, {
     void Function(double)? progress,
   }) async {
-    final file = File(
-      '${dir.path}${Platform.pathSeparator}'
-      'KeyKey-${release.version}-windows-x64-kurulum.exe',
-    );
+    final name = _installerName(release.version);
+    final file = File('${dir.path}${Platform.pathSeparator}$name');
     final client = _client();
     IOSink? sink;
     try {
