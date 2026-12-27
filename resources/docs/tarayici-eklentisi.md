@@ -161,7 +161,7 @@ KeyKey bilinmeyen ya da bozuk mesajı yok sayar. Listeden gelen `fill` ancak ön
 
 ## Paketleme ve imza
 
-Mozilla mağazası için `resources/firefox-eklenti/gorseller/kaynak.html` dosyası sırasıyla `?1`, `?2` ve `?3` ekleriyle tek kullanımlık boş profilde, açık temada ve %100 ölçekte başsız Edge ile açılıp 1280×800 piksel olarak PNG biçiminde çekildi.
+Mozilla mağazası için `resources/firefox-eklenti/gorseller/kaynak.html` dosyası sırasıyla `?1`, `?2` ve `?3` ekleriyle tek kullanımlık boş profilde, açık temada (`--blink-settings=preferredColorScheme=1`) ve %100 ölçekte başsız Edge ile açılıp 1280×800 piksel olarak PNG biçiminde çekildi.
 
 - `resources/scripts/eklenti/`: `web-ext` kilit dosyasıyla (`npm ci --ignore-scripts`); yayına girmez.
 - Mağaza meta verisi `resources/firefox-eklenti/magaza.json`: ad, özet, açıklama, sayfa adresi, kategori (`privacy-security`), diller (`tr` ve `en-US`, varsayılan `tr`), lisans (`GPL-3.0-only`) ve Mozilla inceleyicisi için notlar (`version.approval_notes`); `web-ext sign --amo-metadata` ile gönderilir.
