@@ -2,7 +2,7 @@
 
 KeyKey, Android için hesapsız, sunucusuz ve açık kaynak bir parola yöneticisi ve 2FA uygulaması. Google Play'de, Windows sürümü Microsoft Store'da dağıtılır. Bu belge neyi, hangi sırayla ve neden yaptığımızın tek kaynağıdır; her faz bittiğinde güncellenir.
 
-**Son güncelleme:** 2026-12-24 · **Son sürüm:** `1.26.0` (2026-12-24): [Google Play'de herkese açık](https://play.google.com/store/apps/details?id=io.github.aaudraa.keykey); GitHub'da yayında (Windows), içindeki eklenti 1.25.2; 1.26.0 eklentisi Mozilla'nın incelemesinde. Microsoft Store'a 1.26.0 gönderildi (2026-12-24), inceleme bekleniyor; Store'daki sürüm önceki. Faz 1-9 bitti, kodları `main`'de; Faz 10 henüz yok. Faz 1 herkese açık yayın ve telefon denemesiyle kapandı (2026-12-24). Windows'ta dağıtım Microsoft Store (2026-12-08'de yeniden açıldı) ve GitHub'daki kurulum dosyası. Açık işler: aşağıdaki bakım bölümlerinin işaretsiz maddeleri.
+**Son güncelleme:** 2026-12-27 · **Son sürüm:** `1.26.0` dört kanalda herkese açık. [Google Play](https://play.google.com/store/apps/details?id=io.github.aaudraa.keykey) (2026-12-24), GitHub (Windows kurucusu), Microsoft Store ve [Mozilla mağazası](https://addons.mozilla.org/firefox/addon/keykey-password-manager/) (2026-12-27). GitHub yayınındaki eklenti hâlâ 1.25.2. Faz 1-9 bitti, kodları `main`'de; Faz 10 henüz yok. Faz 1 herkese açık yayın ve telefon denemesiyle kapandı (2026-12-24). Windows'ta dağıtım Microsoft Store (2026-12-08'de yeniden açıldı) ve GitHub'daki kurulum dosyası. Açık işler: aşağıdaki bakım bölümlerinin işaretsiz maddeleri.
 
 ## Durum
 
@@ -419,7 +419,7 @@ Proje sahibi bilgisayarı formatladı, projeyi `D:\Projeler\KeyKey`'e taşıdı,
 - [x] 1.24.2 yayını: Play kapalı test ve GitHub (2026-12-22). Mozilla onayı beklenirken bağlantı koptuğu için eklenti taslağa girmedi; zincir artık imzalı dosyayı Mozilla'dan ayrıca alıyor, `eklenti-ekle.yml` taslağa sonradan ekliyor (PR #85).
 - [x] Tanıtım sitesi yenilendi: kaydırınca açılan kasa kadranı ([plan](planlar/2026-12-22-site-kadran.md), PR #84).
 - [ ] Proje sahibi: telefonda Chrome'da doldurma denemesi.
-- [x] Microsoft Store'a son sürümün gönderimi (1.26.0, proje sahibi, 2026-12-24).
+- [x] Microsoft Store'a son sürümün gönderimi (1.26.0, proje sahibi, 2026-12-24). Microsoft onayladı, sürüm herkese açık.
 - [x] İçe aktarma artık önce 2FA sırasını, sonra işlemi alıyor; içe aktarma sürerken başka yoldan 2FA'ya dokunulunca ikisi birbirini beklemiyor.
 - [x] İçe aktarmada alınmayan alanlar (Bitwarden parola geçmişi, bağlı özel alanlar) önizlemede söyleniyor.
 - [x] Ayarlar: yazım tek işlem içinde ve kasa kimliği denetlenerek yapılıyor; açılışta ayar okunamazsa Ayarlar ve Senkron ekranları hata ve "Yeniden dene" gösteriyor.
@@ -436,7 +436,7 @@ Proje sahibi: "firefox extension da ekleyebilirdik". Zen eklentisi zaten Firefox
 - [x] Metinler ve belgeler Zen ile Firefox'u birlikte anlatır.
 - [x] Yayın: `1.25.0` GitHub'da, Mozilla imzalı eklentiyle; Play'de yalnızca iç testte, kapalı test 1.24.2'de kaldı (2026-12-22).
 - [ ] Firefox'ta elle: Ctrl+Shift+L, kilitliyken öneriler, gerçek siteler, imzalı eklentiyi kurma.
-- [x] Karar: eklenti Mozilla'nın mağazasında listelenen kanala geçiriliyor (aşağıda Bakım — Mozilla mağazası; mağaza yayını henüz yapılmadı).
+- [x] Karar: eklenti Mozilla'nın mağazasında listelenen kanala geçiriliyor (aşağıda Bakım — Mozilla mağazası).
 
 ### Bakım — Adsız kart formları (2026-12-22)
 
@@ -468,7 +468,7 @@ Proje sahibi (2026-12-23): bakım bölümlerinde işaretsiz kalan bütün işler
 
 ### Bakım — Mozilla mağazası (2026-12-23)
 
-Eklenti 1.26.0'dan itibaren Mozilla'nın eklenti sitesinde (addons.mozilla.org) listelenen kanala geçiyor; 1.26.0 2026-12-24'te gönderildi, inceleme bekleniyor. Aynı sürüm numarası iki kanala birden gönderilmez, iki ayrı derleme yapılmaz; eklenti kimliği `keykey@aaudraa.github.io` aynı kalır. Yalnızca GitHub'daki kurucu sürümünü etkiler (Store paketinde köprü yok, Android değişmedi).
+Eklenti 1.26.0'dan itibaren Mozilla'nın eklenti sitesinde (addons.mozilla.org) listelenen kanala geçti. Aynı sürüm numarası iki kanala birden gönderilmez, iki ayrı derleme yapılmaz; eklenti kimliği `keykey@aaudraa.github.io` aynı kalır. Yalnızca GitHub'daki kurucu sürümünü etkiler (Store paketinde köprü yok, Android değişmedi).
 
 - [x] `extension/manifest.json`: `update_url` çıkarıldı; `data_collection_permissions.required` `authenticationInfo` ve `browsingActivity` oldu.
 - [x] Mağaza meta verisi `resources/firefox-eklenti/magaza.json`: ad, özet, açıklama, `privacy-security`, iki dil, `GPL-3.0-only`, Mozilla inceleyicisi notları.
@@ -476,7 +476,9 @@ Eklenti 1.26.0'dan itibaren Mozilla'nın eklenti sitesinde (addons.mozilla.org) 
 - [x] Eklenti testleri: manifestte `update_url` yok ve veri bildirimi iki tür; `magaza.json` zorunlu alanları, iki dili ve 250 karakter sınırı.
 - [x] 1.26.0 Mozilla'ya gönderildi (2026-12-24, kısa ad `keykey-password-manager`).
 - [x] Mozilla incelemesi haftalar sürebildiği için GitHub'daki 1.26.0 onay beklenmeden, 1.25.2'nin Mozilla imzalı eklentisi ve `updates.json`'ıyla yayımlandı (proje sahibinin kararı, 2026-12-24). 1.25.2 eklentisi 1.26.0 ile geçici profilli gerçek Firefox ve Zen'de denendi: bağlantı, öneri isteği, doldurma ve kaydetme isteği geçti; şeride tıklama denenmedi.
-- [ ] Mozilla onayı, sonra kurulu eklentilerin 1.26.0'a geçirilmesi (`updates.json`, [yayın](docs/yayin.md)) ve mağaza bağlantısının siteye ve uygulamaya eklenmesi. Onaya günde bir kez zamanlanmış görev bakıyor.
+- [x] Mozilla 1.26.0'ı onayladı (2026-12-27). Eklenti mağazada herkese açık.
+- [ ] 1.25.2 ve öncesi kurulumların 1.26.1 yayınıyla mağaza sürümüne geçirilmesi (`updates.json`, [yayın](docs/yayin.md)).
+- [x] [Mağaza bağlantısı](https://addons.mozilla.org/firefox/addon/keykey-password-manager/) siteye, uygulamaya, README'ye ve kurulum belgelerine eklendi.
 
 ### Bakım — Uçtan uca denetim ve ortak sürüm (2026-12-24)
 
@@ -488,18 +490,37 @@ Proje sahibi (2026-12-23): Windows, eklenti ve Android baştan sona incelensin, 
 - [x] Play: iç test, kapalı test ve ilk herkese açık yayın (kademesiz; Google ilk yayında kademeye izin vermiyor).
 - [x] Play sayfası 2026-12-24 05:39'da açıldı (Türkiye, ABD ve Almanya'dan bakıldı); README ve sitede Play bağlantısı.
 - [x] Play'den güncellenen sürümle telefonda deneme: kasa, doldurma ve passkey (2026-12-24, proje sahibi); #4 ve #6 kapandı.
-- [ ] Tepsiden açınca beyaz kalan pencere: benzer bir takılma yapay olarak üretilip düzeltildi, proje sahibinin gördüğünün nedeni bu mu bilinmiyor; 1.26.0 kurulunca izlenecek.
+- [x] Tepsiden açınca beyaz kalan pencere: sürücü sıfırlanınca çizimin geri gelmediği doğrulandı. 1.26.1'de KeyKey kendini yeniden başlatıyor (aşağıda).
 - [ ] Denenmedi: gerçek tarayıcıda kaydetme şeridi, gerçek Windows Hello penceresi.
 
 Sonraya bırakılanlar (yayını engellemiyor):
 
 - [ ] Eklenti: kaydetme şeridinde yer değiştirme koruması yok (öneri listesinde var); sayfa listeyi ekran dışına alıp geri getirerek 300 ms korumasını atlatabiliyor. Etki yalnızca o sitenin kendi kaydı.
 - [ ] Eklenti: 3 saniyeden geç gelen `offer` yanıtının anahtarı bırakılmıyor; şifre KeyKey'in belleğinde yaklaşık 2 dakika kalıyor.
-- [ ] Windows: `NudgeSurface` on denemede kare alamazsa asıl boyuta dönüyor, takılma sonraki gösterime kadar sürebilir; gizli pencerede de denemeyi sürdürüyor.
+- [x] Windows: `NudgeSurface` artık on denemeden sonra kare gelmeden asıl boyuta dönmüyor. Pencere gizlenince denemeyi bırakıyor (1.26.1).
 - [ ] Windows: "Hemen" kilitte, yazma sürerken pencere açılıp yazma başarısız olursa hata iletisi kilitle birlikte kayboluyor.
 - [ ] Türü bozulmuş ayar satırı senkron dosyasına giriyor; öteki cihazlar o dosyayı reddedebilir.
 - [ ] Eksik geri yüklemeden sonra eski yedekler olağan kurala göre budanıyor; uyarı yalnızca seçilen dosyayı saklamayı söylüyor.
 - [ ] Android: eşleşmeler internetten doğrulanırken "Kaydet" en çok 5 saniye göstergesiz kapalı kalıyor.
+
+### Bakım — Beyaz pencere (2026-12-27)
+
+[Plan](planlar/2026-12-27-beyaz-pencere.md) · [Deneme ve ölçümler](docs/gelistirme-notlari.md) · `4e46b75`.
+
+- [x] Windows'ta sürücü sıfırlanınca çizim geri gelmezse KeyKey kendini yeniden başlatıyor. Kasa kilitli açılıyor.
+- [x] Intel UHD'yi yeniden başlatarak denendi. 1.26.0'da çizim geri gelmedi, 1.26.1 kendini 11 saniyede yeniden başlattı.
+- [x] Opus güvenlik incelemesinde kasa verisi sızıntısı, kilit atlatma ya da kasanın iki kez açılması bulunmadı. İkinci incelemeyi Gemini Neon yaptı. Bulgular kapatıldı.
+- [ ] MSIX paketinde yeniden başlatmayı dene.
+- [ ] Kasası olan kurulumda, kilit ekranında ve pencere gizliyken sürücüyü sıfırlayarak dene.
+- [ ] 10 dakikada iki yeniden başlatma sınırını ve Windows iletisini dene.
+
+### Bakım — Ortak 1.26.1 sürümü (2026-12-27)
+
+- [x] Uygulama `1.26.1+44`, eklenti `1.26.1`. Android'de görünen değişiklik yok. Windows'ta beyaz pencere düzeltmesi, GitHub kurucusunda Mozilla bağlantısı ve eklentide PNG mağaza simgeleri hazır.
+- [ ] Google Play'de herkese açık kademeli yayını %20 ile başlat.
+- [ ] Mozilla mağazasında 1.26.1 eklentisini yayımla.
+- [ ] GitHub'da Windows kurucusunu, imzalı `keykey-zen-1.26.1.xpi` ve `updates.json` ile birlikte yayımla.
+- [ ] Microsoft Store'da 1.26.1'i yayımla.
 
 ## Riskler
 

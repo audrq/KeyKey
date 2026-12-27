@@ -78,7 +78,7 @@ Değişiklik (proje sahibi, 2026-12-08; 1.22.0): bedelleri anlatıldıktan sonra
 
 ### Kısayolla
 
-1. Eklentiyi bir kez kurar: 1.26.0'dan itibaren Mozilla'nın eklenti sitesindeki (addons.mozilla.org) sayfasından ya da GitHub yayınındaki `keykey-zen-<sürüm>.xpi` dosyasını Zen ya da Firefox'ta açıp "Ekle"ye basarak. Mağaza yayını henüz yapılmadı. KeyKey'in Ayarlar → Otomatik doldurma (Windows) bölümü eklentinin bağlı olup olmadığını gösterir ve kurulum adımını anlatır.
+1. GitHub kurucusuyla KeyKey'i kurar. Zen veya Firefox'ta [Mozilla mağazasını](https://addons.mozilla.org/firefox/addon/keykey-password-manager/) açıp KeyKey'i ekler. KeyKey'in Ayarlar → Otomatik doldurma (Windows) bölümü eklentinin bağlı olup olmadığını gösterir ve kurulum adımını anlatır.
 2. Zen ya da Firefox'ta giriş sayfasında **Ctrl+Shift+L**'ye basar. Seçim penceresi Faz 7'deki gibi açılır; başlıkta pencere başlığı yerine sitenin alan adı (`github.com`) yazar. Önerilenler adresi eşleşen kayıtlardır; tahmin uyarısı yoktur.
 3. Enter'a basar. KeyKey penceresi kapanır, kutular dolar. Kademeli girişte e-posta sayfasında yalnızca kullanıcı adı, parola sayfasında yalnızca parola dolar (sayfada hangi kutular varsa).
 4. Adresi eşleşmeyen bir kaydı seçerse ya da sayfa `http` ise, Android'deki "şüpheli durumlar" uyarısı gelir ve ayrıca onay istenir.
@@ -168,5 +168,4 @@ KeyKey bilinmeyen ya da bozuk mesajı yok sayar. Listeden gelen `fill` ancak ön
 
 ## Proje sahibine kalanlar
 
-1. Mozilla eklenti sitesinde hesap ve API anahtarı; anahtar GitHub'a `AMO_JWT_ISSUER` ve `AMO_JWT_SECRET` sırları olarak girer (zamanı gelince komutuyla birlikte istenir). 1.26.0'ın listelenen kanalda ilk gönderimi ve Mozilla incelemesi; mağaza yayını henüz yapılmadı.
-2. Bilgisayarında deneme; mağaza sayfası onaylanınca oradan kurulum.
+- Eklentiyi Mozilla mağazasından kurup bilgisayarında dene.

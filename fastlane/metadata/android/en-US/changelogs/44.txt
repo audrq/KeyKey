@@ -1,0 +1,1 @@
+• Version 1.26.1: KeyKey for Android, KeyKey for Windows and the browser extension now share the same version number. There are no visible changes on your phone.

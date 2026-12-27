@@ -1,0 +1,1 @@
+• Ortak sürüm: KeyKey’in Android, Windows ve tarayıcı eklentisi sürümleri 1.26.1’de eşitlendi. Telefonunda görünen bir değişiklik yok.

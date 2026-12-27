@@ -164,6 +164,12 @@ Dosya seçme, kaydetme ve klasör seçme `file_selector`'ın Windows uygulaması
 - Bekleme süresinin saatleri: duvar saati ve Android'deki `CLOCK_BOOTTIME`'ın yerine uykuda da ilerleyen `GetTickCount64`.
 - **Tek örnek:** İkinci kez açılırsa yeni süreç açık olan pencereyi öne getirip kapanır (adlı mutex); aynı veritabanını iki süreç kullanmaz.
 
+### Beyaz pencere (1.26.1)
+
+Ekran kartı sürücüsü sıfırlanınca pencere beyaz kalabilir. Pencere görünürken üst üste en az 20 denemede kare gelmezse ve ilk başarısız denemeden bu yana en az 10 saniye geçmişse KeyKey kendini yeniden başlatır. Kasa kilitli açılır. Formdaki kaydedilmemiş değişiklikler kaybolur.
+
+KeyKey 10 dakikada en çok iki kez kendini yeniden başlatır. Sorun bu süre içinde yine olursa Windows iletisi gösterir. Oturum kilitliyken, ekran kapalıyken ya da uzak masaüstünde kendini yeniden başlatmaz.
+
 ### Geniş pencere düzeni
 
 - **Dar pencere** (840 mantıksal pikselin altı): liste ve ayrıntı Android'deki gibi üst üste; solda 48 piksellik gezinme bölmesi kalır (1.16.0'dan beri, [windows-gorunumu.md](windows-gorunumu.md)).
