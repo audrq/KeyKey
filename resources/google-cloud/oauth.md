@@ -25,7 +25,7 @@ Sonra:
   - Privacy policy: `https://audrqq.com/keykey/gizlilik/`
   - Terms of service: `https://audrqq.com/keykey/kosullar/`
   - Authorized domains: `audrqq.com`
-  - **Logo yükleme.** Logo, Google'ın marka doğrulamasını başlatır ve haftalar sürebilir; logosuz uygulama doğrulamasız çalışır.
+  - **Logo:** kasa kadranlı KeyKey logosu ([`logo-120.png`](logo-120.png)), 2026-12-27'de onaylandı. Düz K harfi "markaya özgü değil" diye reddedilmişti. Logo, ad ya da adres değişirse marka yeniden doğrulanır: alan adı aynı hesapla Search Console'da kayıtlı olmalı, onaydan sonra 7 gün içinde **Publish branding**'e basılmalı.
 - **Data access → Add or remove scopes:** yalnızca `https://www.googleapis.com/auth/drive.appdata` ("See, create, and delete its own configuration data in your Google Drive"). Listede yoksa en alttaki kutuya elle yaz. **Update → Save**. Bu izin "non-sensitive" bölümünde görünmeli; başka bölümde görünürse dur ve haber ver.
 - **Audience → Publishing status:** **Publish app** → onayla. Durum "In production" olmalı. ("Testing" durumunda yalnızca test kullanıcıları girebilir ve izin 7 günde düşer.)
 
