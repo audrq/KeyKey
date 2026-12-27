@@ -6,7 +6,7 @@
 # Girdi (ortam değişkenleri):
 #   PLAY_KANALLARI virgülle ayrılmış Play kanalları (ör. internal,alpha):
 #                  internal, alpha, production ya da özel bir kapalı test
-#                  kanalının adı. Boşsa alpha (varsayılan kapalı test).
+#                  kanalının adı. Boşsa internal (dahili test).
 #                  production listede yalnızca tek başına olabilir: yükleme
 #                  adımı tek bir durumu bütün kanallara uygular.
 #   PLAY_ORANI     Yalnızca production'da anlamlı. Production her zaman
@@ -49,7 +49,7 @@ kes() {
 
 liste="$(kes "${PLAY_KANALLARI:-}")"
 oran="$(kes "${PLAY_ORANI:-}")"
-[[ -n "$liste" ]] || liste="alpha"
+[[ -n "$liste" ]] || liste="internal"
 
 kanallar=()
 uretim=0

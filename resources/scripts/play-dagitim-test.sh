@@ -60,37 +60,38 @@ hatali "$tam" "oran 1.5" oran 1.5
 hatali "$tam" "oran abc" oran abc
 hatali "$tam" "oran yok" oran
 
-# ilk-yayin: alpha'daki completed sürüm production'a completed olarak geçer.
-alpha='{"track":"alpha","releases":[
-  {"name":"1.27.0","versionCodes":["45"],"status":"draft"},
-  {"name":"1.26.0","versionCodes":["44"],"status":"completed","releaseNotes":[{"language":"tr-TR","text":"yeni"}],
+internal='{"track":"internal","releases":[
+  {"name":"1.28.0","versionCodes":["45"],"status":"draft"},
+  {"name":"1.27.0","versionCodes":["43","44"],"status":"completed","releaseNotes":[{"language":"tr-TR","text":"yeni"}],
    "countryTargeting":{"countries":["TR"],"includeRestOfWorld":false},"userFraction":0.5,"inAppUpdatePriority":3}]}'
-notsuz='{"track":"alpha","releases":[{"name":"1.26.0","versionCodes":["44"],"status":"completed"}]}'
-bos='{"track":"production"}'
-# ikili <alpha JSON> <production JSON>: donustur ilk-yayin'in girdisi.
-ikili() { printf '{"alpha":%s,"production":%s}' "$1" "$2"; }
-yayinda='[{"name":"1.26.0","versionCodes":["44"],"releaseNotes":[{"language":"tr-TR","text":"yeni"}],"status":"completed"}]'
-sinan "$(ikili "$alpha" "$bos")" '.releases' "$yayinda" "ilk yayın" ilk-yayin 44
-sinan "$(ikili "$alpha" "$bos")" '.track' '"production"' "ilk yayın production kanalına yazar" ilk-yayin 44
-sinan "$(ikili "$alpha" "$bos")" '.releases[0] | [has("countryTargeting"), has("userFraction"), has("inAppUpdatePriority")]' \
-  '[false,false,false]' "ilk yayın ülke hedefleme ve oran taşımaz" ilk-yayin 44
-sinan "$(ikili "$alpha" '{"track":"production","releases":[]}')" '.releases' "$yayinda" "ilk yayın, boş releases" ilk-yayin 44
-sinan "$(ikili "$notsuz" "$bos")" '.releases' '[{"name":"1.26.0","versionCodes":["44"],"status":"completed"}]' "ilk yayın, notsuz sürüm" ilk-yayin 44
-taslak='{"track":"production","releases":[{"name":"taslak","versionCodes":["50"],"status":"draft"}]}'
-sinan "$(ikili "$alpha" "$taslak")" "$S" '[["1.26.0","completed",null],["taslak","draft",null]]' "ilk yayın taslağı korur" ilk-yayin 44
-hatali "$(ikili "$alpha" "$bos")" "alpha'da kod yok" ilk-yayin 43
-hatali "$(ikili "$alpha" "$bos")" "alpha'daki sürüm taslak" ilk-yayin 45
-hatali "$(ikili '{"track":"alpha"}' "$bos")" "alpha'da sürüm yok" ilk-yayin 44
-for durum in completed inProgress halted; do
-  uretim="{\"track\":\"production\",\"releases\":[{\"name\":\"1.0.0\",\"versionCodes\":[\"30\"],\"status\":\"${durum}\"}]}"
-  hatali "$(ikili "$alpha" "$uretim")" "ilk yayın değil (${durum})" ilk-yayin 44
-done
-hatali "$(ikili "$alpha" '{"track":"production","releases":[{"status":"draft"},{"versionCodes":["30"],"status":"completed"}]}')" \
-  "ilk yayın değil (taslak + completed)" ilk-yayin 44
+uretim='{"track":"production","ek":true,"releases":[
+  {"name":"eski","versionCodes":["9","42"],"status":"completed"},
+  {"name":"taslak","versionCodes":["41"],"status":"draft"}]}'
+ikili() { printf '{"internal":%s,"production":%s}' "$1" "$2"; }
+girdi="$(ikili "$internal" "$uretim")"
+yayinda='[{"name":"1.27.0","versionCodes":["43","44"],"releaseNotes":[{"language":"tr-TR","text":"yeni"}],"status":"completed"},{"name":"taslak","versionCodes":["41"],"status":"draft"}]'
+sinan "$girdi" '.releases' "$yayinda" "tam yayın yalnız izinli alanları taşır ve taslağı korur" yukselt 44 1
+sinan "$girdi" 'del(.releases)' '{"track":"production","ek":true}' "kanal alanları korunur" yukselt 44 1
+sinan "$girdi" '.releases[0].status' '"inProgress"' "oran 1'e yuvarlanmaz" yukselt 44 0.99999999999
+sinan "$girdi" "$S" '[["1.27.0","inProgress",0.2],["eski","completed",null],["taslak","draft",null]]' "kademeli yayın" yukselt 44 0.2
+sinan "$girdi" '.releases[0] | keys' '["name","releaseNotes","status","userFraction","versionCodes"]' "kademeli yayın alanları" yukselt 44 0.8
+sinan "$(ikili '{"releases":[{"versionCodes":[44],"status":"completed"}]}' "$yalniz_tam")" '.releases' '[{"versionCodes":[44],"status":"completed"}]' "adsız ve notsuz" yukselt 44 1
+hatali "$(ikili "$internal" "$tam")" "inProgress engeli" yukselt 44 1
+hatali "$(ikili "$internal" "$durdurulmus")" "halted engeli" yukselt 44 0.2
+hatali "$(ikili "$internal" "${uretim/42/44}")" "eşit kod" yukselt 44 1
+hatali "$(ikili "$internal" "${uretim/42/100}")" "düşük kod" yukselt 44 0.2
+hatali "$(ikili "$internal" "${uretim/41/46}")" "taslağın kodu daha yüksek" yukselt 44 1
+hatali "$girdi" "internal kanalında kod yok" yukselt 46 1
+hatali "$girdi" "internal kanalındaki sürüm taslak" yukselt 45 0.2
+hatali "$(ikili '{"track":"internal"}' "$uretim")" "internal boş" yukselt 44 1
 for kod in abc 0 -1 4.5 ""; do
-  hatali "$(ikili "$alpha" "$bos")" "geçersiz kod '${kod}'" ilk-yayin "$kod"
+  hatali "$girdi" "geçersiz kod '$kod'" yukselt "$kod" 0.2
 done
-hatali "$(ikili "$alpha" "$bos")" "kod yok" ilk-yayin
+for oran in abc 0 -1 1.1 ""; do
+  hatali "$girdi" "geçersiz oran '$oran'" yukselt 44 "$oran"
+done
+hatali "$girdi" "oran yok" yukselt 44
+hatali "$girdi" "kod ve oran yok" yukselt
 
 # Ağ yolu: sahte curl ile istek sırası, gönderilen gövde ve commit reddi.
 sahte="$(mktemp -d "${TMPDIR:-/tmp}/play-dagitim-sahte.XXXXXX")"
@@ -111,7 +112,7 @@ done
 echo "${yontem} ${url#*/applications/*/}" >> "$SAHTE/istekler"
 case "${yontem} ${url}" in
   "POST "*/edits) printf '{"id":"e1"}' > "$cikti" ;;
-  "GET "*/tracks/alpha) cp "$SAHTE/alpha" "$cikti" ;;
+  "GET "*/tracks/internal) cp "$SAHTE/internal" "$cikti" ;;
   "GET "*/tracks/production) cp "$SAHTE/production" "$cikti" ;;
   "PUT "*/tracks/production) cp "${govde#@}" "$SAHTE/gonderilen"; printf '{}' > "$cikti" ;;
   "POST "*:commit)
@@ -120,18 +121,18 @@ case "${yontem} ${url}" in
 esac
 SAHTE_CURL
 chmod +x "$sahte/curl"
-printf '%s' "$alpha" > "$sahte/alpha"
-printf '%s' "$bos" > "$sahte/production"
+printf '%s' "$internal" > "$sahte/internal"
+printf '%s' "$uretim" > "$sahte/production"
 
-# calistir: ilk-yayin 44'ü sahte curl ile çalıştırır; çıkış kodu $kod'da.
+# calistir: yükseltmeyi sahte curl ile çalıştırır; çıkış kodu $kod'da.
 calistir() {
   rm -f "$sahte/istekler" "$sahte/gonderilen"
   kod=0
   SAHTE="$sahte" PATH="$sahte:$PATH" PLAY_ACCESS_TOKEN=deneme GITHUB_ACTIONS="" \
-    bash "$betik" ilk-yayin 44 > "$sahte/stdout" 2> "$sahte/stderr" || kod=$?
+    bash "$betik" yukselt 44 1 > "$sahte/stdout" 2> "$sahte/stderr" || kod=$?
 }
 beklenen_istekler='POST edits
-GET edits/e1/tracks/alpha
+GET edits/e1/tracks/internal
 GET edits/e1/tracks/production
 PUT edits/e1/tracks/production
 POST edits/e1:commit'
@@ -152,6 +153,12 @@ grep -qF "$ileti" "$sahte/stderr" || { echo "FAIL: Google'ın hata iletisi gör�
 [[ "$(cat "$sahte/istekler" 2>/dev/null)" == "${beklenen_istekler}
 DELETE edits/e1" ]] || { echo "FAIL: commit reddinde istek sırası ($(cat "$sahte/istekler" 2>/dev/null))"; hata=1; }
 [[ ! -s "$sahte/stdout" ]] || { echo "FAIL: commit reddinde başarı iletisi yazıldı"; hata=1; }
+
+# Engellenen yükseltme PUT ve commit yapmadan edit'i siler.
+printf '%s' "$tam" > "$sahte/production"
+calistir
+[[ "$kod" == 1 && "$(cat "$sahte/istekler")" == "${beklenen_istekler%PUT *}DELETE edits/e1" ]] \
+  || { echo "FAIL: engellenen yükseltmede istek sırası"; hata=1; }
 
 (( hata == 0 )) && echo "play-dagitim: bütün testler geçti"
 exit "$hata"

@@ -27,7 +27,7 @@ hatali() {
   grep -q '^HATA: ' "$work/uyari" || { echo "FAIL: ${1} (HATA: iletisi yok)"; hata=1; }
 }
 
-bekle "varsayılan alpha" "" "" alpha completed ""
+bekle "varsayılan internal" "" "" internal completed ""
 bekle "boşluklu kanal" "  internal " "" internal completed ""
 bekle "internal" internal "" internal completed ""
 bekle "özel kanal" "kapali-test_2" "" kapali-test_2 completed ""
@@ -65,7 +65,7 @@ hatali "alpha + production + 0.2" "alpha,production" 0.2
 # production dışında oran: uyarı, completed.
 bekle "alpha + oran" alpha 0.2 alpha completed ""
 grep -q '^::warning::' "$work/uyari" || { echo "FAIL: alpha + oran uyarı vermedi"; hata=1; }
-bekle "boş kanal + oran" "" 0.2 alpha completed ""
+bekle "boş kanal + oran" "" 0.2 internal completed ""
 bekle "internal + geçersiz oran yok sayılır" internal abc internal completed ""
 
 # --cikti dosyaya ekler, stdout'a yazmaz.

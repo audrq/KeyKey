@@ -1,24 +1,15 @@
-name: Play ilk yayın
+name: Play dahili testten üretime yükselt
 
-# Google Play'deki ilk herkese açık yayın: etiketteki sürüm kodunu alpha
-# (kapalı test) kanalından production'a herkese açık (completed) yükseltir.
-# Google ilk yayında kademeli dağıtıma izin vermez; bu yüzden yayin.yml'deki
-# production yüklemesi (inProgress) ilk yayında kullanılamaz. Sıra:
-#   1. Play Console → Üretim → Ülkeler/bölgeler: ülkeleri seç.
-#   2. gh workflow run yayin.yml --ref v1.26.0 -f kanallar=internal,alpha
-#   3. Test kanalındaki sürümü denetle.
-#   4. gh workflow run play-ilk-yayin.yml --ref v1.26.0
-# Girdi yok: sürüm kodu etiketteki pubspec.yaml'dan okunur. Production'da
-# sürüm varsa iş hiçbir şey değiştirmeden durur; sonraki güncellemeler
-# yayin.yml (kanallar=production) ve play-oran.yml iledir. İş akışı dosyası o
-# etikette bulunmalı. "yayin" ortamı yalnızca v* etiketlerine açıktır;
-# onaylayıcı tanımlıysa bu iş de onay bekler. Kalıcı anahtar yok: iş GitHub
-# OIDC ile Workload Identity Federation üzerinden kısa ömürlü bir erişim
-# belirteci alır; iki değişken (KEYKEY_PLAY_WIF_PROVIDER,
-# KEYKEY_PLAY_SERVICE_ACCOUNT) o ortamdadır.
+# Telefonda denenen sürümü aynı etiketle yükselt. AAB yeniden yüklenmez.
+#   gh workflow run play-yukselt.yml --ref v1.27.0
 # Ayrıntılar: resources/google-play/api-yukleme.md
 on:
   workflow_dispatch:
+    inputs:
+      oran:
+        description: "Başlangıç oranı (0'dan büyük, en çok 1). Yalnız proje sahibi isterse 1 ile herkese aç."
+        type: string
+        default: "0.2"
 
 permissions:
   contents: read
@@ -28,8 +19,8 @@ defaults:
     shell: bash
 
 jobs:
-  ilk_yayin:
-    name: İlk herkese açık yayın
+  yukselt:
+    name: Dahili testten üretime yükselt
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -63,7 +54,7 @@ jobs:
           SERVICE_ACCOUNT: ${{ vars.KEYKEY_PLAY_SERVICE_ACCOUNT }}
         run: |
           if [[ -z "$WIF_PROVIDER" || -z "$SERVICE_ACCOUNT" ]]; then
-            echo "::error::yayin ortamında KEYKEY_PLAY_WIF_PROVIDER ya da KEYKEY_PLAY_SERVICE_ACCOUNT yok; ilk yayın yapılamadı."
+            echo "::error::yayin ortamında KEYKEY_PLAY_WIF_PROVIDER ya da KEYKEY_PLAY_SERVICE_ACCOUNT yok; sürüm yükseltilemedi."
             exit 1
           fi
       - id: auth
@@ -77,8 +68,9 @@ jobs:
           access_token_lifetime: 600s
           create_credentials_file: false
           export_environment_variables: false
-      - name: Alpha'daki sürümü üretime yükselt
+      - name: Dahili testteki sürümü üretime yükselt
         env:
+          ORAN: ${{ inputs.oran }}
           KOD: ${{ steps.surum.outputs.kod }}
           PLAY_ACCESS_TOKEN: ${{ steps.auth.outputs.access_token }}
-        run: bash resources/scripts/play-dagitim.sh ilk-yayin "$KOD"
+        run: bash resources/scripts/play-dagitim.sh yukselt "$KOD" "$ORAN"

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Play'deki production kanalını Google Play Developer API ile değiştirir:
-# kademeli dağıtımın oranı, durdurma ve ilk herkese açık yayın. Kısa ömürlü erişim belirteci PLAY_ACCESS_TOKEN ortam
+# kademeli dağıtımın oranı, durdurma ve dahili testten yükseltme. Kısa ömürlü erişim belirteci PLAY_ACCESS_TOKEN ortam
 # değişkeninden okunur (iş akışında google-github-actions/auth üretir; kalıcı
 # anahtar yoktur). Belirteç komut satırına verilmez: umask 077'li geçici bir
 # dizindeki başlık dosyasına yazılır, curl'e -H @dosya ile geçer ve çıkışta
@@ -11,18 +11,11 @@
 #                              silinir). 1'den küçük: inProgress + userFraction;
 #                              durdurulmuş (halted) sürüm de böyle yeniden başlar.
 #   play-dagitim.sh durdur     inProgress sürümü durdurur (halted).
-#   play-dagitim.sh ilk-yayin <sürüm kodu>
-#                              Production'da hiç sürüm yokken (ilk herkese açık
-#                              yayın) alpha kanalındaki aynı sürüm kodlu
-#                              completed sürümü üretime herkese açık (completed)
-#                              yükseltir. İlk yayında kademeli dağıtım yoktur;
-#                              ülkeler Play Console'da seçilidir. Production'da
-#                              completed, inProgress ya da halted sürüm varsa
-#                              hiçbir şey değiştirmeden durur.
-#   play-dagitim.sh donustur oran <x> | donustur durdur | donustur ilk-yayin <sürüm kodu>
-#                              Ağsız: stdin'deki track JSON'unu dönüştürüp yazar
-#                              (test için). ilk-yayin girdisi iki kanalı taşıyan
-#                              bir nesnedir: {"alpha": <track>, "production": <track>}.
+#   play-dagitim.sh yukselt <sürüm kodu> <oran>
+#                              Dahili testteki completed sürümü üretime taşır.
+#   play-dagitim.sh donustur <komut> [argümanlar...]
+#                              Ağsız dönüşüm için stdin'den track JSON'u okur.
+#                              Yükseltmede {"internal": <track>, "production": <track>} bekler.
 # Hata: "HATA: ..." stderr'e, çıkış 1. Edit hata durumunda silinir.
 set -euo pipefail
 
@@ -37,8 +30,14 @@ hata() {
 # Oranı doğrular, 0 < x <= 1 ise sade sayı olarak yazar.
 oran_dogrula() {
   [[ "${1:-}" =~ ^[0-9]+(\.[0-9]+)?$ ]] || hata "oran '${1:-}' sayı değil; 0 ile 1 arasında bir sayı yaz (ör. 0.2, tam yayın için 1)."
-  awk -v x="$1" 'BEGIN { exit !(x > 0 && x <= 1) }' || hata "oran '$1' aralık dışı; 0'dan büyük, en çok 1 olmalı."
-  awk -v x="$1" 'BEGIN { printf "%.10g", x }'
+  # Yuvarlama, 1'e yakın bir oranı yanlışlıkla tam yayına çevirmesin.
+  if [[ "$1" =~ ^0*1(\.0+)?$ ]]; then
+    printf '1'
+  elif awk -v x="$1" 'BEGIN { exit !(x > 0 && x < 1) }'; then
+    printf '0.%s' "${1#*.}"
+  else
+    hata "oran '$1' aralık dışı; 0'dan büyük, en çok 1 olmalı."
+  fi
 }
 
 # Sürüm kodunu doğrular (pozitif tam sayı), sayı olarak yazar.
@@ -48,33 +47,27 @@ kod_dogrula() {
 }
 
 # Saf dönüşüm: stdin'de track JSON'u, stdout'ta yeni track JSON'u.
-# komut: oran | durdur | ilk-yayin; x: oran için doğrulanmış sayı, ilk-yayin
-# için doğrulanmış sürüm kodu.
-# oran 1: eski completed sürüm düşer, Play Console'daki taslaklar (draft) kalır.
-# ilk-yayin: stdin'de {"alpha": ..., "production": ...}; alpha'da sürüm kodunu
-# içeren completed sürümden yalnız name, versionCodes, releaseNotes alınır
-# (ülke hedefleme ve oran taşınmaz), production'daki taslaklar korunur;
-# production'da taslak dışında sürüm varsa hata.
+# x: doğrulanmış oran (durdur için 0). Kod yalnızca yükseltmede kullanılır.
 donustur() {
-  local komut="$1" x="${2:-0}" cikti
-  if ! cikti="$(jq --arg komut "$komut" --argjson x "$x" --arg kod "$x" '
-    if $komut == "ilk-yayin" then
-      . as $girdi
-      | (($girdi.alpha.releases // [])
-         | map(select(.status == "completed"
-                      and ((.versionCodes // []) | map(tostring) | index($kod) != null)))
-         | .[0]) as $kaynak
-      | if $kaynak == null then error("alpha kanalında completed durumlu, \($kod) sürüm kodlu sürüm yok")
+  local komut="$1" x="${2:-0}" kod="${3:-}" cikti
+  if ! cikti="$(jq --arg komut "$komut" --argjson x "$x" --arg kod "$kod" '
+    if $komut == "yukselt" then
+      (.internal.releases // [] | map(select(.status == "completed"
+        and any(.versionCodes[]?; tostring == $kod))) | first) as $kaynak
+      | .production
+      | (.releases // []) as $r
+      | ([$r[].versionCodes[]? | tonumber] | max // 0) as $en_buyuk
+      | if $kaynak == null then error("internal kanalında \($kod) kodunu içeren completed sürüm yok")
+        elif any($r[]; .status == "inProgress" or .status == "halted") then
+          error("production kanalında inProgress veya halted sürüm var; önce mevcut dağıtımı tamamla")
+        elif ($kod | tonumber) <= $en_buyuk then
+          error("sürüm kodu \($kod), production kanalındaki en yüksek koddan (\($en_buyuk)) büyük olmalı")
         else
-          ($girdi.production // {}) as $uretim
-          | (($uretim.releases // []) | map(select(.status != "draft"))) as $diger
-          | if ($diger | length) > 0 then error("ilk yayın değil; yayin.yml kanallar=production ve play-oran.yml kullan")
+          ($kaynak | {name, versionCodes, releaseNotes} | with_entries(select(.value != null))) as $yeni
+          | if $x == 1 then
+              .releases = [($yeni + {status: "completed"})] + [$r[] | select(.status == "draft")]
             else
-              $uretim
-              | .releases = [
-                  ($kaynak | {name, versionCodes, releaseNotes} | with_entries(select(.value != null)))
-                  + {status: "completed"}
-                ] + [($uretim.releases // [])[] | select(.status == "draft")]
+              .releases = [($yeni + {status: "inProgress", userFraction: $x})] + $r
             end
         end
     else
@@ -134,7 +127,7 @@ basliklari_yaz() {
 }
 
 uygula() {
-  local komut="$1" x="${2:-0}"
+  local komut="$1" x="${2:-0}" kod="${3:-}"
   umask 077
   gecici="$(mktemp -d "${RUNNER_TEMP:-${TMPDIR:-/tmp}}/play-dagitim.XXXXXX")"
   trap temizle EXIT
@@ -142,49 +135,47 @@ uygula() {
   printf '{}' > "$gecici/bos"
   istek POST "${API}/edits" "$gecici/bos"
   edit="$(jq -er '.id' "$gecici/yanit")" || hata "Play edit oluşturmadı."
-  if [[ "$komut" == "ilk-yayin" ]]; then
-    istek GET "${API}/edits/${edit}/tracks/alpha"
-    mv "$gecici/yanit" "$gecici/alpha"
+  if [[ "$komut" == "yukselt" ]]; then
+    istek GET "${API}/edits/${edit}/tracks/internal"
+    mv "$gecici/yanit" "$gecici/internal"
     istek GET "${API}/edits/${edit}/tracks/production"
-    jq -n --slurpfile alpha "$gecici/alpha" --slurpfile production "$gecici/yanit" \
-      '{alpha: $alpha[0], production: $production[0]}' > "$gecici/girdi"
+    jq -n --slurpfile internal "$gecici/internal" --slurpfile production "$gecici/yanit" \
+      '{internal: $internal[0], production: $production[0]}' > "$gecici/girdi"
   else
     istek GET "${API}/edits/${edit}/tracks/production"
     mv "$gecici/yanit" "$gecici/girdi"
   fi
-  donustur "$komut" "$x" < "$gecici/girdi" > "$gecici/yeni"
+  donustur "$komut" "$x" "$kod" < "$gecici/girdi" > "$gecici/yeni"
   istek PUT "${API}/edits/${edit}/tracks/production" "$gecici/yeni"
   istek POST "${API}/edits/${edit}:commit"
   edit=""
   case "$komut" in
     durdur) echo "Production dağıtımı durduruldu." ;;
-    ilk-yayin) echo "İlk yayın gönderildi: ${x} sürüm kodu production'da herkese açık (completed). Google incelemesi bitince seçili ülkelerde görünür." ;;
+    yukselt) echo "Yükseltme gönderildi. Sürüm kodu $kod, production oranı $x." ;;
     *) if [[ "$x" == "1" ]]; then echo "Production herkese açıldı (%100)."; else echo "Production dağıtım oranı: ${x}."; fi ;;
   esac
 }
 
 ana() {
-  local x
+  local islem=uygula x kod
+  if [[ "${1:-}" == donustur ]]; then
+    islem=donustur
+    shift
+  fi
   case "${1:-}" in
     oran)
       [[ $# -eq 2 ]] || hata "Kullanım: play-dagitim.sh oran <x>"
       x="$(oran_dogrula "$2")"
-      uygula oran "$x" ;;
+      "$islem" oran "$x" ;;
     durdur)
       [[ $# -eq 1 ]] || hata "Kullanım: play-dagitim.sh durdur"
-      uygula durdur ;;
-    ilk-yayin)
-      [[ $# -eq 2 ]] || hata "Kullanım: play-dagitim.sh ilk-yayin <sürüm kodu>"
-      x="$(kod_dogrula "$2")"
-      uygula ilk-yayin "$x" ;;
-    donustur)
-      case "${2:-}" in
-        oran) x="$(oran_dogrula "${3:-}")"; donustur oran "$x" ;;
-        durdur) donustur durdur ;;
-        ilk-yayin) x="$(kod_dogrula "${3:-}")"; donustur ilk-yayin "$x" ;;
-        *) hata "Kullanım: play-dagitim.sh donustur oran <x> | donustur durdur | donustur ilk-yayin <sürüm kodu>" ;;
-      esac ;;
-    *) echo "Kullanım: $0 oran <x> | durdur | ilk-yayin <sürüm kodu>" >&2; exit 2 ;;
+      "$islem" durdur ;;
+    yukselt)
+      [[ $# -eq 3 ]] || hata "Kullanım: play-dagitim.sh yukselt <sürüm kodu> <oran>"
+      kod="$(kod_dogrula "$2")"
+      x="$(oran_dogrula "$3")"
+      "$islem" yukselt "$x" "$kod" ;;
+    *) echo "Kullanım: $0 [donustur] oran <x> | durdur | yukselt <sürüm kodu> <oran>" >&2; exit 2 ;;
   esac
 }
 
