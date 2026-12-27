@@ -57,45 +57,47 @@
   z-index: 3;
 }
 
-/* Açılış afişi: telefon dik durur ve üst/alttan hafif taşar; arkasında Windows penceresi kısmen görünür. */
+/* Açılış afişi: telefon solda önde durur; Windows penceresinin Kasa başlığı, listesi ve sağ ayrıntı sütunu kesilmeden okunur. */
 .acilis-afis {
-  --afis-boy: clamp(360px, 56svh, 520px);
-  max-width: 580px;
+  --afis-boy: clamp(340px, 50svh, 450px);
+  max-width: 660px;
   margin-inline: auto;
 }
 
 .acilis-win {
   position: absolute;
-  right: -6%;
-  top: 15%;
-  width: 78%;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 82%;
   border-radius: 10px;
-  border: 1px solid #45413d;
-  box-shadow: 0 20px 50px #00000080;
-  opacity: .88;
-  z-index: 1;
+  border: 1px solid #4d4843;
+  background: #161615;
+  box-shadow: 0 22px 52px #00000099;
+  overflow: hidden;
+  z-index: 4;
 }
 
 .acilis-win img {
   display: block;
   width: 100%;
   height: auto;
-  border-radius: 9px;
 }
 
 .acilis-telefon {
   position: absolute;
-  left: 11%;
-  top: -7%;
-  height: 114%;
+  left: -1%;
+  top: 50%;
+  transform: translateY(-50%);
+  height: 102%;
   width: auto;
   aspect-ratio: 9 / 20;
-  z-index: 4;
-  border-radius: 26px;
+  z-index: 5;
+  border-radius: 24px;
   border: 1px solid #4d4843;
   background: #131313;
   box-shadow:
-    0 24px 56px #000000a6,
+    0 24px 56px #000000b3,
     0 0 0 1px #ffffff0d inset;
   overflow: hidden;
 }
@@ -105,6 +107,59 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+
+/* Kasa bölümü afişi: kilitliyken karanlık ve soluk, açılınca ışık yanar gibi aydınlanır. */
+.kasa-afis {
+  --afis-boy: clamp(320px, 34vw, 430px);
+  max-width: 480px;
+  margin-inline: auto;
+}
+
+.kasa-afis .egik-govde {
+  background: #111010;
+}
+
+.kasa-afis .egik-govde::before {
+  z-index: 2;
+  background: linear-gradient(180deg, #13131338 0%, transparent 28% 76%, #13131399 100%);
+}
+
+.kasa-kapi {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 44%;
+  opacity: 1;
+  filter: brightness(1.04) saturate(1.06);
+  transition: opacity .55s ease, filter .65s ease;
+}
+
+.kasa-afis .egik-cizgi {
+  transition: opacity .55s ease;
+}
+
+[data-kasa-gosterim][data-durum='kilitli'] .kasa-kapi {
+  opacity: .34;
+  filter: brightness(.32) saturate(.22) contrast(1.08);
+}
+
+[data-kasa-gosterim][data-durum='kilitli'] .kasa-afis .egik-cizgi {
+  opacity: .22;
+}
+
+[data-kasa-gosterim][data-durum='acik'] .kasa-afis .egik-cizgi {
+  opacity: .52;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kasa-kapi,
+  .kasa-afis .egik-cizgi {
+    transition: none;
+  }
 }
 
 /* Cihazlar bölümündeki eğik afişler */
@@ -330,18 +385,25 @@
 
 @media (max-width: 60em) {
   .acilis-afis {
-    --afis-boy: clamp(320px, 78vw, 420px);
-    max-width: 440px;
-    margin-block: 18px;
+    --afis-boy: clamp(230px, 60vw, 350px);
+    max-width: 520px;
+    margin-block: 14px;
   }
 
   .acilis-telefon {
-    left: 9%;
+    left: 0;
+    height: 102%;
+    border-radius: 18px;
   }
 
   .acilis-win {
-    right: -4%;
-    width: 76%;
+    right: 0;
+    width: 82%;
+  }
+
+  .kasa-afis {
+    --afis-boy: clamp(250px, 66vw, 330px);
+    max-width: 340px;
   }
 
   .cihaz-afis {

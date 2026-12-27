@@ -92,7 +92,7 @@ button {
   clip-path: inset(50%);
 }
 
-/* İmleç: audrqq.com ile ortak dil */
+/* İmleç: audrqq.com ile ortak dil (Vite, base '/keykey' önekini derlemede ekler) */
 @media (hover: hover) and (pointer: fine) and (forced-colors: none) {
   :root {
     cursor: url('/imlec.svg') 1 12, auto;
@@ -185,9 +185,9 @@ button {
   margin: auto;
   padding-block: clamp(28px, 5svh, 56px) clamp(40px, 6svh, 68px);
   display: grid;
-  grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr);
+  grid-template-columns: minmax(0, .92fr) minmax(0, 1.08fr);
   align-items: center;
-  gap: clamp(32px, 5vw, 72px);
+  gap: clamp(32px, 4.5vw, 68px);
 }
 
 .marka-satir {
@@ -402,8 +402,15 @@ main:focus {
 }
 
 /* 4. Kasa gösterimi */
+.kasa-izgara {
+  display: grid;
+  grid-template-columns: minmax(0, 1.12fr) minmax(0, .88fr);
+  align-items: center;
+  gap: clamp(28px, 4.5vw, 64px);
+}
+
 .kasa-pencere {
-  max-width: 820px;
+  max-width: none;
 }
 
 .kasa-satir {
@@ -559,9 +566,26 @@ main:focus {
   line-height: 1.55;
 }
 
+/* 6. Güvenlik ve 8. SSS için iki sütunlu yapışkan ızgara */
+.bolum-izgara {
+  display: grid;
+  grid-template-columns: minmax(220px, .42fr) minmax(0, 1fr);
+  gap: clamp(28px, 4.5vw, 64px);
+  align-items: start;
+}
+
+.bolum-bas {
+  position: sticky;
+  top: clamp(24px, 5svh, 56px);
+}
+
+.bolum-bas .bolum-baslik {
+  margin-bottom: 0;
+}
+
 /* 6. Güvenlik */
 .guvenlik-pencere {
-  max-width: 880px;
+  max-width: none;
 }
 
 .guvenlik-satir {
@@ -657,11 +681,123 @@ main:focus {
   transform: translateX(4px);
 }
 
-.indir-notlar {
-  margin-top: clamp(20px, 3svh, 30px);
+.indir-grup {
+  border-bottom: 1px solid var(--cizgi);
+}
+
+.indir-grup .indir-satir {
+  border-bottom: 0;
+}
+
+.indir-ek {
   display: grid;
-  gap: 10px;
-  max-width: 78ch;
+  grid-template-columns: minmax(130px, 190px) minmax(0, 1fr);
+  gap: 0 20px;
+  padding: 0 16px 14px;
+}
+
+.indir-github {
+  grid-column: 2;
+  justify-self: start;
+  font: 400 .8rem/1.4 var(--tek);
+  color: var(--soluk);
+  text-decoration: underline;
+  text-underline-offset: .28em;
+  padding-block: 2px;
+}
+
+.indir-github:hover {
+  color: var(--vurgu);
+}
+
+.indir-alt {
+  margin-top: clamp(24px, 3.6svh, 40px);
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr);
+  gap: clamp(20px, 3.6vw, 48px);
+  align-items: start;
+}
+
+.surum-sutun {
+  display: grid;
+  gap: 12px;
+}
+
+.surum-kutu {
+  padding: 18px 20px;
+  background: var(--yuzey);
+  border: 1px solid var(--cizgi-acik);
+  border-radius: 11px;
+  display: grid;
+  gap: 12px;
+}
+
+.surum-kutu-bas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 12px;
+  font: 400 .82rem/1.4 var(--tek);
+}
+
+.surum-kutu-etiket {
+  color: var(--soluk);
+}
+
+.surum-kutu-surum {
+  color: var(--keykey);
+  font-weight: 600;
+}
+
+.surum-kutu-tarih {
+  color: var(--soluk);
+  margin-left: auto;
+}
+
+.surum-kutu-liste {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 7px;
+  color: #ddd7cf;
+  font-size: .92rem;
+  line-height: 1.5;
+}
+
+.surum-kutu-liste li {
+  position: relative;
+  padding-left: 16px;
+}
+
+.surum-kutu-liste li::before {
+  content: '›';
+  position: absolute;
+  left: 0;
+  color: var(--vurgu);
+  font-family: var(--tek);
+}
+
+.surum-kutu-bag {
+  justify-self: start;
+  font: 400 .82rem/1.4 var(--tek);
+  color: var(--keykey);
+  text-decoration: underline;
+  text-underline-offset: .28em;
+}
+
+.surum-kutu-bag:hover {
+  color: #ff9c6e;
+}
+
+.surum-kutu-not {
+  color: var(--soluk);
+  font-size: .9rem;
+  line-height: 1.58;
+}
+
+.indir-notlar {
+  display: grid;
+  gap: 12px;
   color: var(--soluk);
   font-size: .92rem;
   line-height: 1.6;
@@ -669,7 +805,7 @@ main:focus {
 
 /* 8. SSS */
 .sss-liste {
-  max-width: 820px;
+  max-width: none;
   border-top: 1px solid var(--cizgi-acik);
 }
 
@@ -722,12 +858,42 @@ main:focus {
   margin: clamp(32px, 5svh, 56px) auto 0;
   padding: 24px 0 36px;
   border-top: 1px solid var(--cizgi);
+  display: grid;
+  gap: 18px;
+  color: var(--soluk);
+}
+
+.altlik-iletisim {
+  scroll-margin-top: 24px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid #22201e;
+}
+
+.altlik-iletisim:target {
+  color: var(--metin);
+}
+
+.altlik-iletisim p {
+  font: 400 .88rem/1.55 var(--tek);
+  color: #c8c1b9;
+}
+
+.altlik-iletisim a {
+  color: var(--keykey);
+  text-decoration: underline;
+  text-underline-offset: .26em;
+}
+
+.altlik-iletisim a:hover {
+  color: #ff9c6e;
+}
+
+.altlik-ust {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
   gap: 14px 24px;
-  color: var(--soluk);
 }
 
 .altlik-sol {
@@ -794,6 +960,10 @@ main:focus {
   font-size: .82rem;
 }
 
+.belge-govde {
+  min-width: 0;
+}
+
 .belge-govde h1 {
   font-size: clamp(2rem, 3.6vw, 3rem);
   font-weight: 600;
@@ -853,6 +1023,7 @@ main:focus {
   background: #1f1e1c;
   border: 1px solid var(--cizgi);
   color: #f3ece4;
+  overflow-wrap: anywhere;
 }
 
 .tablo-sar {
@@ -1067,6 +1238,24 @@ main:focus {
     padding-block: 24px 48px;
   }
 
+  .kasa-izgara {
+    grid-template-columns: 1fr;
+    gap: 28px;
+  }
+
+  .kasa-afis {
+    order: -1;
+  }
+
+  .bolum-izgara {
+    grid-template-columns: 1fr;
+    gap: clamp(24px, 3.5svh, 36px);
+  }
+
+  .bolum-bas {
+    position: static;
+  }
+
   .cihaz {
     grid-template-columns: 1fr;
     gap: 32px;
@@ -1097,6 +1286,20 @@ main:focus {
   .indir-ok {
     grid-column: 2;
     grid-row: 1 / 4;
+  }
+
+  .indir-ek {
+    grid-template-columns: 1fr;
+    padding: 0 10px 14px;
+  }
+
+  .indir-github {
+    grid-column: 1;
+  }
+
+  .indir-alt {
+    grid-template-columns: 1fr;
+    gap: 20px;
   }
 
   .belge-kap {

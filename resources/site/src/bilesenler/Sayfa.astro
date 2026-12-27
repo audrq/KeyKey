@@ -2,7 +2,7 @@
 import '@fontsource-variable/hanken-grotesk';
 import '@fontsource-variable/jetbrains-mono';
 import '../stil/site.css';
-import { metinler, type Dil } from '../icerik/site';
+import { metinler, siteYolu, type Dil } from '../icerik/site';
 
 interface Props {
   dil: Dil;
@@ -18,19 +18,20 @@ const {
   dil,
   baslik,
   aciklama,
-  yol = dil === 'en' ? '/en/' : '/',
-  trYol = '/',
-  enYol = '/en/',
+  yol = dil === 'en' ? siteYolu('/en/') : siteYolu('/'),
+  trYol = siteYolu('/'),
+  enYol = siteYolu('/en/'),
   hata = false,
 } = Astro.props;
 
 const m = metinler[dil];
 const sayfaBaslik = baslik ?? (hata ? m.hata.baslik : m.siteBaslik);
 const sayfaAciklama = aciklama ?? (hata ? m.hata.bulunamadi : m.siteAciklama);
-const adres = new URL(yol, Astro.site);
-const trAdres = new URL(trYol, Astro.site);
-const enAdres = new URL(enYol, Astro.site);
-const ogGorsel = new URL(dil === 'en' ? '/paylasim-en.png' : '/paylasim-tr.png', Astro.site);
+const adres = new URL(siteYolu(yol), Astro.site);
+const trAdres = new URL(siteYolu(trYol), Astro.site);
+const enAdres = new URL(siteYolu(enYol), Astro.site);
+const ogGorsel = new URL(siteYolu(dil === 'en' ? '/paylasim-en.png' : '/paylasim-tr.png'), Astro.site);
+const faviconYol = siteYolu('/favicon.svg');
 ---
 <!doctype html>
 <html lang={dil}>
@@ -40,7 +41,7 @@ const ogGorsel = new URL(dil === 'en' ? '/paylasim-en.png' : '/paylasim-tr.png',
     <meta name="theme-color" content="#131313" />
     <title>{sayfaBaslik}</title>
     <meta name="description" content={sayfaAciklama} />
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href={faviconYol} type="image/svg+xml" />
     {hata ? (
       <meta name="robots" content="noindex" />
     ) : (
@@ -69,8 +70,8 @@ const ogGorsel = new URL(dil === 'en' ? '/paylasim-en.png' : '/paylasim-tr.png',
       try {
         const disaridan = !document.referrer || new URL(document.referrer).origin !== location.origin;
         const gezinme = performance.getEntriesByType('navigation')[0];
-        if (location.pathname === '/' && disaridan && gezinme?.type === 'navigate' && localStorage.getItem('dil') === 'en') {
-          location.replace('/en/' + location.search + location.hash);
+        if (location.pathname === '/keykey/' && disaridan && gezinme?.type === 'navigate' && localStorage.getItem('dil') === 'en') {
+          location.replace('/keykey/en/' + location.search + location.hash);
         }
       } catch {}
       document.addEventListener('click', (olay) => {

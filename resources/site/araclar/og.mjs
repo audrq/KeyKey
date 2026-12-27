@@ -44,7 +44,7 @@ function svgUret({ satir, baslik, alt }) {
 
     <text x="0" y="148" fill="#efe9e2" font-family="Segoe UI, system-ui, sans-serif" font-size="56" font-weight="600" letter-spacing="-1.8">${baslik}</text>
     <text x="0" y="212" fill="#c5bfb8" font-family="Segoe UI, system-ui, sans-serif" font-size="25">${alt}</text>
-    <text x="0" y="318" fill="#aaa49d" font-family="Consolas, Menlo, monospace" font-size="20">keykey.audrqq.com</text>
+    <text x="0" y="318" fill="#aaa49d" font-family="Consolas, Menlo, monospace" font-size="20">audrqq.com/keykey</text>
   </g>
 </svg>`;
 }

@@ -1,7 +1,7 @@
 ---
 import Sayfa from '../bilesenler/Sayfa.astro';
 import KLogo from '../bilesenler/KLogo.astro';
-import { metinler } from '../icerik/site';
+import { metinler, siteYolu } from '../icerik/site';
 ---
 <Sayfa dil="tr" hata>
   <main id="icerik" class="hata" tabindex="-1">
@@ -10,7 +10,7 @@ import { metinler } from '../icerik/site';
     {(['tr', 'en'] as const).map((dil) => (
       <p lang={dil}>
         {metinler[dil].hata.bulunamadi}{' '}
-        <a href={dil === 'tr' ? '/' : '/en/'} hreflang={dil}>
+        <a href={dil === 'tr' ? siteYolu('/') : siteYolu('/en/')} hreflang={dil}>
           {metinler[dil].hata.don} →
         </a>
       </p>

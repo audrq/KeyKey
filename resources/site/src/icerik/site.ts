@@ -1,15 +1,24 @@
 export type Dil = 'tr' | 'en';
 
+export const SITE_BASE = '/keykey';
+
+export function siteYolu(yol: string): string {
+  const temiz = yol.startsWith('/') ? yol : `/${yol}`;
+  if (temiz === SITE_BASE || temiz.startsWith(`${SITE_BASE}/`)) return temiz;
+  return `${SITE_BASE}${temiz}`;
+}
+
 export const posta = 'audrqq@gmail.com';
 export const baglantilar = {
-  audrqq: { tr: 'https://audrqq.com', en: 'https://audrqq.com/en/' },
+  audrqq: { tr: 'https://audrqq.com/', en: 'https://audrqq.com/en/' },
   play: 'https://play.google.com/store/apps/details?id=io.github.aaudraa.keykey',
   msStore: {
     tr: 'https://apps.microsoft.com/detail/9N6RL9152D21?hl=tr-TR&gl=TR',
     en: 'https://apps.microsoft.com/detail/9N6RL9152D21?hl=en-US',
   },
   mozilla: 'https://addons.mozilla.org/firefox/addon/keykey-password-manager/',
-  winKurucu: '/indir/windows',
+  winKurucu: `${SITE_BASE}/indir/windows`,
+  githubYayinlar: 'https://github.com/audrq/KeyKey/releases/latest',
 };
 
 export interface KasaSatir {
@@ -178,7 +187,7 @@ const tr = {
         yanit: 'XChaCha20-Poly1305 (kasa ve kayıtlar) · Argon2id (ana parola, libsodium).',
       },
     ] as GuvenlikSatir[],
-    sinirEtiket: 'Dürüst sınır',
+    sinirEtiket: 'Bilmen gereken',
     sinirMetin:
       'KeyKey henüz bağımsız bir güvenlik denetiminden geçmedi. Şifreli yedeğini düzenli al; ana parolanı ve kurtarma anahtarını ikisini birden kaybedersen kasan açılamaz ve kimse verilerini kurtaramaz.',
     gizlilikBag: 'Gizlilik bildiriminin tamamı',
@@ -194,12 +203,17 @@ const tr = {
     winExeAd: 'Windows',
     winExeAlt: 'Kurulum dosyası (.exe)',
     winExeBilgi: 'Windows 11 (x64) · doğrudan indir',
+    githubIndir: "GitHub'dan indir",
     winStoreAd: 'Windows',
     winStoreAlt: 'Microsoft Store',
     winStoreBilgi: 'Windows 11 (x64)',
     eklentiAd: 'Zen ve Firefox',
     eklentiAlt: 'Mozilla eklenti mağazası',
     eklentiBilgi: 'Tarayıcı eklentisi (Windows)',
+    guncelSurum: 'Güncel sürüm',
+    tumYenilikler: 'Bütün yenilikler',
+    guncellemeNotu:
+      "Windows'ta KeyKey yeni sürümü kendisi haber verir; Ayarlar → Hakkında'dan da bakabilirsin. Telefonda Google Play günceller.",
     notlar: [
       'Windows kurulum dosyası imzasızdır: SmartScreen uyarırsa "Ek bilgi"ye, ardından "Yine de çalıştır"a tıkla. Güncellerken kasan ve ayarların yerinde kalır.',
       'Zen ve Firefox eklentisi yalnızca bu siteden indirdiğin kurulum dosyasıyla kurulan KeyKey ile çalışır; Microsoft Store sürümüyle çalışmaz.',
@@ -250,6 +264,7 @@ const tr = {
     yenilikler: 'Yenilikler',
     eposta: 'e-posta',
     audrqq: 'audrqq',
+    iletisimMetin: 'Soru, sorun veya güvenlik bildirimi için:',
   },
 
   belge: {
@@ -417,7 +432,7 @@ const en: typeof tr = {
         yanit: 'XChaCha20-Poly1305 (vault & entries) · Argon2id (master password, libsodium).',
       },
     ] as GuvenlikSatir[],
-    sinirEtiket: 'Honest limit',
+    sinirEtiket: 'Good to know',
     sinirMetin:
       'KeyKey has not yet had an independent security audit. Take regular encrypted backups; if you lose both your master password and your recovery key, your vault cannot be opened and no one can recover your data.',
     gizlilikBag: 'Full privacy policy',
@@ -433,12 +448,17 @@ const en: typeof tr = {
     winExeAd: 'Windows',
     winExeAlt: 'Installer (.exe)',
     winExeBilgi: 'Windows 11 (x64) · direct download',
+    githubIndir: 'Download from GitHub',
     winStoreAd: 'Windows',
     winStoreAlt: 'Microsoft Store',
     winStoreBilgi: 'Windows 11 (x64)',
     eklentiAd: 'Zen & Firefox',
     eklentiAlt: 'Mozilla Add-ons',
     eklentiBilgi: 'Browser extension (Windows)',
+    guncelSurum: 'Latest version',
+    tumYenilikler: 'All release notes',
+    guncellemeNotu:
+      'On Windows, KeyKey notifies you when a new version is out; you can also check under Settings → About. On Android, Google Play updates it.',
     notlar: [
       'The Windows installer is unsigned: if SmartScreen warns you, choose "More info", then "Run anyway". Updating keeps your vault and settings intact.',
       'The Zen and Firefox extension requires KeyKey installed with the Windows installer from this site; it does not work with the Microsoft Store version.',
@@ -489,6 +509,7 @@ const en: typeof tr = {
     yenilikler: "What's new",
     eposta: 'email',
     audrqq: 'audrqq',
+    iletisimMetin: 'For questions, issues or security reports:',
   },
 
   belge: {

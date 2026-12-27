@@ -1,7 +1,7 @@
 ---
 import Sayfa from './Sayfa.astro';
 import Altlik from './Altlik.astro';
-import { metinler } from '../icerik/site';
+import { metinler, siteYolu } from '../icerik/site';
 import type { BelgeVerisi } from '../icerik/belge';
 
 interface Props {
@@ -25,7 +25,7 @@ const enYol = en ? belge.yol : belge.digerYol;
   enYol={enYol}
 >
   <nav class="menu" aria-label={m.menuEtiket}>
-    <a href={en ? '/en/' : '/'}>{m.belge.geri}</a>
+    <a href={en ? siteYolu('/en/') : siteYolu('/')}>{m.belge.geri}</a>
     <div class="menu-dil">
       <a href={trYol} hreflang="tr" lang="tr" aria-label={m.dilSec.tr} aria-current={dil === 'tr' ? 'page' : undefined}>TR</a>
       <span aria-hidden="true">/</span>

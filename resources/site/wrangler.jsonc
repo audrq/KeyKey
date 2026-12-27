@@ -1,7 +1,10 @@
 {
   "name": "keykey-site",
   "compatibility_date": "2026-12-27",
-  "routes": [{ "pattern": "keykey.audrqq.com", "custom_domain": true }],
+  "routes": [
+    { "pattern": "audrqq.com/keykey", "zone_name": "audrqq.com" },
+    { "pattern": "audrqq.com/keykey/*", "zone_name": "audrqq.com" }
+  ],
   "workers_dev": false,
   "preview_urls": false,
   "assets": {

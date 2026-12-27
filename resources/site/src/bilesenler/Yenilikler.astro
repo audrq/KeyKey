@@ -1,7 +1,7 @@
 ---
 import Sayfa from './Sayfa.astro';
 import Altlik from './Altlik.astro';
-import { metinler, type Dil } from '../icerik/site';
+import { metinler, siteYolu, type Dil } from '../icerik/site';
 import { yayinlananYenilikler } from '../icerik/yenilikler';
 import surumVeri from '../veri/surum.json';
 
@@ -18,16 +18,16 @@ const liste = yayinlananYenilikler(surumVeri.surum);
   dil={dil}
   baslik={m.yeniliklerSayfa.baslik}
   aciklama={m.yeniliklerSayfa.aciklama}
-  yol={en ? '/en/whats-new/' : '/yenilikler/'}
-  trYol="/yenilikler/"
-  enYol="/en/whats-new/"
+  yol={en ? siteYolu('/en/whats-new/') : siteYolu('/yenilikler/')}
+  trYol={siteYolu('/yenilikler/')}
+  enYol={siteYolu('/en/whats-new/')}
 >
   <nav class="menu" aria-label={m.menuEtiket}>
-    <a href={en ? '/en/' : '/'}>{m.belge.geri}</a>
+    <a href={en ? siteYolu('/en/') : siteYolu('/')}>{m.belge.geri}</a>
     <div class="menu-dil">
-      <a href="/yenilikler/" hreflang="tr" lang="tr" aria-label={m.dilSec.tr} aria-current={dil === 'tr' ? 'page' : undefined}>TR</a>
+      <a href={siteYolu('/yenilikler/')} hreflang="tr" lang="tr" aria-label={m.dilSec.tr} aria-current={dil === 'tr' ? 'page' : undefined}>TR</a>
       <span aria-hidden="true">/</span>
-      <a href="/en/whats-new/" hreflang="en" lang="en" aria-label={m.dilSec.en} aria-current={dil === 'en' ? 'page' : undefined}>EN</a>
+      <a href={siteYolu('/en/whats-new/')} hreflang="en" lang="en" aria-label={m.dilSec.en} aria-current={dil === 'en' ? 'page' : undefined}>EN</a>
     </div>
   </nav>
 

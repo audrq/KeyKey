@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { createWriteStream } from 'node:fs';
-import { mkdir, readdir, rename, stat, unlink, writeFile } from 'node:fs/promises';
+import { access, mkdir, readdir, rename, stat, unlink, writeFile } from 'node:fs/promises';
 import { createReadStream } from 'node:fs';
 import { pipeline } from 'node:stream/promises';
 import { fileURLToPath } from 'node:url';
@@ -9,6 +9,7 @@ import path from 'node:path';
 const API_URL = 'https://api.github.com/repos/audrq/KeyKey/releases/latest';
 const SITE_DIR = path.resolve(fileURLToPath(new URL('..', import.meta.url)));
 const INDIR_DIR = path.join(SITE_DIR, 'public', 'indir');
+const PUBLIC_SURUM_PATH = path.join(INDIR_DIR, 'surum.json');
 const REDIRECTS_PATH = path.join(SITE_DIR, 'public', '_redirects');
 const SURUM_PATH = path.join(SITE_DIR, 'src', 'veri', 'surum.json');
 
@@ -25,6 +26,16 @@ function boyutBicimle(bayt, dil) {
 }
 
 async function main() {
+  if (process.env.KURUCU_ATLA === '1') {
+    await Promise.all([
+      access(SURUM_PATH),
+      access(PUBLIC_SURUM_PATH),
+      access(REDIRECTS_PATH),
+    ]);
+    console.log('[kurucu] KURUCU_ATLA=1; üretilen dosyalar doğrulandı.');
+    return;
+  }
+
   const headers = {
     Accept: 'application/vnd.github+json',
     'User-Agent': 'keykey-site-build',
@@ -118,9 +129,23 @@ async function main() {
     tarih: String(yayin.published_at || '').slice(0, 10),
   };
 
+  // Windows uygulamasının okuduğu sürüm bilgisi: yalnızca 4 alan.
+  const istemciVeri = {
+    surum,
+    dosya: beklenenAd,
+    boyut: varlik.size,
+    sha256: beklenenSha,
+  };
+
+  const yonlendirmeler = [
+    '/keykey /keykey/ 301',
+    `/keykey/indir/windows /keykey/indir/${beklenenAd} 302`,
+  ].join('\n') + '\n';
+
   await writeFile(SURUM_PATH, `${JSON.stringify(veri, null, 2)}\n`, 'utf8');
-  await writeFile(REDIRECTS_PATH, `/indir/windows /indir/${beklenenAd} 302\n`, 'utf8');
-  console.log(`[kurucu] Yazıldı: src/veri/surum.json ve public/_redirects (v${surum}).`);
+  await writeFile(PUBLIC_SURUM_PATH, `${JSON.stringify(istemciVeri, null, 2)}\n`, 'utf8');
+  await writeFile(REDIRECTS_PATH, yonlendirmeler, 'utf8');
+  console.log(`[kurucu] Yazıldı: src/veri/surum.json, public/indir/surum.json ve public/_redirects (v${surum}).`);
 }
 
 main().catch((hata) => {

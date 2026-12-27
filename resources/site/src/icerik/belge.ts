@@ -1,5 +1,5 @@
 import { Marked, type Tokens } from 'marked';
-import type { Dil } from './site';
+import { siteYolu, type Dil } from './site';
 import gizlilikHam from '../../gizlilik.md?raw';
 import privacyHam from '../../privacy.md?raw';
 import kosullarHam from '../../kosullar.md?raw';
@@ -28,10 +28,10 @@ export interface BelgeVerisi {
 }
 
 const MD_BAG_HARITA: Record<string, string> = {
-  'gizlilik.md': '/gizlilik/',
-  'privacy.md': '/privacy/',
-  'kosullar.md': '/kosullar/',
-  'terms.md': '/terms/',
+  'gizlilik.md': siteYolu('/gizlilik/'),
+  'privacy.md': siteYolu('/privacy/'),
+  'kosullar.md': siteYolu('/kosullar/'),
+  'terms.md': siteYolu('/terms/'),
 };
 
 function slugla(metin: string, dil: Dil): string {
@@ -121,8 +121,8 @@ export function belgeOku(dosyaAdi: 'gizlilik.md' | 'privacy.md' | 'kosullar.md' 
   return {
     baslik: meta.title || dosyaAdi,
     dil,
-    yol: meta.permalink || `/${dosyaAdi.replace(/\.md$/, '')}/`,
-    digerYol: meta.other || (dil === 'tr' ? '/en/' : '/'),
+    yol: siteYolu(meta.permalink || `/${dosyaAdi.replace(/\.md$/, '')}/`),
+    digerYol: siteYolu(meta.other || (dil === 'tr' ? '/en/' : '/')),
     html,
     icindekiler,
   };

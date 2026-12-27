@@ -14,27 +14,29 @@ export const yenilikler: SurumNotu[] = [
   {
     surum: '1.26.1',
     ozet: {
-      tr: 'Yeni web adresi, Mozilla eklenti mağazası ve Windows beyaz pencere düzeltmesi.',
-      en: 'New website address, Mozilla Add-ons listing and Windows blank-window recovery.',
+      tr: 'Yeni web adresi (audrqq.com/keykey), siteden Windows güncellemeleri, Mozilla eklenti mağazası ve beyaz pencere düzeltmesi.',
+      en: 'New website (audrqq.com/keykey), Windows updates from the site, Mozilla Add-ons listing and blank-window recovery.',
     },
     degisen: {
       tr: [
-        'KeyKey artık keykey.audrqq.com adresinde.',
-        'Zen ve Firefox eklentisi Mozilla eklenti mağazasından tek tıkla ekleniyor ve KeyKey simgesiyle görünüyor (Windows).',
-        '1.26.0’da onay bekleyen eklenti iyileştirmeleri geldi: öneriler ilk tıklamada açılıyor, siteler öneri listesini kaydıramıyor ve kaydetme önerileri birbirine karışmıyor.',
+        'Ayarlar → Hakkında’dan artık KeyKey’in sitesine (audrqq.com/keykey) gidebilirsin; Sorun bildir sitenin iletişim bölümünü açar (Android ve Windows).',
+        'Kurucuyla yüklenen Windows KeyKey yeni sürümleri artık kendi sitesinden denetler ve indirir; Yenilikler sürüm notlarını arayüz dilinde açar. Mağaza sürümünü Microsoft Store güncellemeye devam eder.',
+        'Zen ve Firefox eklentisi Mozilla eklenti mağazasında KeyKey simgesiyle görünüyor ve Ayarlar → Otomatik doldurma → Tarayıcı eklentisi’nden tek tıkla ekleniyor (Windows).',
+        '1.26.0’da onay bekleyen eklenti düzeltmeleri geldi: öneriler ilk tıklamada açılıyor, siteler öneri listesini tıklayacağın yere kaydıramıyor ve kaydetme önerileri birbirine karışmıyor.',
       ],
       en: [
-        'KeyKey now lives at keykey.audrqq.com.',
-        'The Zen and Firefox extension installs straight from Mozilla Add-ons with the KeyKey icon (Windows).',
-        'Extension improvements awaiting review in 1.26.0 are now live: suggestions open on the first click, pages cannot shift the dropdown under your pointer, and save prompts no longer mix up.',
+        'Settings → About now links to KeyKey’s website (audrqq.com/keykey), and Report an issue opens its contact section (Android and Windows).',
+        'On Windows, KeyKey installed with the installer now checks for and downloads updates from its own website, and What’s new opens release notes in your interface language. The Microsoft Store version keeps updating through the Store.',
+        'The Zen and Firefox extension is listed on Mozilla Add-ons with the KeyKey icon and can be added straight from Settings → Autofill → Browser extension (Windows).',
+        'Extension fixes awaiting review in 1.26.0 are now live: suggestions open on the first click, pages cannot shift the dropdown under your pointer, and save prompts no longer mix up.',
       ],
     },
     duzeltilen: {
       tr: [
-        'Windows’ta ekran kartı sürücüsü sıfırlanıp pencere yaklaşık 10 saniye beyaz kalırsa KeyKey kendini yeniden başlatır; kasan kilitli açılır.',
+        'Windows’ta ekran kartı sürücüsü sıfırlanıp pencere yaklaşık 10 saniye beyaz kalırsa KeyKey kendini yeniden başlatır; kasan kilitli açılır, formda kaydetmediğin değişiklikler kaybolur.',
       ],
       en: [
-        'On Windows, if a graphics driver reset leaves the window blank for about 10 seconds, KeyKey restarts itself with the vault locked.',
+        'On Windows, if a graphics driver reset leaves the window blank for about 10 seconds, KeyKey restarts itself with the vault locked; unsaved form changes are lost.',
       ],
     },
   },
@@ -175,4 +177,35 @@ function surumKarsilastir(a: string, b: string): number {
 
 export function yayinlananYenilikler(yayinSurumu: string): SurumNotu[] {
   return yenilikler.filter((not) => surumKarsilastir(not.surum, yayinSurumu) <= 0);
+}
+
+export function guncelSurumNotu(yayinSurumu: string): SurumNotu | undefined {
+  return (
+    yenilikler.find((not) => not.surum === yayinSurumu) ??
+    yayinlananYenilikler(yayinSurumu)[0]
+  );
+}
+
+export function kisaMaddeler(not: SurumNotu | undefined, dil: Dil, adet = 3): string[] {
+  if (!not) return [];
+  return [
+    ...(not.yeni?.[dil] ?? []),
+    ...(not.degisen?.[dil] ?? []),
+    ...(not.guvenlik?.[dil] ?? []),
+    ...(not.duzeltilen?.[dil] ?? []),
+  ].slice(0, adet);
+}
+
+export function tarihBicimle(iso: string, dil: Dil): string {
+  const eslesme = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
+  if (!eslesme) return iso;
+  const tarih = new Date(
+    Date.UTC(Number(eslesme[1]), Number(eslesme[2]) - 1, Number(eslesme[3])),
+  );
+  return new Intl.DateTimeFormat(dil === 'tr' ? 'tr-TR' : 'en-US', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  }).format(tarih);
 }

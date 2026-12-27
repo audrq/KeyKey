@@ -1,3 +1,0 @@
-User-agent: *
-Allow: /
-Sitemap: https://keykey.audrqq.com/sitemap.xml
