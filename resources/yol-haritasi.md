@@ -517,7 +517,8 @@ Sonraya bırakılanlar (yayını engellemiyor):
 ### Bakım — Ortak 1.26.1 sürümü (2026-12-27)
 
 - [x] Uygulama `1.26.1+44`, eklenti `1.26.1`. Android'de görünen değişiklik yok. Windows'ta beyaz pencere düzeltmesi, GitHub kurucusunda Mozilla bağlantısı ve eklentide PNG mağaza simgeleri hazır.
-- [ ] Google Play'de herkese açık kademeli yayını %20 ile başlat.
+- [ ] 1.26.1 dahili teste yüklenir, `play-yukselt.yml` ile herkese %100 açılır (proje sahibinin bu sürüme özel kararı).
+- [ ] Site `keykey.audrqq.com` adresine taşınır; 1.26.1 proje sahibi "gönder" deyince yayımlanır (2026-12-27).
 - [ ] Mozilla mağazasında 1.26.1 eklentisini yayımla.
 - [ ] GitHub'da Windows kurucusunu, imzalı `keykey-zen-1.26.1.xpi` ve `updates.json` ile birlikte yayımla.
 - [ ] Microsoft Store'da 1.26.1'i yayımla.
