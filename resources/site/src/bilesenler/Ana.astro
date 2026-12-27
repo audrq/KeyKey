@@ -1,0 +1,337 @@
+---
+import { Image } from 'astro:assets';
+import Sayfa from './Sayfa.astro';
+import KLogo from './KLogo.astro';
+import TarayiciGorsel from './TarayiciGorsel.astro';
+import Altlik from './Altlik.astro';
+import { baglantilar, metinler, type Dil } from '../icerik/site';
+import surumVeri from '../veri/surum.json';
+
+import telefonTr from '../assets/telefon-koyu-tr.webp';
+import telefonEn from '../assets/telefon-koyu-en.webp';
+import windowsTr from '../assets/windows-koyu-tr.webp';
+import windowsEn from '../assets/windows-koyu-en.webp';
+
+interface Props {
+  dil: Dil;
+}
+
+const { dil } = Astro.props;
+const m = metinler[dil];
+const en = dil === 'en';
+
+const telefonGorsel = en ? telefonEn : telefonTr;
+const windowsGorsel = en ? windowsEn : windowsTr;
+const indirId = en ? 'download' : 'indir';
+const kasaId = en ? 'vault' : 'kasa';
+const cihazId = en ? 'devices' : 'cihazlar';
+const guvenlikId = en ? 'security' : 'guvenlik';
+const sssId = en ? 'faq' : 'sss';
+const boyutMetin = en ? surumVeri.boyutEn : surumVeri.boyutTr;
+---
+<Sayfa dil={dil} yol={en ? '/en/' : '/'} trYol="/" enYol="/en/">
+  <div class="ust-sahne">
+    <div class="alan" aria-hidden="true">
+      <div class="duvar"><canvas></canvas></div>
+    </div>
+
+    <nav class="menu" aria-label={m.menuEtiket}>
+      <a href={baglantilar.audrqq[dil]}>‹ audrqq</a>
+      <div class="menu-dil">
+        <a href="/" hreflang="tr" lang="tr" aria-label={m.dilSec.tr} aria-current={dil === 'tr' ? 'page' : undefined}>TR</a>
+        <span aria-hidden="true">/</span>
+        <a href="/en/" hreflang="en" lang="en" aria-label={m.dilSec.en} aria-current={dil === 'en' ? 'page' : undefined}>EN</a>
+      </div>
+    </nav>
+
+    <header class="acilis">
+      <div class="acilis-metin">
+        <div class="marka-satir">
+          <KLogo class="marka-k" />
+          <h1 class="marka-ad">KeyKey<i aria-hidden="true"></i></h1>
+        </div>
+        <p class="vaat">{m.acilis.vaat}</p>
+        <p class="acilis-alt">{m.acilis.alt}</p>
+        <div class="acilis-eylem">
+          <a
+            class="dugme-ana"
+            href={`#${indirId}`}
+            data-birincil-indir
+            data-android-href={baglantilar.play}
+            data-android-metin={m.acilis.indirAndroid}
+            data-windows-href={baglantilar.winKurucu}
+            data-windows-metin={m.acilis.indirWindows}
+          >
+            {m.acilis.indir}
+          </a>
+          <a class="bag-ikincil" href={`#${indirId}`}>{m.acilis.tumSecenekler} ↓</a>
+        </div>
+      </div>
+
+      <div class="egik-afis acilis-afis">
+        <div class="egik-govde">
+          <div class="acilis-win">
+            <Image
+              src={windowsGorsel}
+              alt={m.acilis.windowsAlt}
+              widths={[480, 760]}
+              sizes="(max-width: 960px) 76vw, 440px"
+              loading="eager"
+              decoding="async"
+            />
+          </div>
+        </div>
+        <div class="egik-cizgi" aria-hidden="true"></div>
+        <div class="acilis-telefon">
+          <Image
+            src={telefonGorsel}
+            alt={m.acilis.telefonAlt}
+            widths={[360, 540]}
+            sizes="(max-width: 960px) 42vw, 260px"
+            fetchpriority="high"
+            loading="eager"
+            decoding="async"
+          />
+        </div>
+      </div>
+    </header>
+  </div>
+
+  <div class="serit">
+    <div class="akis">
+      {Array.from({ length: 6 }, (_, i) => (
+        <span aria-hidden={i > 0 ? 'true' : undefined}>{m.serit.join(' · ')} · </span>
+      ))}
+    </div>
+  </div>
+
+  <main id="icerik" tabindex="-1">
+    <!-- 4. Kasa kilidi / açma gösterimi -->
+    <section class="bolum" id={kasaId}>
+      <h2 class="komut">{m.kasa.komut}</h2>
+      <p class="bolum-baslik">{m.kasa.baslik}</p>
+
+      <div class="pencere kasa-pencere" data-kasa-gosterim data-durum="acik">
+        <div class="sekme">
+          <i aria-hidden="true"></i>
+          <span>{m.kasa.sekme}</span>
+          <span class="sekme-sag">{m.kasa.ornekNot}</span>
+        </div>
+
+        <div class="satirlar">
+          {m.kasa.satirlar.map((s) => (
+            <div class="satir kasa-satir">
+              <span class="kasa-etiket">{s.etiket}</span>
+              <code
+                class="kasa-deger cozuldu"
+                data-kasa-deger
+                data-tur={s.tur}
+                data-sifreli={s.sifreli}
+                data-acik={s.acik}
+              >
+                {s.acik}
+              </code>
+            </div>
+          ))}
+        </div>
+
+        <div class="kasa-alt">
+          <button
+            type="button"
+            class="kasa-dugme"
+            hidden
+            aria-pressed="false"
+            data-kasa-dugme
+            data-ac-metin={m.kasa.acDugme}
+            data-kilitle-metin={m.kasa.kilitleDugme}
+          >
+            {m.kasa.acDugme}
+          </button>
+          <span
+            class="kasa-durum-etiket"
+            data-kasa-etiket
+            data-kilitli-etiket={en ? 'locked' : 'kilitli'}
+            data-acik-etiket={en ? 'unlocked' : 'açık'}
+          >
+            {en ? 'unlocked' : 'açık'}
+          </span>
+          <span
+            class="okuma"
+            aria-live="polite"
+            data-kasa-duyuru
+            data-kilitli-durum={m.kasa.kilitliDurum}
+            data-acik-durum={m.kasa.acikDurum}
+          ></span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. Cihazlar -->
+    <section class="bolum" id={cihazId}>
+      <h2 class="komut">{m.cihazlar.komut}</h2>
+
+      <div class="cihaz-liste">
+        {m.cihazlar.bolumler.map((b, i) => (
+          <>
+            <article class:list={['cihaz', i % 2 === 1 && 'ters']}>
+              <div class="cihaz-gorsel">
+                {b.id === 'telefon' && (
+                  <div class="egik-afis cihaz-afis cihaz-afis--telefon">
+                    <div class="egik-govde"></div>
+                    <div class="egik-cizgi" aria-hidden="true"></div>
+                    <div class="cihaz-telefon">
+                      <Image
+                        src={telefonGorsel}
+                        alt={b.alt}
+                        widths={[360, 540]}
+                        sizes="(max-width: 960px) 44vw, 240px"
+                        loading="eager"
+                        decoding="async"
+                      />
+                    </div>
+                  </div>
+                )}
+
+                {b.id === 'bilgisayar' && (
+                  <div class="egik-afis cihaz-afis cihaz-afis--bilgisayar">
+                    <div class="egik-govde"></div>
+                    <div class="egik-cizgi" aria-hidden="true"></div>
+                    <div class="cihaz-win">
+                      <Image
+                        src={windowsGorsel}
+                        alt={b.alt}
+                        widths={[520, 880]}
+                        sizes="(max-width: 960px) 84vw, 560px"
+                        loading="eager"
+                        decoding="async"
+                      />
+                    </div>
+                  </div>
+                )}
+
+                {b.id === 'tarayici' && (
+                  <div class="egik-afis cihaz-afis cihaz-afis--tarayici">
+                    <div class="egik-govde"></div>
+                    <div class="egik-cizgi" aria-hidden="true"></div>
+                    <div class="cihaz-tarayici">
+                      <TarayiciGorsel dil={dil} alt={b.alt} />
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              <div class="cihaz-metin-kutu">
+                <p class="cihaz-etiket">{b.etiket}</p>
+                <h3 class="cihaz-baslik">{b.baslik}</h3>
+                <p class="cihaz-metin">{b.metin}</p>
+                <ul class="cihaz-maddeler">
+                  {b.maddeler.map((madde) => <li>{madde}</li>)}
+                </ul>
+              </div>
+            </article>
+
+            {i === 0 && (
+              <div class="senkron-hat">
+                <span class="senkron-etiket">{m.cihazlar.senkronEtiket}</span>
+                <p>{m.cihazlar.senkronMetin}</p>
+              </div>
+            )}
+          </>
+        ))}
+      </div>
+    </section>
+
+    <!-- 6. Güvenlik -->
+    <section class="bolum" id={guvenlikId}>
+      <h2 class="komut">{m.guvenlik.komut}</h2>
+      <p class="bolum-baslik">{m.guvenlik.baslik}</p>
+
+      <div class="pencere guvenlik-pencere">
+        <div class="sekme" aria-hidden="true">
+          <i></i>
+          <span>{m.guvenlik.sekme}</span>
+        </div>
+
+        <div class="satirlar">
+          {m.guvenlik.satirlar.map((s) => (
+            <div class="satir guvenlik-satir">
+              <span class="guvenlik-soru">{s.soru}</span>
+              <span class="guvenlik-yanit">{s.yanit}</span>
+            </div>
+          ))}
+
+          <div class="satir guvenlik-sinir">
+            <strong>{m.guvenlik.sinirEtiket}:</strong>
+            <span>{m.guvenlik.sinirMetin}</span>
+            <i class="imlec" aria-hidden="true"></i>
+            <div class="guvenlik-baglar">
+              <a href={en ? '/privacy/' : '/gizlilik/'}>{m.guvenlik.gizlilikBag} →</a>
+              <a href={en ? '/terms/' : '/kosullar/'}>{m.guvenlik.kosullarBag} →</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7. İndir -->
+    <section class="bolum" id={indirId}>
+      <h2 class="komut">{m.indir.komut}</h2>
+      <p class="bolum-baslik">{m.indir.baslik}</p>
+
+      <div class="indir-liste">
+        <a class="indir-satir" href={baglantilar.play} rel="noopener noreferrer">
+          <span class="indir-plat">{m.indir.androidAd}</span>
+          <span class="indir-ad">{m.indir.androidAlt}</span>
+          <span class="indir-meta">{m.indir.androidBilgi}</span>
+          <span class="indir-ok" aria-hidden="true">↗</span>
+        </a>
+
+        <a class="indir-satir" href={baglantilar.winKurucu} download>
+          <span class="indir-plat">{m.indir.winExeAd}</span>
+          <span class="indir-ad">{m.indir.winExeAlt}</span>
+          <span class="indir-meta">v{surumVeri.surum} · {boyutMetin} · {m.indir.winExeBilgi}</span>
+          <span class="indir-ok" aria-hidden="true">↓</span>
+        </a>
+
+        <a class="indir-satir" href={baglantilar.msStore[dil]} rel="noopener noreferrer">
+          <span class="indir-plat">{m.indir.winStoreAd}</span>
+          <span class="indir-ad">{m.indir.winStoreAlt}</span>
+          <span class="indir-meta">{m.indir.winStoreBilgi}</span>
+          <span class="indir-ok" aria-hidden="true">↗</span>
+        </a>
+
+        <a class="indir-satir" href={baglantilar.mozilla} rel="noopener noreferrer">
+          <span class="indir-plat">{m.indir.eklentiAd}</span>
+          <span class="indir-ad">{m.indir.eklentiAlt}</span>
+          <span class="indir-meta">{m.indir.eklentiBilgi}</span>
+          <span class="indir-ok" aria-hidden="true">↗</span>
+        </a>
+      </div>
+
+      <div class="indir-notlar">
+        {m.indir.notlar.map((not) => <p>{not}</p>)}
+      </div>
+    </section>
+
+    <!-- 8. SSS -->
+    <section class="bolum" id={sssId}>
+      <h2 class="komut">{m.sss.komut}</h2>
+      <p class="bolum-baslik">{m.sss.baslik}</p>
+
+      <div class="sss-liste">
+        {m.sss.ogeler.map((oge) => (
+          <details>
+            <summary>{oge.soru}</summary>
+            <p>{oge.yanit}</p>
+          </details>
+        ))}
+      </div>
+    </section>
+  </main>
+
+  <Altlik dil={dil} />
+
+  <script>
+    import '../hareket/ana';
+  </script>
+</Sayfa>

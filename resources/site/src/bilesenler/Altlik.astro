@@ -1,0 +1,32 @@
+---
+import KLogo from './KLogo.astro';
+import { baglantilar, metinler, posta, type Dil } from '../icerik/site';
+
+interface Props {
+  dil: Dil;
+  aktif?: 'gizlilik' | 'kosullar' | 'yenilikler';
+}
+
+const { dil, aktif } = Astro.props;
+const m = metinler[dil];
+const en = dil === 'en';
+---
+<footer class="altlik">
+  <a class="altlik-sol" href={en ? '/en/' : '/'}>
+    <KLogo />
+    <span>KeyKey</span>
+  </a>
+  <nav class="altlik-baglar" aria-label={m.altlik.etk}>
+    <a href={en ? '/privacy/' : '/gizlilik/'} aria-current={aktif === 'gizlilik' ? 'page' : undefined}>
+      {m.altlik.gizlilik}
+    </a>
+    <a href={en ? '/terms/' : '/kosullar/'} aria-current={aktif === 'kosullar' ? 'page' : undefined}>
+      {m.altlik.kosullar}
+    </a>
+    <a href={en ? '/en/whats-new/' : '/yenilikler/'} aria-current={aktif === 'yenilikler' ? 'page' : undefined}>
+      {m.altlik.yenilikler}
+    </a>
+    <a href={`mailto:${posta}`}>{m.altlik.eposta}</a>
+    <a href={baglantilar.audrqq[dil]}>{m.altlik.audrqq} ↗</a>
+  </nav>
+</footer>

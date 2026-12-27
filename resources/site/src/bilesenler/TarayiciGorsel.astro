@@ -1,0 +1,56 @@
+---
+import type { Dil } from '../icerik/site';
+
+interface Props {
+  dil: Dil;
+  alt: string;
+}
+
+const { dil, alt } = Astro.props;
+const en = dil === 'en';
+const adres = en ? 'example-site.example' : 'ornek-site.example';
+const baslik = en ? 'Sign in' : 'Giriş yap';
+const eposta = en ? 'Email' : 'E-posta';
+const secenekler = en
+  ? [
+      { ad: 'Personal', kullanici: 'alex@example.com', secili: true },
+      { ad: 'Work', kullanici: 'office@example.com', secili: false },
+    ]
+  : [
+      { ad: 'Kişisel', kullanici: 'ayse@example.com', secili: true },
+      { ad: 'İş', kullanici: 'ofis@example.com', secili: false },
+    ];
+const baska = en ? 'Choose another entry' : 'Başka bir kayıt seç';
+---
+<div class="tarayici-pencere" role="img" aria-label={alt}>
+  <div class="tarayici-ust" aria-hidden="true">
+    <div class="tarayici-noktalar">
+      <span></span><span></span><span></span>
+    </div>
+    <div class="tarayici-adres">{adres}</div>
+  </div>
+  <div class="tarayici-ic" aria-hidden="true">
+    <div class="tarayici-form">
+      <div class="tarayici-baslik">{baslik}</div>
+      <div class="tarayici-etiket">{eposta}</div>
+      <div class="tarayici-kutu">
+        <span class="tarayici-imlec"></span>
+      </div>
+      <ul class="eklenti-liste">
+        {secenekler.map((s) => (
+          <li class:list={['eklenti-oge', s.secili && 'secili']}>
+            <span class="eklenti-simge">
+              <svg viewBox="0 0 100 100">
+                <path d="M24 14h16v30l28-30h20L57 47l33 39H69L46 58l-6 6v22H24z" />
+              </svg>
+            </span>
+            <span class="eklenti-ad">{s.ad}</span>
+            <span class="eklenti-kullanici">{s.kullanici}</span>
+          </li>
+        ))}
+        <li class="eklenti-ayrac"></li>
+        <li class="eklenti-eylem">{baska}</li>
+      </ul>
+    </div>
+  </div>
+</div>

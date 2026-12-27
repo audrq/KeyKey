@@ -1,0 +1,7 @@
+---
+import Belge from '../bilesenler/Belge.astro';
+import { belgeOku } from '../icerik/belge';
+
+const belge = belgeOku('privacy.md');
+---
+<Belge belge={belge} aktif="gizlilik" />

@@ -1,0 +1,7 @@
+---
+import Belge from '../bilesenler/Belge.astro';
+import { belgeOku } from '../icerik/belge';
+
+const belge = belgeOku('terms.md');
+---
+<Belge belge={belge} aktif="kosullar" />

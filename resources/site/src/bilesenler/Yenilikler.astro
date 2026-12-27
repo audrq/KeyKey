@@ -1,0 +1,87 @@
+---
+import Sayfa from './Sayfa.astro';
+import Altlik from './Altlik.astro';
+import { metinler, type Dil } from '../icerik/site';
+import { yayinlananYenilikler } from '../icerik/yenilikler';
+import surumVeri from '../veri/surum.json';
+
+interface Props {
+  dil: Dil;
+}
+
+const { dil } = Astro.props;
+const m = metinler[dil];
+const en = dil === 'en';
+const liste = yayinlananYenilikler(surumVeri.surum);
+---
+<Sayfa
+  dil={dil}
+  baslik={m.yeniliklerSayfa.baslik}
+  aciklama={m.yeniliklerSayfa.aciklama}
+  yol={en ? '/en/whats-new/' : '/yenilikler/'}
+  trYol="/yenilikler/"
+  enYol="/en/whats-new/"
+>
+  <nav class="menu" aria-label={m.menuEtiket}>
+    <a href={en ? '/en/' : '/'}>{m.belge.geri}</a>
+    <div class="menu-dil">
+      <a href="/yenilikler/" hreflang="tr" lang="tr" aria-label={m.dilSec.tr} aria-current={dil === 'tr' ? 'page' : undefined}>TR</a>
+      <span aria-hidden="true">/</span>
+      <a href="/en/whats-new/" hreflang="en" lang="en" aria-label={m.dilSec.en} aria-current={dil === 'en' ? 'page' : undefined}>EN</a>
+    </div>
+  </nav>
+
+  <main id="icerik" class="yenilik-kap" tabindex="-1">
+    <p class="komut">{m.yeniliklerSayfa.komut}</p>
+    <h1>{m.altlik.yenilikler}</h1>
+    <p class="yenilik-alt">{m.yeniliklerSayfa.alt}</p>
+
+    <div class="surum-liste">
+      {liste.map((not) => (
+        <article class="surum-kart" id={`v${not.surum}`}>
+          <header class="surum-bas">
+            <h2 class="surum-no">v{not.surum}</h2>
+            <p class="surum-ozet">{not.ozet[dil]}</p>
+          </header>
+
+          <div class="surum-govde">
+            {not.yeni && (
+              <section class="surum-grup">
+                <h3>{m.yeniliklerSayfa.yeniEtiket}</h3>
+                <ul>
+                  {not.yeni[dil].map((satir) => <li>{satir}</li>)}
+                </ul>
+              </section>
+            )}
+            {not.degisen && (
+              <section class="surum-grup">
+                <h3>{m.yeniliklerSayfa.degisenEtiket}</h3>
+                <ul>
+                  {not.degisen[dil].map((satir) => <li>{satir}</li>)}
+                </ul>
+              </section>
+            )}
+            {not.guvenlik && (
+              <section class="surum-grup">
+                <h3>{m.yeniliklerSayfa.guvenlikEtiket}</h3>
+                <ul>
+                  {not.guvenlik[dil].map((satir) => <li>{satir}</li>)}
+                </ul>
+              </section>
+            )}
+            {not.duzeltilen && (
+              <section class="surum-grup">
+                <h3>{m.yeniliklerSayfa.duzeltilenEtiket}</h3>
+                <ul>
+                  {not.duzeltilen[dil].map((satir) => <li>{satir}</li>)}
+                </ul>
+              </section>
+            )}
+          </div>
+        </article>
+      ))}
+    </div>
+  </main>
+
+  <Altlik dil={dil} aktif="yenilikler" />
+</Sayfa>

@@ -1,0 +1,24 @@
+{
+  "name": "keykey-site",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "kurucu": "node araclar/kurucu.mjs",
+    "og": "node araclar/og.mjs",
+    "dev": "node araclar/kurucu.mjs && astro dev",
+    "build": "node araclar/kurucu.mjs && astro check && astro build",
+    "preview": "astro preview"
+  },
+  "dependencies": {
+    "@fontsource-variable/hanken-grotesk": "^6.0.1",
+    "@fontsource-variable/jetbrains-mono": "^6.0.1",
+    "astro": "^7.5.3",
+    "marked": "^15.0.12"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "@types/node": "^26.6.12",
+    "sharp": "^0.34.2",
+    "typescript": "^6.0.3"
+  }
+}
