@@ -146,11 +146,7 @@ class DesktopQuickFillSection extends ConsumerWidget {
               ],
             ),
             onTap: () => unawaited(
-              openWebPage(
-                context,
-                ref,
-                Uri.parse('$keyKeyRepository/releases/latest'),
-              ),
+              openWebPage(context, ref, Uri.parse(keyKeyExtensionPage)),
             ),
           ),
         // Kilitliyken öneriler: site, ad ve kullanıcı adı Windows'un

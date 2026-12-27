@@ -3989,7 +3989,7 @@
     }
   },
   "zenExtensionNotConnected": "Not connected · tap to install",
-  "zenExtensionHelp": "Click a sign-in field in Zen or Firefox and KeyKey suggests that site's items right below it; click one to fill. The list only shows items whose website matches, and the password goes only to the page you clicked, only for the item you picked.\n\nTo install, tap this row: KeyKey's latest GitHub release opens. Click the keykey-zen-….xpi file there in Zen or Firefox and choose \"Add\". The extension connects by itself while KeyKey is open.",
+  "zenExtensionHelp": "Click a sign-in field in Zen or Firefox and choose an item for that site. KeyKey sends only the selected password to that page.\n\nTap this row to open Mozilla Add-ons. Add the extension to Zen or Firefox. It connects automatically while KeyKey is open.",
   "zenExtensionOutdated": "Old version {version} · tap to update",
   "@zenExtensionOutdated": {
     "placeholders": {

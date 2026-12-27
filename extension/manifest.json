@@ -2,12 +2,13 @@
   "manifest_version": 3,
   "name": "__MSG_extensionName__",
   "description": "__MSG_extensionDescription__",
-  "version": "1.26.0",
+  "version": "1.26.1",
   "default_locale": "tr",
   "homepage_url": "https://github.com/audrq/KeyKey",
   "icons": {
-    "48": "icons/keykey.svg",
-    "96": "icons/keykey.svg"
+    "48": "icons/keykey-48.png",
+    "96": "icons/keykey-96.png",
+    "128": "icons/keykey-128.png"
   },
   "browser_specific_settings": {
     "gecko": {

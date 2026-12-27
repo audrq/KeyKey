@@ -57,6 +57,7 @@
 
 - **GitHub kurucusu** (önerilen): [yayınlar](https://github.com/audrq/KeyKey/releases/latest) sayfasındaki `KeyKey-<sürüm>-windows-x64-kurulum.exe`. Yönetici izni istemez. İmzasız olduğu için Windows SmartScreen uyarır: **Ek bilgi** → **Yine de çalıştır**. Önce dosyayı yayın notundaki SHA-256 özetiyle karşılaştır: `Get-FileHash .\KeyKey-<sürüm>-windows-x64-kurulum.exe`. 1.19.0'dan itibaren yeni sürümleri uygulamanın içinden kurar.
 - **[Microsoft Store](https://apps.microsoft.com/detail/9N6RL9152D21):** Microsoft imzalar ve günceller; SmartScreen uyarısı yok. Yeni sürümler Store'a Microsoft'un incelemesinden sonra, GitHub'dan birkaç gün geç gelir. Zen ve Firefox eklentisi, Windows açılınca başlatma ve uygulama içi güncelleme yalnızca GitHub kurucusunda.
+- **Tarayıcı eklentisi** için GitHub kurucusuyla KeyKey'i kur. Zen veya Firefox'ta [Mozilla mağazasını](https://addons.mozilla.org/firefox/addon/keykey-password-manager/) açıp KeyKey'i ekle.
 
 <img src="resources/microsoft-store/ekran-goruntuleri/01-kasa-tr.png" width="760" alt="Windows'ta KeyKey: solda menü, ortada kasa, sağda seçilen kaydın ayrıntısı">
 
@@ -134,6 +135,7 @@ KeyKey is an open-source password manager and 2FA authenticator for Android 11+ 
 
 - **Features:** a home screen with vault health, recent items and 2FA codes; passwords, bank cards and secure notes in one Vault tab; TOTP/HOTP/Steam codes; autofill for apps and browsers; a passkey provider (Android 14+); encrypted and automatic backups; imports from Bitwarden, Chrome, Firefox, KeePassXC, KeePass (.kdbx) files, Google Authenticator, Aegis and 2FAS.
 - **Get it:** Android on [Google Play](https://play.google.com/store/apps/details?id=io.github.aaudraa.keykey). Windows on the [Microsoft Store](https://apps.microsoft.com/detail/9N6RL9152D21), or as an unsigned installer in [GitHub releases](https://github.com/audrq/KeyKey/releases/latest) (check its SHA-256 against the release notes; SmartScreen: "More info" → "Run anyway").
+- **Browser extension** — Install KeyKey with the Windows installer from GitHub, then open [Mozilla Add-ons](https://addons.mozilla.org/firefox/addon/keykey-password-manager/) in Zen or Firefox and add KeyKey.
 - **About:** most of the code was written with an AI coding assistant; the owner set the direction and tested it on their own phone and computer. KeyKey has not had an independent security audit. Its most critical parts (crypto, lock, sync, backup, autofill) went through a multi-agent AI review, and the findings were fixed.
 - **English documents:** [security design summary](resources/docs/security-summary.md), [privacy policy](https://audrq.github.io/KeyKey/privacy/), [terms of use](https://audrq.github.io/KeyKey/terms/) and [security policy](.github/SECURITY.md#security-policy).
 

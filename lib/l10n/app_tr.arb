@@ -1069,7 +1069,7 @@
     }
   },
   "zenExtensionNotConnected": "Bağlı değil · kurmak için dokun",
-  "zenExtensionHelp": "Zen ve Firefox'ta bir giriş kutusuna tıklayınca KeyKey o sitenin kayıtlarını kutunun altında önerir; birine tıklayınca kutular dolar. Liste yalnızca adresi eşleşen kayıtları gösterir, parola yalnızca tıkladığın kayıt için ve yalnızca o sayfaya gider.\n\nKurmak için bu satıra dokun: KeyKey'in GitHub'daki son yayını açılır. Oradaki keykey-zen-….xpi dosyasına Zen ya da Firefox'ta tıkla ve \"Ekle\"ye bas. KeyKey açıkken eklenti kendiliğinden bağlanır.",
+  "zenExtensionHelp": "Zen veya Firefox'ta giriş kutusuna tıkla ve o siteye ait bir kayıt seç. KeyKey yalnızca seçtiğin kaydın parolasını o sayfaya gönderir.\n\nKurmak için bu satıra dokun. Mozilla mağazasında eklentiyi Zen veya Firefox'a ekle. KeyKey açıkken eklenti kendiliğinden bağlanır.",
   "zenExtensionOutdated": "Eski sürüm {version} · güncellemek için dokun",
   "@zenExtensionOutdated": {
     "placeholders": {

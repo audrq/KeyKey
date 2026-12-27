@@ -7,6 +7,9 @@ import 'package:keykey/l10n/generated/app_localizations.dart';
 /// KeyKey'in kaynak kodu ve sorun listesi.
 const keyKeyRepository = 'https://github.com/audrq/KeyKey';
 
+const keyKeyExtensionPage =
+    'https://addons.mozilla.org/firefox/addon/keykey-password-manager/';
+
 /// KeyKey'in sitesi (GitHub Pages): gizlilik bildirimi ve kullanım koşulları.
 /// Kaynağı `resources/site`.
 const keyKeySite = 'https://audrq.github.io/KeyKey';
