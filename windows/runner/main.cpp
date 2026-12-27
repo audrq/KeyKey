@@ -1,75 +1,32 @@
 #include <flutter/dart_project.h>
 #include <flutter/flutter_view_controller.h>
-#include <shellapi.h>
 #include <windows.h>
 
+#include <algorithm>
+#include <optional>
 #include <string>
+#include <utility>
+#include <vector>
 
-#include "browser_pipe_name.h"
-#include "desktop_api.h"
 #include "flutter_window.h"
 #include "single_instance.h"
 #include "utils.h"
 
-namespace {
-
-constexpr wchar_t kMutexName[] = LR"(Local\KeyKey-io.github.aaudraa.keykey)";
-HANDLE g_instance_mutex = nullptr;
-
-// Tek örnek: KeyKey ikinci kez açılırsa açık olan pencere (bildirim
-// alanında gizli olsa da) "Aç"ılır ve yeni süreç kapanır; aynı veritabanını
-// iki süreç açmaz. Mutex süreç bitene kadar tutulur. Windows açılırken
-// (--background) ikinci örnek bir şey göstermez.
-bool FocusRunningInstance(bool background) {
-  g_instance_mutex = ::CreateMutexW(nullptr, TRUE, kMutexName);
-  if (::GetLastError() != ERROR_ALREADY_EXISTS) return false;
-  HWND existing = ::FindWindowW(L"FLUTTER_RUNNER_WIN32_WINDOW", L"KeyKey");
-  if (existing != nullptr && !background) {
-    // Öne gelme hakkı bu süreçte; var olan sürece devredilir.
-    DWORD process_id = 0;
-    ::GetWindowThreadProcessId(existing, &process_id);
-    ::AllowSetForegroundWindow(process_id);
-    ::PostMessageW(existing, keykey::DesktopApiImpl::kShowRequestMessage, 0,
-                   0);
-  }
-  return true;
-}
-
-bool HasBackgroundFlag() {
-  int argc = 0;
-  wchar_t** argv = ::CommandLineToArgvW(::GetCommandLineW(), &argc);
-  if (argv == nullptr) return false;
-  bool found = false;
-  for (int i = 1; i < argc; i++) {
-    if (std::wstring(argv[i]) == L"--background") found = true;
-  }
-  ::LocalFree(argv);
-  return found;
-}
-
-}  // namespace
-
-namespace keykey {
-
-void ReleaseSingleInstance() {
-  if (g_instance_mutex == nullptr) return;
-  ::ReleaseMutex(g_instance_mutex);
-  ::CloseHandle(g_instance_mutex);
-  g_instance_mutex = nullptr;
-}
-
-void ReacquireSingleInstance() {
-  if (g_instance_mutex == nullptr) {
-    g_instance_mutex = ::CreateMutexW(nullptr, TRUE, kMutexName);
-  }
-}
-
-}  // namespace keykey
-
 int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
                       _In_ wchar_t *command_line, _In_ int show_command) {
-  const bool background = HasBackgroundFlag();
-  if (!keykey::TestInstanceAllowed() && FocusRunningInstance(background)) {
+  auto arguments = GetCommandLineArguments();
+  const bool background =
+      std::find(arguments.begin(), arguments.end(), "--background") !=
+      arguments.end();
+  // Kurtarma komutunda başka seçenek yok. Bozuk olan da Dart'a geçmez.
+  std::optional<keykey::recovery::Request> request;
+  if (arguments.size() == 1) {
+    request = keykey::recovery::Parse(arguments.front(), ::GetTickCount64());
+  }
+  std::erase_if(arguments, [](const std::string& arg) {
+    return arg.starts_with(keykey::recovery::kOption);
+  });
+  if (!keykey::StartSingleInstance(background, request)) {
     return EXIT_SUCCESS;
   }
 
@@ -85,10 +42,7 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
 
   flutter::DartProject project(L"data");
 
-  std::vector<std::string> command_line_arguments =
-      GetCommandLineArguments();
-
-  project.set_dart_entrypoint_arguments(std::move(command_line_arguments));
+  project.set_dart_entrypoint_arguments(std::move(arguments));
 
   // --background: Windows açılırken başlar, pencere gösterilmez.
   FlutterWindow window(project, background);

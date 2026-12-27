@@ -2,7 +2,6 @@
 
 #include <appmodel.h>
 #include <sddl.h>
-#include <tlhelp32.h>
 
 #include <cstring>
 #include <utility>
@@ -74,23 +73,6 @@ std::wstring JsonEscape(const std::wstring& text) {
 std::wstring BaseName(const std::wstring& path) {
   const size_t slash = path.find_last_of(L'\\');
   return slash == std::wstring::npos ? path : path.substr(slash + 1);
-}
-
-DWORD ParentProcessId(DWORD process_id) {
-  HANDLE snapshot = ::CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
-  if (snapshot == INVALID_HANDLE_VALUE) return 0;
-  PROCESSENTRY32W entry{};
-  entry.dwSize = sizeof(entry);
-  DWORD parent = 0;
-  for (BOOL more = ::Process32FirstW(snapshot, &entry); more;
-       more = ::Process32NextW(snapshot, &entry)) {
-    if (entry.th32ProcessID == process_id) {
-      parent = entry.th32ParentProcessID;
-      break;
-    }
-  }
-  ::CloseHandle(snapshot);
-  return parent;
 }
 
 // Boru yalnızca bu kullanıcıya açık.

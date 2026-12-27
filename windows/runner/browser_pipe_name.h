@@ -19,7 +19,10 @@ bool TestInstanceAllowed();
 // okunamadı.
 std::wstring BrowserPipeName();
 
+DWORD ParentProcessId(DWORD process_id);
+
 // Sürecin program dosyasının tam yolu; okunamazsa boş.
+std::wstring ProcessImagePath(HANDLE process);
 std::wstring ProcessImagePath(DWORD process_id);
 
 // Bu programın klasörü, sonda ters bölü ile; okunamazsa boş.

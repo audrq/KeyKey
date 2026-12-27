@@ -17,7 +17,7 @@ namespace keykey {
 // yakalar.
 namespace window_message {
 
-// İkinci açılış (main.cpp) var olan pencereyi bununla "Aç"ar. Eski bir
+// İkinci açılış var olan pencereyi bununla "Aç"ar. Eski bir
 // sürümün penceresine de gidebilir: numara değişmemeli.
 constexpr UINT kShowRequest = WM_APP + 0x4B;
 // Windows Hello işinin sonucu.

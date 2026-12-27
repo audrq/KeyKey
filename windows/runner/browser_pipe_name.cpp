@@ -1,6 +1,7 @@
 #include "runner/browser_pipe_name.h"
 
 #include <sddl.h>
+#include <tlhelp32.h>
 
 #include <iterator>
 #include <string>
@@ -51,16 +52,36 @@ std::wstring BrowserPipeName() {
   return name;
 }
 
+DWORD ParentProcessId(DWORD process_id) {
+  HANDLE snapshot = ::CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+  if (snapshot == INVALID_HANDLE_VALUE) return 0;
+  PROCESSENTRY32W entry{};
+  entry.dwSize = sizeof(entry);
+  DWORD parent = 0;
+  for (BOOL more = ::Process32FirstW(snapshot, &entry); more;
+       more = ::Process32NextW(snapshot, &entry)) {
+    if (entry.th32ProcessID == process_id) {
+      parent = entry.th32ParentProcessID;
+      break;
+    }
+  }
+  ::CloseHandle(snapshot);
+  return parent;
+}
+
+std::wstring ProcessImagePath(HANDLE process) {
+  std::wstring path(32768, L'\0');
+  DWORD size = static_cast<DWORD>(path.size());
+  if (!::QueryFullProcessImageNameW(process, 0, path.data(), &size)) return {};
+  path.resize(size);
+  return path;
+}
+
 std::wstring ProcessImagePath(DWORD process_id) {
   HANDLE process =
       ::OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, process_id);
   if (!process) return {};
-  wchar_t path[MAX_PATH * 2];
-  DWORD size = static_cast<DWORD>(std::size(path));
-  std::wstring result;
-  if (::QueryFullProcessImageNameW(process, 0, path, &size)) {
-    result.assign(path, size);
-  }
+  std::wstring result = ProcessImagePath(process);
   ::CloseHandle(process);
   return result;
 }

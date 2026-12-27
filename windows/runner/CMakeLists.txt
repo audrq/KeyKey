@@ -15,6 +15,8 @@ add_executable(${BINARY_NAME} WIN32
   "clipboard_api.cpp"
   "desktop_api.cpp"
   "focus_restorer.cpp"
+  "single_instance.cpp"
+  "surface_recovery.h"
   "tray_icon.cpp"
   "platform_api.g.cpp"
   "web_link_api.cpp"
@@ -41,6 +43,10 @@ target_compile_definitions(${BINARY_NAME} PRIVATE "FLUTTER_VERSION_BUILD=${FLUTT
 
 # Disable Windows macros that collide with C++ standard library functions.
 target_compile_definitions(${BINARY_NAME} PRIVATE "NOMINMAX")
+
+# Yerel hata iletisindeki Türkçe harfler sistem kod sayfasına bağlı kalmasın.
+set_source_files_properties(flutter_window.cpp PROPERTIES
+  COMPILE_OPTIONS "/utf-8")
 
 # Add dependency libraries and include directories. Add any application-specific
 # dependencies here.

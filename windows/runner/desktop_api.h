@@ -52,11 +52,11 @@ class DesktopApiImpl : public DesktopApi {
       const std::string& path) override;
   std::optional<FlutterError> Quit() override;
 
+  bool IsQuitting() const { return quitting_; }
+  bool CanRestart() const { return !quitting_ && !type_reply_; }
+
   // Üst düzey pencerenin iletileri; işlenen iletinin sonucu döner.
   std::optional<LRESULT> OnMessage(UINT message, WPARAM wparam, LPARAM lparam);
-
-  // İkinci açılış (main.cpp) bu iletiyle var olan pencereyi "Aç"ar.
-  static constexpr UINT kShowRequestMessage = window_message::kShowRequest;
 
  private:
   static constexpr int kHotkeyId = 0x4B4B;
