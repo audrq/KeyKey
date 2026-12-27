@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:keykey/core/network/release_client.dart';
 
 /// KeyKey'in ağ trafiği sızıntı kontrolü, senkron (WebDAV ve Google Drive,
 /// masaüstünde Google girişi), uygulama ile site eşleştirmesi ve Windows
@@ -74,6 +75,16 @@ List<String> auditedSources() => [
 ];
 
 void main() {
+  test('Windows sürüm denetimi yalnızca KeyKey sitesine gider', () {
+    final client = ReleaseClient(currentVersion: '1.26.0');
+    expect(
+      client.latestUri,
+      Uri.parse('https://audrqq.com/keykey/indir/surum.json'),
+    );
+    expect(client.isAllowedUrl(client.latestUri), isTrue);
+    expect(client.isAllowedUrl(Uri.parse('https://example.org/')), isFalse);
+  });
+
   test('denetleyici ağ kodunu yakalar', () {
     expect(networkLines('a.dart', 'final c = HttpClient();'), ['a.dart:1']);
     expect(networkLines('a.dart', "import 'package:http/http.dart';"), [
@@ -143,17 +154,13 @@ void main() {
     );
   });
 
-  test(
-    'ağ kodu yalnızca sızıntı kontrolü, senkron ve assetlinks istemcisinde',
-    () {
-      final found = disallowedLines({
-        for (final path in auditedSources())
-          path: File(path).readAsStringSync(),
-      });
-      expect(found, isEmpty);
-      for (final path in _allowed) {
-        expect(File(path).existsSync(), isTrue, reason: path);
-      }
-    },
-  );
+  test('ağ kodu yalnızca izin verilen altı dosyada', () {
+    final found = disallowedLines({
+      for (final path in auditedSources()) path: File(path).readAsStringSync(),
+    });
+    expect(found, isEmpty);
+    for (final path in _allowed) {
+      expect(File(path).existsSync(), isTrue, reason: path);
+    }
+  });
 }

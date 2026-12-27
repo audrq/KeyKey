@@ -1,6 +1,6 @@
 ﻿# Windows PowerShell 5.1 Türkçe harfleri doğru okusun diye dosya BOM'lu UTF-8.
 # Windows yayın dosyaları: `flutter build windows --release` çıktısından
-# Store'a gidecek MSIX (imzasız; Store imzalar) ve GitHub'daki kurucu
+# Store'a gidecek MSIX (imzasız; Store imzalar) ve KeyKey'in sitesindeki kurucu
 # (Inno Setup), ikisinin SHA-256 özetleri. Sonunda yayın denetimi koşar.
 #
 # Kullanım (depo kökünden):

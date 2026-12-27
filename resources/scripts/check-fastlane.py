@@ -28,6 +28,7 @@ TEXTS = (
     ("full_description.txt", 1, 4000),
 )
 CHANGELOG_MAX_CHARS = 500
+GITHUB_LINK = re.compile(r"\bgithub\.(?:com|io)\b", re.I)
 ICON_SIZE = (512, 512)
 FEATURE_SIZE = (1024, 500)
 MIN_SCREENSHOTS = 4
@@ -63,7 +64,10 @@ def check_locale(locale: str, code: str | None) -> None:
         if not f.is_file():
             err(f, "yok")
             continue
-        n = len(f.read_text(encoding="utf-8").strip())
+        text = f.read_text(encoding="utf-8").strip()
+        if GITHUB_LINK.search(text):
+            err(f, "mağaza metninde KeyKey'in sitesini kullan")
+        n = len(text)
         if not lo <= n <= hi:
             err(f, f"{n} karakter, {lo}-{hi} olmalı")
     icon = base / "images" / "icon.png"
@@ -91,10 +95,13 @@ def check_locale(locale: str, code: str | None) -> None:
     for c in sorted(changelogs.glob("*.txt")) if changelogs.is_dir() else []:
         if not re.fullmatch(r"\d+", c.stem):
             err(c, "adı versionCode olmalı (ör. 4.txt)")
-        size = len(c.read_text(encoding="utf-8").strip())
+        text = c.read_text(encoding="utf-8").strip()
+        if c.stem == str(code) and GITHUB_LINK.search(text):
+            err(c, "güncel sürüm notunda KeyKey'in sitesini kullan")
+        size = len(text)
         if size > CHANGELOG_MAX_CHARS:
             err(c, f"{size} karakter, en çok {CHANGELOG_MAX_CHARS}")
-        if not c.read_text(encoding="utf-8").strip():
+        if not text:
             err(c, "boş")
     if code is not None and not (changelogs / f"{code}.txt").is_file():
         err(changelogs / f"{code}.txt", "pubspec.yaml'daki sürümün changelog'u yok")

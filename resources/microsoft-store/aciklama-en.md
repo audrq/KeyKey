@@ -78,6 +78,8 @@ Password manager and 2FA with no account. Optional end-to-end encrypted sync wit
 Partner Center → Store listings → English → "What's new in this version". For 1.26.1.
 
 ```text
+• In Settings → About, you can now visit the KeyKey website or choose Report a problem to open its contact section.
+• KeyKey installed with the Windows installer now gets updates from audrqq.com/keykey. The Microsoft Store still updates the Store edition.
 • Blank window: If your graphics driver resets and the window stays white for about 10 seconds, KeyKey restarts automatically. Your vault opens locked. Unsaved changes in a form are lost.
 ```
 

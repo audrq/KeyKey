@@ -16,7 +16,7 @@ Kullanıcı parolalarını yalnızca telefonda değil bilgisayarda da kullanıyo
 - **Ekran koruması:** KeyKey penceresi ekran görüntüsünde, ekran kaydında ve ekran paylaşımında görünmez. AnyDesk gibi uzaktan bağlanma araçları da ekranı yakalayarak gönderdiğinden, uzaktan bağlanan kişi KeyKey penceresini göremez (görev çubuğu önizlemesi siyahtır); bilgisayarın başındaki kişi pencereyi görür.
 - **Geniş pencere düzeni:** liste ve ayrıntı yan yana, klavye kısayolları.
 - **2FA eklemek için QR:** görsel dosyasından ve panodaki görselden (Win+Shift+S ile ekranın bir parçasını kesip Ctrl+V).
-- **Dağıtım:** Microsoft Store (Store'un imzaladığı paket, kendiliğinden güncellenir) ve GitHub yayınında imzasız kurulum dosyası. 2026-12-07'den beri Store güncellenmiyor; süreçler kurulum dosyasıyla yürür ve 1.19.0'dan itibaren kurulum dosyası sürümü kendini uygulamanın içinden günceller ([masaüstü doldurma](masaustu-doldurma.md), "Güncelleme").
+- **Dağıtım.** Microsoft Store kendi paketini imzalar ve günceller. [KeyKey'in sitesindeki imzasız kurucuyla](https://audrqq.com/keykey/#indir) yüklenen sürüm, 1.19.0'dan beri uygulama içinden güncellenir. 1.26.1'den itibaren sürüm bilgisi `https://audrqq.com/keykey/indir/surum.json` adresinden, kurucu da aynı sitenin `/indir/` dizininden gelir ([güncelleme](masaustu-doldurma.md#güncelleme)).
 - Türkçe ve İngilizce, açık ve koyu tema, erişilebilirlik (Ekran Okuyucusu, büyük yazı, yalnızca klavyeyle kullanım).
 
 ## Hedef olmayanlar
@@ -26,8 +26,8 @@ Kullanıcı parolalarını yalnızca telefonda değil bilgisayarda da kullanıyo
 - **Kameradan QR.** Bilgisayarların çoğunda arka kamera yok; görsel ve pano yeterli.
 - **Windows 10 ve ARM64.** Test edemediğimiz sürümü desteklemiyoruz (yol haritasındaki Android kuralının aynısı); Windows 10'un desteği Ekim 2025'te bitti.
 - **Arka planda çalışma, bildirim alanı simgesi, Windows ile başlama.** Pencere kapanınca uygulama kapanır.
-- **GitHub sürümünde kendiliğinden güncelleme ve güncelleme denetimi.** KeyKey kullanıcının açmadığı hiçbir ağ işi yapmaz (yol haritası, İnternet kararı). Güncelleme isteyen Store sürümünü kullanır; README ve yayın notu bunu söyler. (2026-11-19'da internet kararı değişti; Faz 7, 1.19.0: güncelleme denetimi geldi, varsayılan açık, [masaüstü doldurma](masaustu-doldurma.md).)
-- **Store ve GitHub sürümünün aynı kasayı paylaşmasını tasarlamak.** Windows'un kuralı kendiliğinden belirler (Doğrulanacaklar 5): `%APPDATA%\aaudraa` önceden yoksa Store paketinin verisi Windows'un ona ayırdığı klasörde durur, varsa (GitHub sürümü önce kullanıldıysa) Store sürümü de aynı klasörü kullanır. İkisi aynı anda açılmaz (aynı adlı mutex). Kullanıcıya söylenen: biri kaldırılıp öteki kurulursa kasa yedekle ya da senkronla taşınır.
+- **Onaysız kurulum.** Kurucu sürümünde güncelleme denetimi varsayılan olarak açıktır. Kurulum için kullanıcı onayı gerekir.
+- **Store paketi ve kurucuyla yüklenen sürümün aynı kasayı paylaşmasını tasarlamak.** Windows'un kuralı kendiliğinden belirler (Doğrulanacaklar 5): `%APPDATA%\aaudraa` önceden yoksa Store paketinin verisi Windows'un ona ayırdığı klasörde durur, varsa (kurucu sürümü önce kullanıldıysa) Store sürümü de aynı klasörü kullanır. İkisi aynı anda açılmaz (aynı adlı mutex). Kullanıcıya söylenen: biri kaldırılıp öteki kurulursa kasa yedekle ya da senkronla taşınır.
 - **Taşınabilir (USB) sürüm, birden çok pencere, macOS ve Linux.**
 
 ## Karşı hedefler
@@ -38,7 +38,7 @@ Kullanıcı parolalarını yalnızca telefonda değil bilgisayarda da kullanıyo
 - Google yenileme jetonunun yedeğe, senkron dosyasına, günlüğe, hata mesajına ya da kasa kilitliyken okunabilecek bir yere girmesi.
 - Bir eşitlemenin kullanıcı fark etmeden başka bir Google hesabına yazması ya da okuması.
 - Kopyalanan parolanın Windows pano geçmişinde (Win+V) ya da bulut panosunda görünmesi.
-- KeyKey'in kullanıcının açmadığı bir ağ isteği yapması (güncelleme denetimi, istatistik).
+- KeyKey'in otomatik güncelleme denetimi kapalıyken kendiliğinden sürüm sorgulaması veya kullanım istatistiği göndermesi.
 - Android sürümünün davranışının değişmesi: Android'de görünen her ekran ve her özellik aynı kalır; yayın APK denetimi yeni izin ya da kütüphane görmez.
 - Windows'ta görünmeyen bir Android özelliğinin (doldurma, passkey) Windows'ta çağrılıp çökmesi.
 
@@ -76,10 +76,10 @@ Android'de Google girişini sistem yönetir, KeyKey hiçbir jeton saklamaz ([Dri
 
 ### Dağıtım
 
-Proje sahibinin kararı (2026-11-30): **ikisi birden.** Store'daki sürüm kaynağın Microsoft'ça imzalandığını gösterir ve kendiliğinden güncellenir; GitHub'daki imzasız sürümü isteyen bilerek kurar.
+Proje sahibinin kararı (2026-11-30): **ikisi birden.** Store'daki sürüm kaynağın Microsoft'ça imzalandığını gösterir ve kendiliğinden güncellenir; sitedeki imzasız sürümü isteyen bilerek kurar.
 
 - **Microsoft Store:** MSIX paketi, Store imzalar. Bireysel geliştirici hesabı ücretsiz.
-- **GitHub:** İmzasız MSIX ancak geliştirici komutlarıyla kurulabildiği için (sıradan kullanıcıya göre değil) kullanıcı başına kurulan (yönetici izni istemeyen) bir `.exe` kurucu (Inno Setup, açık kaynak). Windows'un SmartScreen uyarısı çıkar; yayın notu "Ek bilgi → Yine de çalıştır" adımını ve dosyanın SHA-256 özetini verir. İmza sertifikası alınmaz (yıllık ücret).
+- **[Windows kurucusu](https://audrqq.com/keykey/#indir).** Inno Setup ile hazırlanan `.exe` yönetici izni istemeden kullanıcı başına kurulur. İmzasız olduğu için Windows SmartScreen uyarır. Kurucunun SHA-256 özeti [sürüm bilgisinde](https://audrqq.com/keykey/indir/surum.json) yer alır.
   - **Elle güncelleme (1.22.0):** kurucu kurulu sürümü (`HKCU\...\Uninstall\{AppId}_is1` → `DisplayVersion`) okur. Varsa sihirbaz "KeyKey güncellemesi" olur: görev sayfası atlanır (önceki seçim kalır), tek sayfada "1.21.2 → 1.22.0", verinin yerinde kaldığı ve düğme **Güncelle** yazar; kuruluş ve bitiş sayfaları da "güncelleniyor/güncellendi" der. Aynı sürüm "Yeniden kur", daha eski sürüm önce sorulur. Açık KeyKey için `AppMutex`'in "kapatın" kutusu yerine kurucu "Güncelle"ye basılınca onu Windows'un oturum kapanışındaki gibi (`WM_QUERYENDSESSION` + `WM_ENDSESSION`) kapatır, 10 saniye bekler; kapanmazsa nasıl kapatılacağını söyler. Kurucunun dili Windows'un dilinden seçilir (`ShowLanguageDialog=auto`). Proje sahibi (2026-12-08): "sıfırdan kuruluyormuş gibi ilerliyor, güncellediğini fark ettirmemiz lazım".
 
 ## Tasarım
@@ -194,14 +194,14 @@ Uygulamada verilen kararlar (Görev 10):
 
 ### Veri yeri
 
-- `path_provider`'ın uygulama destek klasörü: GitHub sürümünde `%APPDATA%\aaudraa\KeyKey\` (`Runner.rc`'deki şirket ve ürün adı), Store sürümünde Windows'un pakete ayırdığı klasör. Kasa (`keykey.db`), tema, koşul kabulü ve pencere dosyaları orada.
+- `path_provider`'ın uygulama destek klasörü: kurucuyla yüklenen sürümde `%APPDATA%\aaudraa\KeyKey\` (`Runner.rc`'deki şirket ve ürün adı), Store sürümünde Windows'un pakete ayırdığı klasör. Kasa (`keykey.db`), tema, koşul kabulü ve pencere dosyaları orada.
 - Klasör Windows kullanıcı profilinde durur; aynı kullanıcının başka programları okuyabilir (Android'in uygulama yalıtımı yok). Koruma Android'deki gibi kayıt düzeyindeki şifrelemedir ([tehdit modeli](#güvenlik) eklemesi).
 
 ### Paketleme ve yayın
 
 - **Sürüm:** Windows ilk kez `1.15.0` ile çıkar; Android de aynı numarayı alır (tek kod tabanı, tek değişiklik günlüğü).
 - **Sıra:** Kod şimdi yazılır, ama Windows ancak Faz 1 ve Faz 2 `main`'e birleştikten sonra yayımlanır: telefonla eşitleme Android'in Play'deki 1.14.0'ına (Drive senkronu) dayanıyor; o çıkmadan Windows'un asıl işi olan eşitleme kullanıcıya ulaşmaz. Dal Faz 2'nin üstünde kalır, PR'lar 1 → 2 → 3 sırasıyla açılır. Play adımları uzarsa Windows'un erken yayımlanması ayrıca konuşulur.
-- **CI:** Windows çalıştırıcısında `flutter build windows --release`; çıktıdan MSIX (Store için, imzasız yüklenir, Store imzalar) ve Inno Setup kurucusu (`KeyKey-<sürüm>-windows-x64-kurulum.exe`). İkisi de SHA-256 özetleriyle taslak GitHub yayınına girer; Store'a MSIX'i proje sahibi Partner Center'dan yükler (Android'deki AAB düzeninin aynısı).
+- **CI:** Windows çalıştırıcısında `flutter build windows --release`; çıktıdan MSIX (Store için, imzasız yüklenir, Store imzalar) ve Inno Setup kurucusu (`KeyKey-<sürüm>-windows-x64-kurulum.exe`). İkisi de SHA-256 özetleriyle taslak GitHub yayınına girer. Yayın açılınca [site güncellenir](yayin.md#sürüm-çıkarmak). Store'a MSIX'i proje sahibi Partner Center'dan yükler (Android'deki AAB düzeninin aynısı).
 - **MSIX kimliği:** Partner Center'da ad ayrıldıktan sonra Store'un verdiği paket adı ve yayıncı kimliği. Tam güven (`runFullTrust`) masaüstü uygulamaları için Store'un standart yetkisi; başka yetki istenmez.
 - **Yayın denetimi:** Android'deki `check-release-apk.sh`'in Windows karşılığı: paketteki DLL listesi beklenen listeyle karşılaştırılır (Flutter motoru, C++ kodu olan eklentilerin `*_plugin.dll` dosyaları, libsodium, SQLite, zxing, MSVC çalışma kitaplıkları, 1.20.0'dan beri Zen eklentisinin köprüsü `keykey-tarayici.exe`; Argon2 ayrı bir DLL değil, çalıştırıcının içinde), MSIX yetkileri yalnızca `runFullTrust`.
 - **MSVC çalışma kitaplıkları** (`vcruntime140.dll`, `vcruntime140_1.dll`, `msvcp140.dll`): Flutter bunları paketlemez. Kurucu bunları uygulamanın yanına koyar; MSIX'e de pakete eklenir ya da Store'un VCLibs bağımlılığıyla gelir (plan seçer).
@@ -273,8 +273,8 @@ Kod yazılmadan önce scratchpad'de atılan küçük denemelerle, bu bilgisayard
 - **Biyometri:** Windows Hello bölümü ve yukarıdaki üç fark.
 - **Pano ve arayüz koruması:** Windows satırları.
 - **Kilit:** Oturum kilidi, uyku, küçültme ve odak kaybı kuralları.
-- **Senkron:** Masaüstü yetkilendirmesi, yenileme jetonu ve `device_secrets`; ağ kodu beş dosyada.
-- **Bilinen sınırlar:** Hello'nun sarmalama anahtarı açılışta belleğe çıkar (yukarıdaki 4. fark); GitHub sürümü imzasız (kurulan dosyanın bizim olduğunu yalnızca SHA-256 özeti ve Store sürümü gösterir); Hello PIN'i kabul eder.
+- **Senkron:** Masaüstü yetkilendirmesi, yenileme jetonu ve `device_secrets`; güncelleme istemcisiyle birlikte ağ kodu altı dosyada.
+- **Bilinen sınırlar.** Hello'nun sarmalama anahtarı açılışta belleğe çıkar (yukarıdaki 4. fark). Hello PIN'i kabul eder. Windows kurucusu imzasızdır. Özet ve dosya Cloudflare'daki aynı siteden gelir. Cloudflare hesabını ya da alan adını ele geçiren biri ikisini birlikte değiştirebilir.
 
 ## Sürümler
 
@@ -292,7 +292,7 @@ Cihazsız (`flutter test`, zaten bu bilgisayarda Windows'ta çalışıyor):
 - **`device_secrets`:** şifreleme ve AD; yedeğe ve senkron dosyasına girmemesi; geri yüklemede, katılmada ve senkron kapatılınca silinmesi; şema 2 → 3 göçü.
 - **Kilit:** oturum kilidi ve uyku olaylarının her ayarda kilitlemesi; `inactive`'in kilitlememesi; küçültmenin ayara uyması.
 - **Geniş düzen:** 840 pikselin üstünde ve altında ekranlar; klavye kısayolları; Tab sırası.
-- **Ağ denetimi:** beş dosya izinli.
+- **Ağ denetimi.** Güncelleme istemcisi dahil altı dosyaya izin verilir.
 
 Bilgisayarda (`flutter test integration_test -d windows`):
 
@@ -306,4 +306,4 @@ Elle, gerçek kullanıcı yoluyla (bu bilgisayarda):
 - **Gerçek Drive ile iki yönlü eşitleme:** Android emülatörü ve Windows uygulaması aynı deneme Google hesabıyla: Windows'ta senkrondan kurma; iki yönde kayıt ekleme, değiştirme, silme; parola değişikliği; Google hesabından izni kaldırınca "Yeniden bağlan".
 - MSIX'in deneme sertifikasıyla ve `.exe` kurucunun kurulması, açılması, kaldırılması.
 
-**Bitti sayılması için:** Store'dan kurulan KeyKey 1.15.0 bu bilgisayarda Windows Hello ile açılıyor ve proje sahibinin telefonuyla Google Drive üzerinden iki yönlü eşitleniyor; GitHub yayınındaki kurucu aynı şeyi yapıyor.
+**Bitti sayılması için:** Store'dan kurulan KeyKey 1.15.0 bu bilgisayarda Windows Hello ile açılıyor ve proje sahibinin telefonuyla Google Drive üzerinden iki yönlü eşitleniyor; sitedeki kurucu aynı şeyi yapıyor.

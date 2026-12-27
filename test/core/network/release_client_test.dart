@@ -5,120 +5,122 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:keykey/core/network/release_client.dart';
 
-/// GitHub'dan güncelleme denetimi ve kurucunun indirilmesi
+/// KeyKey'in sitesinden güncelleme denetimi ve kurucunun indirilmesi
 /// (resources/docs/masaustu-doldurma.md, "Güncelleme").
 void main() {
   final fixture = File('test/fixtures/release_latest.json').readAsStringSync();
   Map<String, Object?> json() => jsonDecode(fixture) as Map<String, Object?>;
-  Map<String, Object?> installerOf(Map<String, Object?> release) =>
-      (release['assets']! as List).cast<Map<String, Object?>>().firstWhere(
-        (a) => (a['name']! as String).endsWith('-kurulum.exe'),
-      );
 
   group('parseLatestRelease', () {
-    test('1.18.0 yanıtı 1.17.0 için güncellemedir', () {
-      final info = parseLatestRelease(json(), currentVersion: '1.17.0')!;
-      expect(info.version, '1.18.0');
-      expect(
-        info.page,
-        Uri.parse('https://github.com/audrq/KeyKey/releases/tag/v1.18.0'),
-      );
+    ReleaseInfo? parse(Object? value) =>
+        parseLatestRelease(value, currentVersion: '1.26.0+43');
+
+    test('adresleri yanıttan bağımsız kurar', () {
+      final info = parse(json()..['url'] = 'https://example.org/x.exe')!;
+      expect(info.version, '1.26.1');
+      expect(info.page, Uri.parse('https://audrqq.com/keykey/yenilikler/'));
       expect(
         info.installerUrl,
         Uri.parse(
-          'https://github.com/audrq/KeyKey/releases/download/v1.18.0/'
-          'KeyKey-1.18.0-windows-x64-kurulum.exe',
+          'https://audrqq.com/keykey/indir/'
+          'KeyKey-1.26.1-windows-x64-kurulum.exe',
         ),
       );
       expect(
         info.sha256,
         '1b55322255535f2fe1c44a34b5c810377803efaac4b2d023ee4f8a2bd7f0f7d1',
       );
-      expect(info.size, 14376225);
+      expect(info.size, 14537444);
     });
 
-    test('aynı ya da yeni sürümde null; sürümler sayıyla karşılaştırılır', () {
-      expect(parseLatestRelease(json(), currentVersion: '1.18.0'), isNull);
-      expect(parseLatestRelease(json(), currentVersion: '1.19.0'), isNull);
+    test('eski ve eşit sürümleri sayısal olarak eler', () {
+      for (final current in ['1.26.1', '1.26.1+44', '1.27.0', '?']) {
+        expect(parseLatestRelease(json(), currentVersion: current), isNull);
+      }
       expect(parseLatestRelease(json(), currentVersion: '1.9.0'), isNotNull);
-      expect(parseLatestRelease(json(), currentVersion: '1.18.0+26'), isNull);
     });
 
-    test('ön sürüm etiketi, taslak ve ön yayın reddedilir', () {
-      expect(
-        parseLatestRelease(
-          json()..['tag_name'] = 'v1.19.0-beta',
-          currentVersion: '1.17.0',
-        ),
-        isNull,
-      );
-      expect(
-        parseLatestRelease(json()..['prerelease'] = true, currentVersion: '1'),
-        isNull,
-      );
-      expect(
-        parseLatestRelease(json()..['draft'] = true, currentVersion: '1.17.0'),
-        isNull,
-      );
+    test('dosya adı uysa bile sürüm tam üç sayı olmalı', () {
+      for (final version in [
+        'v1.26.1',
+        '1.27',
+        '1.26.1-beta',
+        '1.26.1+44',
+        '1.26.1.0',
+        '1.26.1\n',
+        '1.26.9999999999999999999999999999999999999999',
+      ]) {
+        final value = json()
+          ..['surum'] = version
+          ..['dosya'] = 'KeyKey-$version-windows-x64-kurulum.exe';
+        expect(parse(value), isNull, reason: version);
+      }
     });
 
-    test('eksik ya da bozuk özet reddedilir', () {
-      final missing = json();
-      installerOf(missing).remove('digest');
-      expect(parseLatestRelease(missing, currentVersion: '1.17.0'), isNull);
-      final wrong = json();
-      installerOf(wrong)['digest'] = 'sha1:abc';
-      expect(parseLatestRelease(wrong, currentVersion: '1.17.0'), isNull);
+    test('yanıltıcı dosya adı reddedilir', () {
+      const name = 'KeyKey-1.26.1-windows-x64-kurulum.exe';
+      for (final file in [
+        '../$name',
+        'https://example.org/$name',
+        '$name.exe',
+        name.toLowerCase(),
+        name.replaceFirst('1.26.1', '1.26.2'),
+      ]) {
+        expect(parse(json()..['dosya'] = file), isNull, reason: file);
+      }
     });
 
-    test('yabancı adres reddedilir', () {
-      final foreign = json();
-      installerOf(foreign)['browser_download_url'] =
-          'https://example.com/KeyKey-1.18.0-windows-x64-kurulum.exe';
-      expect(parseLatestRelease(foreign, currentVersion: '1.17.0'), isNull);
+    test('özet tam 64 küçük harfli onaltılık basamak olmalı', () {
+      final valid = 'a' * 64;
+      for (final sha in [
+        valid.toUpperCase(),
+        'a' * 63,
+        'a' * 65,
+        'g' * 64,
+        '$valid\n',
+      ]) {
+        expect(parse(json()..['sha256'] = sha), isNull, reason: sha);
+      }
     });
 
-    test("100 MB'tan büyük kurucu reddedilir", () {
-      final big = json();
-      installerOf(big)['size'] = 101 * 1024 * 1024;
-      expect(parseLatestRelease(big, currentVersion: '1.17.0'), isNull);
+    test('boyut pozitif tam sayı ve en çok 100 MiB olmalı', () {
+      for (final size in <Object>[-1, 0, 1.0, '1', maxInstallerBytes + 1]) {
+        expect(parse(json()..['boyut'] = size), isNull);
+      }
+      expect(parse(json()..['boyut'] = maxInstallerBytes), isNotNull);
     });
 
-    test('bozuk yanıt null', () {
-      expect(parseLatestRelease(null, currentVersion: '1.17.0'), isNull);
-      expect(parseLatestRelease('x', currentVersion: '1.17.0'), isNull);
-      expect(
-        parseLatestRelease({'tag_name': 'v2.0.0'}, currentVersion: '1.17.0'),
-        isNull,
-      );
+    test('bozuk yanıt ve eksik alanlar reddedilir', () {
+      expect(parse(null), isNull);
+      expect(parse('x'), isNull);
+      for (final field in json().keys) {
+        expect(parse(json()..remove(field)), isNull, reason: field);
+      }
     });
   });
 
-  test('indirme yalnızca GitHub alanlarında ve https ile', () {
-    expect(
-      isTrustedDownloadUrl(
-        Uri.parse('https://github.com/audrq/KeyKey/releases/download/x'),
-      ),
-      isTrue,
-    );
-    expect(
-      isTrustedDownloadUrl(
-        Uri.parse('https://objects.githubusercontent.com/a'),
-      ),
-      isTrue,
-    );
-    expect(
-      isTrustedDownloadUrl(
-        Uri.parse('https://release-assets.githubusercontent.com/a'),
-      ),
-      isTrue,
-    );
-    expect(isTrustedDownloadUrl(Uri.parse('http://github.com/a')), isFalse);
-    expect(isTrustedDownloadUrl(Uri.parse('https://evil.com/a')), isFalse);
-    expect(
-      isTrustedDownloadUrl(Uri.parse('https://github.com.evil.com/a')),
-      isFalse,
-    );
+  test('yalnızca KeyKey sitesinin indirme klasörüne izin verir', () {
+    for (final url in [
+      'https://audrqq.com/keykey/indir/surum.json',
+      'https://audrqq.com:443/keykey/indir/a.exe',
+    ]) {
+      expect(isTrustedDownloadUrl(Uri.parse(url)), isTrue, reason: url);
+    }
+    for (final url in [
+      'http://audrqq.com/keykey/indir/a',
+      'https://example.org/keykey/indir/a',
+      'https://audrqq.com.example.org/keykey/indir/a',
+      'https://alt.audrqq.com/keykey/indir/a',
+      'https://audrqq.com:444/keykey/indir/a',
+      'https://user:pass@audrqq.com/keykey/indir/a',
+      'https://audrqq.com/a',
+      'https://audrqq.com/baska/indir/a',
+      'https://audrqq.com/keykey/indirme/a',
+      'https://audrqq.com/keykey/indir/../../baska/a',
+      'https://audrqq.com/keykey/indir/%2e%2e/%2e%2e/baska/a',
+    ]) {
+      expect(isTrustedDownloadUrl(Uri.parse(url)), isFalse, reason: url);
+    }
   });
 
   group('yerel sunucuyla', () {
@@ -126,10 +128,12 @@ void main() {
     late Directory dir;
     final routes = <String, void Function(HttpResponse)>{};
     final agents = <String?>[];
+    final accepts = <String?>[];
 
     setUp(() async {
       server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0)
         ..listen((request) async {
+          accepts.add(request.headers.value(HttpHeaders.acceptHeader));
           agents.add(request.headers.value(HttpHeaders.userAgentHeader));
           final route = routes[request.uri.path];
           if (route == null) {
@@ -145,6 +149,7 @@ void main() {
     tearDown(() async {
       routes.clear();
       agents.clear();
+      accepts.clear();
       await server.close(force: true);
       await dir.delete(recursive: true);
     });
@@ -152,14 +157,14 @@ void main() {
     Uri local(String path) => Uri.parse('http://127.0.0.1:${server.port}$path');
 
     ReleaseClient client() => ReleaseClient(
-      currentVersion: '1.17.0',
-      latestUri: local('/latest'),
-      isAllowedUrl: (uri) => !uri.path.contains('kotu'),
+      currentVersion: '1.26.0',
+      latestUri: local('/indir/surum.json'),
+      isAllowedUrl: (uri) => uri.origin == local('/').origin,
     );
 
     ReleaseInfo info(List<int> bytes, {String path = '/kurulum.exe'}) =>
         ReleaseInfo(
-          version: '1.18.0',
+          version: '1.26.1',
           page: local('/sayfa'),
           installerUrl: local(path),
           sha256: sha256.convert(bytes).toString(),
@@ -167,10 +172,11 @@ void main() {
         );
 
     test('latest yanıtı okur, User-Agent sürümü taşır', () async {
-      routes['/latest'] = (r) => r.write(fixture);
+      routes['/indir/surum.json'] = (r) => r.write(fixture);
       final latest = await client().latest();
-      expect(latest?.version, '1.18.0');
-      expect(agents.single, 'KeyKey/1.17.0');
+      expect(latest?.version, '1.26.1');
+      expect(agents.single, 'KeyKey/1.26.0');
+      expect(accepts.single, 'application/json');
     });
 
     test('özet ve MZ tutarsa dosya kalır', () async {
@@ -210,7 +216,7 @@ void main() {
       expect(dir.listSync(), isEmpty);
     });
 
-    test('yönlendirme izlenir, izinsiz alana gitmez', () async {
+    test('ikinci yönlendirme yabancı alan adına gidemez', () async {
       final bytes = [0x4D, 0x5A, 7];
       routes['/yonlen'] = (r) => r
         ..statusCode = HttpStatus.found
@@ -219,12 +225,18 @@ void main() {
       final file = await client().download(info(bytes, path: '/yonlen'), dir);
       expect(await file.readAsBytes(), bytes);
 
-      routes['/yonlen'] = (r) => r
+      routes['/kurulum.exe'] = (r) => r
         ..statusCode = HttpStatus.found
-        ..headers.set(HttpHeaders.locationHeader, '/kotu');
+        ..headers.set(HttpHeaders.locationHeader, 'https://example.org/x');
       await expectLater(
         client().download(info(bytes, path: '/yonlen'), dir),
-        throwsA(isA<UpdateException>()),
+        throwsA(
+          isA<UpdateException>().having(
+            (error) => error.message,
+            'message',
+            'izinsiz adres',
+          ),
+        ),
       );
     });
   });

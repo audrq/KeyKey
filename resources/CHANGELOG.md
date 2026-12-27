@@ -6,8 +6,9 @@ KeyKey'deki kullanıcıya görünen değişiklikler. Sürüm numaraları [anlams
 
 ### Değişenler
 
-- KeyKey'in sitesi artık [keykey.audrqq.com](https://keykey.audrqq.com/) adresinde.
-- **Zen ve Firefox eklentisi Mozilla mağazasında (Windows)** — GitHub kurucusuyla kurduğun KeyKey'de Ayarlar → Otomatik doldurma → Tarayıcı eklentisi'ne dokun. Açılan [Mozilla mağazasından](https://addons.mozilla.org/firefox/addon/keykey-password-manager/) eklentiyi ekle. Mağazada eklentiyi artık KeyKey simgesinden tanıyabilirsin.
+- **Hakkında (Android ve Windows)** — Ayarlar → Hakkında'dan artık [KeyKey'in sitesine](https://audrqq.com/keykey/) gidebilirsin. **Sorun bildir** sitenin [iletişim bölümünü](https://audrqq.com/keykey/#iletisim) açar.
+- **Windows güncellemeleri** — Kurucuyla yüklenen KeyKey yeni sürümleri artık kendi sitesinden denetler ve indirir. **Yenilikler** sürüm notlarını arayüz dilinde açar. Mağaza sürümünü Microsoft Store güncellemeye devam eder.
+- **Zen ve Firefox eklentisi Mozilla mağazasında (Windows)** — [Sitedeki kurucuyla](https://audrqq.com/keykey/#indir) yüklediğin KeyKey'de Ayarlar → Otomatik doldurma → Tarayıcı eklentisi'ne dokun. Açılan [Mozilla mağazasından](https://addons.mozilla.org/firefox/addon/keykey-password-manager/) eklentiyi ekle. Mağazada eklentiyi artık KeyKey simgesinden tanıyabilirsin.
 - **1.26.0'da onay bekleyen düzeltmeler geldi** — Mozilla 27 Aralık'ta eklentiyi onayladı. Öneriler ilk tıklamada açılıyor, siteler listeyi tıklayacağın yere kaydıramıyor ve kaydetme önerileri birbirine karışmıyor. Tarayıcı yeni izinler için onay isteyebilir.
 
 ### Düzeltilenler
