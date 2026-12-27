@@ -15,9 +15,14 @@ function svgUret({ satir, baslik, alt }) {
   <rect width="1200" height="630" fill="#131313"/>
   <defs>
     <g id="alan" font-family="Consolas, Menlo, monospace" font-size="13">${duvar(satir)}</g>
-    <radialGradient id="isik" gradientUnits="userSpaceOnUse" cx="920" cy="240" r="320">
+    <radialGradient id="isik" gradientUnits="userSpaceOnUse" cx="950" cy="315" r="360">
       <stop stop-color="#ff7a3a"/>
       <stop offset="1" stop-color="#252322"/>
+    </radialGradient>
+    <radialGradient id="parilti" gradientUnits="userSpaceOnUse" cx="960" cy="315" r="240">
+      <stop stop-color="#ff7a3a" stop-opacity="0.22"/>
+      <stop offset="0.55" stop-color="#ff7a3a" stop-opacity="0.06"/>
+      <stop offset="1" stop-color="#131313" stop-opacity="0"/>
     </radialGradient>
     <radialGradient id="golge" cx="38%" cy="50%" r="55%">
       <stop stop-color="#131313"/>
@@ -27,10 +32,10 @@ function svgUret({ satir, baslik, alt }) {
   </defs>
   <use href="#alan" fill="url(#isik)"/>
   <rect width="1200" height="630" fill="url(#golge)"/>
+  <rect width="1200" height="630" fill="url(#parilti)"/>
 
-  <!-- Sağda eğik KeyKey afişi (k = 0.114) -->
-  <polygon points="872,68 1134,68 1078,562 816,562" fill="#4f2f20" fill-opacity="0.72" stroke="#ff7a3a" stroke-opacity="0.55" stroke-width="2"/>
-  <g transform="translate(914 228) scale(1.38)">
+  <!-- Sağda doğrudan koyu zeminde KeyKey simgesi -->
+  <g transform="translate(866 221) scale(1.88)">
     <path fill="#ff7a3a" d="M24 14h16v30l28-30h20L57 47l33 39H69L46 58l-6 6v22H24z"/>
   </g>
 

@@ -1,7 +1,7 @@
 ---
 import { Image } from 'astro:assets';
 import Sayfa from './Sayfa.astro';
-import KLogo from './KLogo.astro';
+import Kadran from './Kadran.astro';
 import TarayiciGorsel from './TarayiciGorsel.astro';
 import Altlik from './Altlik.astro';
 import { baglantilar, metinler, siteYolu, type Dil } from '../icerik/site';
@@ -12,7 +12,10 @@ import telefonTr from '../assets/telefon-koyu-tr.webp';
 import telefonEn from '../assets/telefon-koyu-en.webp';
 import windowsTr from '../assets/windows-koyu-tr.webp';
 import windowsEn from '../assets/windows-koyu-en.webp';
-import kapiGorsel from '../assets/kapi.webp';
+import kilitTr from '../assets/kilit-koyu-tr.webp';
+import kilitEn from '../assets/kilit-koyu-en.webp';
+import kayitTr from '../assets/kayit-acik-tr.webp';
+import kayitEn from '../assets/kayit-acik-en.webp';
 
 interface Props {
   dil: Dil;
@@ -24,6 +27,8 @@ const en = dil === 'en';
 
 const telefonGorsel = en ? telefonEn : telefonTr;
 const windowsGorsel = en ? windowsEn : windowsTr;
+const kilitGorsel = en ? kilitEn : kilitTr;
+const kayitGorsel = en ? kayitEn : kayitTr;
 const indirId = 'indir';
 const kasaId = en ? 'vault' : 'kasa';
 const cihazId = en ? 'devices' : 'cihazlar';
@@ -35,49 +40,60 @@ const guncelMaddeler = kisaMaddeler(guncelNot, dil, 3);
 const surumTarihi = tarihBicimle(surumVeri.tarih, dil);
 ---
 <Sayfa dil={dil} yol={en ? siteYolu('/en/') : siteYolu('/')} trYol={siteYolu('/')} enYol={siteYolu('/en/')}>
-  <div class="ust-sahne">
-    <div class="alan" aria-hidden="true">
-      <div class="duvar"><canvas></canvas></div>
-    </div>
-
-    <nav class="menu" aria-label={m.menuEtiket}>
-      <a href={baglantilar.audrqq[dil]}>‹ audrqq</a>
-      <div class="menu-dil">
-        <a href={siteYolu('/')} hreflang="tr" lang="tr" aria-label={m.dilSec.tr} aria-current={dil === 'tr' ? 'page' : undefined}>TR</a>
-        <span aria-hidden="true">/</span>
-        <a href={siteYolu('/en/')} hreflang="en" lang="en" aria-label={m.dilSec.en} aria-current={dil === 'en' ? 'page' : undefined}>EN</a>
+  <div class="sahne">
+    <div class="sahne-ic">
+      <div class="alan" aria-hidden="true">
+        <div class="duvar"><canvas></canvas></div>
       </div>
-    </nav>
 
-    <header class="acilis">
-      <div class="acilis-metin">
-        <div class="marka-satir">
-          <KLogo class="marka-k" />
-          <h1 class="marka-ad">KeyKey<i aria-hidden="true"></i></h1>
+      <nav class="menu" aria-label={m.menuEtiket}>
+        <a href={baglantilar.audrqq[dil]}>‹ audrqq</a>
+        <div class="menu-dil">
+          <a href={siteYolu('/')} hreflang="tr" lang="tr" aria-label={m.dilSec.tr} aria-current={dil === 'tr' ? 'page' : undefined}>TR</a>
+          <span aria-hidden="true">/</span>
+          <a href={siteYolu('/en/')} hreflang="en" lang="en" aria-label={m.dilSec.en} aria-current={dil === 'en' ? 'page' : undefined}>EN</a>
         </div>
-        <p class="vaat">{m.acilis.vaat}</p>
-        <p class="acilis-alt">{m.acilis.alt}</p>
-        <div class="acilis-eylem">
-          <a
-            class="dugme-ana"
-            href={`#${indirId}`}
-            data-birincil-indir
-            data-android-href={baglantilar.play}
-            data-android-metin={m.acilis.indirAndroid}
-            data-windows-href={baglantilar.winKurucu}
-            data-windows-metin={m.acilis.indirWindows}
-          >
-            {m.acilis.indir}
-          </a>
-          <a class="bag-ikincil" href={`#${indirId}`}>{m.acilis.tumSecenekler} ↓</a>
+      </nav>
+
+      <header class="giris">
+        <h1 aria-label="KeyKey">{[...'KeyKey'].map((h) => <span aria-hidden="true">{h}</span>)}<i></i></h1>
+        <p>{m.acilis.vaat}</p>
+        <span class="ipucu" aria-hidden="true"></span>
+      </header>
+
+      <div class="serit">
+        <div class="akis">
+          {Array.from({ length: 6 }, (_, i) => (
+            <span aria-hidden={i > 0 ? 'true' : undefined}>{m.serit.join(' · ')} · </span>
+          ))}
         </div>
       </div>
 
-      <div class="egik-afis acilis-afis">
-        <div class="egik-govde"></div>
-        <div class="egik-cizgi" aria-hidden="true"></div>
-        <div class="acilis-win">
-          <Image
+      <Kadran />
+
+      <div class="acilis">
+        <div class="acilis-metin">
+          <p class="vaat">{m.acilis.baslik}</p>
+          <p class="acilis-alt">{m.acilis.alt}</p>
+          <div class="acilis-eylem">
+            <a
+              class="dugme-ana"
+              href={`#${indirId}`}
+              data-birincil-indir
+              data-android-href={baglantilar.play}
+              data-android-metin={m.acilis.indirAndroid}
+              data-windows-href={baglantilar.winKurucu}
+              data-windows-metin={m.acilis.indirWindows}
+            >
+              {m.acilis.indir}
+            </a>
+            <a class="bag-ikincil" href={`#${indirId}`}>{m.acilis.tumSecenekler} ↓</a>
+          </div>
+        </div>
+
+        <div class="acilis-gorsel">
+          <div class="ekran acilis-win">
+            <Image
             src={windowsGorsel}
             alt={m.acilis.windowsAlt}
             widths={[520, 880]}
@@ -85,9 +101,9 @@ const surumTarihi = tarihBicimle(surumVeri.tarih, dil);
             loading="eager"
             decoding="async"
           />
-        </div>
-        <div class="acilis-telefon">
-          <Image
+          </div>
+          <div class="ekran acilis-telefon">
+            <Image
             src={telefonGorsel}
             alt={m.acilis.telefonAlt}
             widths={[360, 540]}
@@ -96,16 +112,9 @@ const surumTarihi = tarihBicimle(surumVeri.tarih, dil);
             loading="eager"
             decoding="async"
           />
+          </div>
         </div>
       </div>
-    </header>
-  </div>
-
-  <div class="serit">
-    <div class="akis">
-      {Array.from({ length: 6 }, (_, i) => (
-        <span aria-hidden={i > 0 ? 'true' : undefined}>{m.serit.join(' · ')} · </span>
-      ))}
     </div>
   </div>
 
@@ -170,19 +179,9 @@ const surumTarihi = tarihBicimle(surumVeri.tarih, dil);
           </div>
         </div>
 
-        <div class="egik-afis kasa-afis" aria-hidden="true">
-          <div class="egik-govde">
-            <Image
-              src={kapiGorsel}
-              alt=""
-              class="kasa-kapi"
-              widths={[420, 720]}
-              sizes="(max-width: 960px) 84vw, 440px"
-              loading="lazy"
-              decoding="async"
-            />
-          </div>
-          <div class="egik-cizgi"></div>
+        <div class="kasa-telefon" aria-hidden="true">
+          <Image class="ekran" src={telefonGorsel} alt="" widths={[360, 540]} sizes="260px" loading="lazy" decoding="async" />
+          <Image class="ekran kasa-kilit" src={kilitGorsel} alt="" widths={[360, 540]} sizes="260px" loading="lazy" decoding="async" />
         </div>
       </div>
     </section>
@@ -197,28 +196,21 @@ const surumTarihi = tarihBicimle(surumVeri.tarih, dil);
             <article class:list={['cihaz', i % 2 === 1 && 'ters']}>
               <div class="cihaz-gorsel">
                 {b.id === 'telefon' && (
-                  <div class="egik-afis cihaz-afis cihaz-afis--telefon">
-                    <div class="egik-govde"></div>
-                    <div class="egik-cizgi" aria-hidden="true"></div>
-                    <div class="cihaz-telefon">
-                      <Image
-                        src={telefonGorsel}
+                  <div class="cihaz-telefon ekran">
+                    <Image
+                        src={kayitGorsel}
                         alt={b.alt}
                         widths={[360, 540]}
                         sizes="(max-width: 960px) 44vw, 240px"
                         loading="eager"
                         decoding="async"
                       />
-                    </div>
                   </div>
                 )}
 
                 {b.id === 'bilgisayar' && (
-                  <div class="egik-afis cihaz-afis cihaz-afis--bilgisayar">
-                    <div class="egik-govde"></div>
-                    <div class="egik-cizgi" aria-hidden="true"></div>
-                    <div class="cihaz-win">
-                      <Image
+                  <div class="cihaz-bilgisayar ekran">
+                    <Image
                         src={windowsGorsel}
                         alt={b.alt}
                         widths={[520, 880]}
@@ -226,17 +218,12 @@ const surumTarihi = tarihBicimle(surumVeri.tarih, dil);
                         loading="eager"
                         decoding="async"
                       />
-                    </div>
                   </div>
                 )}
 
                 {b.id === 'tarayici' && (
-                  <div class="egik-afis cihaz-afis cihaz-afis--tarayici">
-                    <div class="egik-govde"></div>
-                    <div class="egik-cizgi" aria-hidden="true"></div>
-                    <div class="cihaz-tarayici">
-                      <TarayiciGorsel dil={dil} alt={b.alt} />
-                    </div>
+                  <div class="cihaz-tarayici">
+                    <TarayiciGorsel dil={dil} alt={b.alt} />
                   </div>
                 )}
               </div>

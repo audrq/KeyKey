@@ -59,6 +59,7 @@ const tr = {
 
   acilis: {
     vaat: 'Kasan sende. Anahtarı da.',
+    baslik: 'Kasayı yalnızca senin ana parolan açar.',
     alt: 'Parolaların, 2FA kodların, kartların ve notların cihazında şifreli durur.',
     indir: 'İndir',
     indirAndroid: "Google Play'den yükle",
@@ -130,7 +131,7 @@ const tr = {
           'Passkey oluşturma ve giriş (Android 14+)',
           'Parmak iziyle kilit açma, sahte uygulama uyarısı',
         ],
-        alt: "Android'de KeyKey: koyu temada kasa sağlığı, son kullanılan kayıtlar ve 2FA kodları",
+        alt: "Android'de KeyKey: bir e-posta kaydının kullanıcı adı, gizli parolası ve 2FA kodu",
       },
       {
         id: 'bilgisayar',
@@ -304,6 +305,7 @@ const en: typeof tr = {
 
   acilis: {
     vaat: 'Your vault. Your key.',
+    baslik: 'Only your master password opens the vault.',
     alt: 'Your passwords, 2FA codes, cards and notes stay encrypted on your device.',
     indir: 'Download',
     indirAndroid: 'Get it on Google Play',
@@ -375,7 +377,7 @@ const en: typeof tr = {
           'Create and sign in with passkeys (Android 14+)',
           'Fingerprint unlock and unverified app warnings',
         ],
-        alt: 'KeyKey on Android in dark theme: vault health, recently used entries and 2FA codes',
+        alt: 'KeyKey on Android: an email entry with its username, hidden password and 2FA code',
       },
       {
         id: 'bilgisayar',

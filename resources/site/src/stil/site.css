@@ -1,4 +1,5 @@
-@import './afis.css';
+@import './sahne.css';
+@import './tarayici.css';
 
 :root {
   color-scheme: dark;
@@ -138,168 +139,6 @@ button {
 .menu-dil span {
   margin: 0 .6em;
   color: #827d77;
-}
-
-/* Açılış ekranı ve şifreli arka plan duvarı */
-.ust-sahne {
-  position: relative;
-  isolation: isolate;
-  overflow-x: clip;
-}
-
-.alan {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  overflow: clip;
-  pointer-events: none;
-}
-
-.duvar {
-  position: absolute;
-  inset: -48px -80px;
-}
-
-.duvar canvas {
-  position: absolute;
-  top: 0;
-  left: 0;
-}
-
-/* Yazının arkası temiz kalır; kenarlar yumuşakça söner */
-.alan::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background:
-    radial-gradient(min(620px, 78vw) 280px at 26% 52%, var(--zemin) 48%, #131313b8 72%, transparent 100%),
-    linear-gradient(90deg, var(--zemin), transparent 8% 92%, var(--zemin)),
-    linear-gradient(180deg, #131313c4 0%, transparent 14% 82%, var(--zemin) 100%);
-}
-
-.acilis {
-  position: relative;
-  z-index: 2;
-  width: var(--genislik);
-  min-height: calc(100svh - var(--menu) - var(--serit));
-  margin: auto;
-  padding-block: clamp(28px, 5svh, 56px) clamp(40px, 6svh, 68px);
-  display: grid;
-  grid-template-columns: minmax(0, .92fr) minmax(0, 1.08fr);
-  align-items: center;
-  gap: clamp(32px, 4.5vw, 68px);
-}
-
-.marka-satir {
-  display: inline-flex;
-  align-items: center;
-  gap: 14px;
-  margin-bottom: clamp(16px, 2.4svh, 24px);
-}
-
-.marka-k {
-  width: clamp(34px, 3.4vw, 46px);
-  height: clamp(34px, 3.4vw, 46px);
-  flex: none;
-}
-
-.marka-ad {
-  display: inline-flex;
-  align-items: center;
-  font-size: clamp(2.4rem, 4.4vw, 3.75rem);
-  font-weight: 550;
-  line-height: 1.05;
-  letter-spacing: -.045em;
-}
-
-.marka-ad i {
-  display: inline-block;
-  width: 4px;
-  height: .82em;
-  margin-left: .14em;
-  background: var(--vurgu);
-  vertical-align: -.06em;
-}
-
-.vaat {
-  font-size: clamp(2.1rem, 4.1vw, 3.55rem);
-  font-weight: 600;
-  line-height: 1.06;
-  letter-spacing: -.035em;
-  text-wrap: balance;
-  max-width: 14ch;
-}
-
-.acilis-alt {
-  margin-top: clamp(14px, 2svh, 20px);
-  color: #c8c1b9;
-  font-size: clamp(1.04rem, 1.35vw, 1.24rem);
-  line-height: 1.5;
-  max-width: 44ch;
-  text-wrap: pretty;
-}
-
-.acilis-eylem {
-  margin-top: clamp(24px, 3.2svh, 34px);
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 14px 22px;
-}
-
-.dugme-ana {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 48px;
-  padding: 12px 24px;
-  border-radius: 9px;
-  border: 1px solid var(--keykey);
-  background: var(--keykey);
-  color: #131313;
-  font-weight: 650;
-  font-size: 1rem;
-  letter-spacing: -.01em;
-  transition: background-color .2s, border-color .2s, transform .2s;
-}
-
-.dugme-ana:hover {
-  background: #ff8e57;
-  border-color: #ff8e57;
-  color: #131313;
-}
-
-.bag-ikincil {
-  font: 400 .92rem/1.4 var(--tek);
-  color: #c8c1b9;
-  padding-block: 8px;
-  border-bottom: 1px solid #45413d;
-  transition: color .2s, border-color .2s;
-}
-
-.bag-ikincil:hover {
-  color: var(--vurgu);
-  border-color: var(--vurgu);
-}
-
-/* Akan şerit */
-.serit {
-  height: var(--serit);
-  display: flex;
-  align-items: center;
-  overflow: hidden;
-  white-space: pre;
-  color: var(--soluk);
-  background: var(--zemin);
-  border-block: 1px solid var(--cizgi);
-  position: relative;
-  z-index: 3;
-}
-
-.akis {
-  display: flex;
-  width: max-content;
-  letter-spacing: .025em;
 }
 
 /* Ana bölümler */
@@ -479,7 +318,37 @@ main:focus {
   color: var(--soluk);
 }
 
+/* Kilitliyken kilit ekranı, açılınca ana ekran görünür. */
+.kasa-telefon {
+  position: relative;
+  width: min(100%, 250px);
+  margin-inline: auto;
+}
+
+.kasa-telefon img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.kasa-kilit {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transform: scale(1.03);
+  transition: opacity .6s, transform .7s cubic-bezier(.2, .7, .2, 1);
+}
+
+[data-durum='kilitli'] .kasa-kilit {
+  opacity: 1;
+  transform: none;
+}
+
 /* 5. Cihazlar */
+.cihaz-telefon {
+  width: min(64vw, 270px);
+  margin-inline: auto;
+}
 .cihaz-liste {
   margin-top: clamp(24px, 3.6svh, 40px);
   display: flex;
@@ -1169,7 +1038,7 @@ main:focus {
 
 /* Hareketler ve prefers-reduced-motion */
 @media (prefers-reduced-motion: no-preference) {
-  .marka-ad i,
+  .giris h1 i,
   .imlec {
     animation: yan 1.2s steps(1) infinite;
   }
@@ -1190,6 +1059,9 @@ main:focus {
 @media (prefers-reduced-motion: reduce) {
   :root {
     scroll-behavior: auto;
+  }
+  .kasa-kilit {
+    transition: none;
   }
 }
 
@@ -1224,27 +1096,9 @@ main:focus {
 
 /* Duyarlı kırılımlar */
 @media (max-width: 60em) {
-  .alan::after {
-    background:
-      radial-gradient(96vw 240px at 50% 24%, var(--zemin) 60%, #131313d4 80%, transparent 100%),
-      linear-gradient(90deg, var(--zemin), transparent 6% 94%, var(--zemin)),
-      linear-gradient(180deg, #131313d9 0%, transparent 12% 84%, var(--zemin) 100%);
-  }
-
-  .acilis {
-    grid-template-columns: 1fr;
-    min-height: auto;
-    gap: 44px;
-    padding-block: 24px 48px;
-  }
-
   .kasa-izgara {
     grid-template-columns: 1fr;
     gap: 28px;
-  }
-
-  .kasa-afis {
-    order: -1;
   }
 
   .bolum-izgara {
