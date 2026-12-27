@@ -2,7 +2,7 @@ name: Yayın
 
 # v ile başlayan bir etiket üzerinde elle başlatılır (etiketi göndermek tek
 # başına yayın başlatmaz):
-#   gh workflow run yayin.yml --ref v1.24.0 -f kanallar=internal,alpha
+#   gh workflow run yayin.yml --ref v1.27.0
 # Play'e gidecek AAB'yi derler, yükleme anahtarıyla imzalar, denetler ve
 # Windows'un MSIX'i ve kurucusuyla birlikte taslak bir GitHub sürümüne koyar.
 # İmza işi "yayin" ortamında proje sahibinin onayını bekler. Yazma izni
@@ -21,7 +21,7 @@ on:
       kanallar:
         description: "Play kanalları, virgülle ayrılmış: internal, alpha (kapalı test), production ya da Play Console'da adı verilmiş özel bir kapalı test kanalı. production tek başına verilir ve her zaman kademeli başlar."
         type: string
-        default: alpha
+        default: internal
       oran:
         description: "Yalnızca production için başlangıç oranı (ör. 0.2); boşsa 0.2, en çok 0.5"
         type: string

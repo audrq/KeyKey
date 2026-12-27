@@ -232,7 +232,7 @@ Emülatör testleri `flutter test integration_test -d <emülatör>` ile çalış
 - [x] Yükleme anahtarı (proje sahibi, [`yukleme-anahtari-olustur.sh`](scripts/yukleme-anahtari-olustur.sh))
 - [x] `v1.13.0` etiketi, dağıtım onayı, taslakta AAB
 - [x] Play Console: kişisel geliştirici hesabı, uygulama, Play App Signing, formlar, iç test (proje sahibi, 2026-12-01; 1.13.0 iç testte, telefona Play'den kuruldu)
-- [x] Play'e API ile otomatik yükleme (anahtarsız, WIF): kanallar yayın iş akışı girdisiyle seçilir, onaydan sonra `play` işinde yüklenir; varsayılan kapalı test, production her zaman kademeli; `play-oran` ve `play-durdur` iş akışları ([api-yukleme](google-play/api-yukleme.md))
+- [x] Play'e API ile otomatik yükleme (anahtarsız, WIF): varsayılan `internal` kanalına yükle, telefonda dene, aynı etikette `play-yukselt.yml` ile üretime yükselt. Dağıtım %20 ile başlar. %100'e yalnızca proje sahibi isterse geç ([api-yukleme](google-play/api-yukleme.md))
 - [x] Workload Identity havuzu ve sağlayıcısı (Cloud Shell bloğu), Play izinleri ve `yayin` ortamındaki `KEYKEY_PLAY_WIF_PROVIDER`/`KEYKEY_PLAY_SERVICE_ACCOUNT` (proje sahibi, [api-yukleme](google-play/api-yukleme.md))
 - [x] Kapalı test: 12 test kullanıcısı, kesintisiz 14 gün (proje sahibi; 2026-12-08 → 2026-12-22)
 - [x] Üretime erişim başvurusu (proje sahibi, 2026-12-22; [yanıtlar](google-play/uretim-basvurusu.md))

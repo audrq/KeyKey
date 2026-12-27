@@ -24,7 +24,7 @@ on:
         description: "Play'e yüklenecek kanallar, virgülle ayrılmış (internal, alpha, production ya da özel bir kapalı test kanalının adı)"
         type: string
         required: false
-        default: alpha
+        default: internal
       play_orani:
         description: "Yalnızca production için başlangıç oranı (ör. 0.2); boşsa 0.2, en çok 0.5"
         type: string

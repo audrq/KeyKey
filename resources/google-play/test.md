@@ -44,8 +44,7 @@ Dahili test incelemeden geçmeden dakikalar içinde yayına girer, 100 kişiye k
 
 1. Pano → **Üretime erişim için başvur**. Play testin nasıl geçtiğini, kaç kişinin katıldığını, alınan geri bildirimleri ve uygulamanın kime yönelik olduğunu sorar. Cevaplar kısa ve somut olmalı. Hazır yanıtlar: [üretim başvurusu](uretim-basvurusu.md).
 2. Erişim gelince önce Play Console → Üretim → **Ülkeler/bölgeler**'den ülkeleri seç. İlk herkese açık yayın **kademeli olamaz**, seçili ülkelerdeki herkese açılır.
-3. Sürümü `kanallar=internal,alpha` ile test kanallarına yükle, denetle, sonra aynı sürümü `play-ilk-yayin.yml` ile üretime yükselt ([İlk herkese açık yayın](api-yukleme.md#ilk-herkese-açık-yayın)). Yenilikler metni alpha'daki sürümden taşınır.
-4. Sonraki güncellemeler yine kademeli başlar: yayın zinciri `kanallar=production` ile %20'den yükler; sorun yoksa `play-oran.yml` ile %100'e çıkar.
+3. Üretim erişimi alındıktan sonraki güncellemelerde yalnızca `internal` kanalına yükle, telefonda dene ve aynı etikette [`play-yukselt.yml` ile üretime yükselt](api-yukleme.md#dahili-testten-üretime-yükseltme). Dağıtım %20 ile başlar. %100'e yalnızca proje sahibi isterse geç.
 
 ## Denetim listesi
 
