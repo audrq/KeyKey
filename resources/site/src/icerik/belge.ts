@@ -38,7 +38,6 @@ function slugla(metin: string, dil: Dil): string {
   return metin
     .trim()
     .toLocaleLowerCase(dil === 'tr' ? 'tr-TR' : 'en-US')
-    .replace(/<[^>]+>/g, '')
     .replace(/[^\p{L}\p{N}\s-]/gu, '')
     .replace(/\s+/g, '-')
     .replace(/-+/g, '-')
