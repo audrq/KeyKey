@@ -17,7 +17,7 @@ namespace {
 constexpr UINT_PTR kNudgeTimer = 0x4B4E;
 constexpr UINT kNudgeRetryMs = 200;
 constexpr uint64_t kActivationIntervalMs = 30000;
-constexpr uint64_t kRemoteProbeLimitMs = 30000;
+constexpr uint64_t kProbeLimitMs = 30000;
 
 bool IsButtonDown(WORD event) {
   return event == WM_LBUTTONDOWN || event == WM_RBUTTONDOWN ||
@@ -56,7 +56,9 @@ bool FlutterWindow::OnCreate() {
   RegisterPlatformApis();
   SetChildContent(flutter_controller_->view()->GetNativeWindow());
 
-  flutter_controller_->engine()->SetNextFrameCallback([&]() {
+  frame_callback_pending_ = true;
+  flutter_controller_->engine()->SetNextFrameCallback([this]() {
+    frame_callback_pending_ = false;
     if (!start_hidden_) this->Show();
   });
 
@@ -132,6 +134,7 @@ void FlutterWindow::ScheduleProbe(UINT delay) {
 void FlutterWindow::StopProbe() {
   if (GetHandle()) ::KillTimer(GetHandle(), kNudgeTimer);
   failures_ = {};
+  frame_missed_ = false;
   // İleti kutusunun iç döngüsü de gizleme ve etkinleşme gönderebilir.
   if (probe_ != Probe::kRecovering) probe_ = Probe::kIdle;
 }
@@ -194,7 +197,40 @@ void FlutterWindow::NudgeSurface() {
     StopProbe();
     return;
   }
+  // Yüzey ölüyken motor kareyi çizer ama ekrana koyamaz; geri çağrı yine
+  // gelir. Hiç gelmediyse Dart meşgul ya da çizecek bir şey yok demektir.
+  if (std::exchange(frame_missed_, false)) {
+    const uint64_t now = ::GetTickCount64();
+    // Uzak oturumda ve çizmeyen motorda yoklama bir yerde bitsin.
+    const bool expired = now - probe_started_ >= kProbeLimitMs;
+    if (!frame_drawn_) {
+      failures_ = {};
+      if (expired) {
+        StopProbe();
+        return;
+      }
+    } else {
+      const bool dead = failures_.Record(now, false);
+      if (::GetSystemMetrics(SM_REMOTESESSION) != 0) {
+        if (dead || expired) {
+          StopProbe();
+          return;
+        }
+      } else if (dead && desktop_->CanRestart() && !biometric_->IsBusy()) {
+        RecoverSurface();
+        return;
+      }
+    }
+  }
   probe_ = Probe::kMeasuring;
+  frame_drawn_ = false;
+  if (!frame_callback_pending_) {
+    frame_callback_pending_ = true;
+    flutter_controller_->engine()->SetNextFrameCallback([this]() {
+      frame_callback_pending_ = false;
+      frame_drawn_ = true;
+    });
+  }
   HWND child = flutter_controller_->view()->GetNativeWindow();
   RECT area = GetClientArea();
   RECT current{};
@@ -206,25 +242,23 @@ void FlutterWindow::NudgeSurface() {
   // Gizlenmeden önceki son denemeyle aynı boyut WM_SIZE üretmez.
   const LONG previous = current.bottom - area.bottom;
   const LONG extra = previous == 1 || previous == 2 ? previous + 1 : 1;
-  bool presented = MeasureFrame(child, area.right, area.bottom + extra);
-  if (presented) {
-    // Beklerken asıl boyut değişebilir. Dönüş de aynı denemenin parçası.
+  if (MeasureFrame(child, area.right, area.bottom + extra)) {
+    // Bir kare geldi: yüzey sağlam. Beklerken asıl boyut değişebilir.
+    failures_ = {};
     area = GetClientArea();
-    presented = MeasureFrame(child, area.right, area.bottom);
+    const bool restored = MeasureFrame(child, area.right, area.bottom);
+    if (probe_ != Probe::kMeasuring) return;
+    if (restored || ::GetTickCount64() - probe_started_ >= kProbeLimitMs) {
+      StopProbe();
+    } else {
+      ScheduleProbe(kNudgeRetryMs);
+    }
+    return;
   }
   if (probe_ != Probe::kMeasuring) return;
-  const uint64_t now = ::GetTickCount64();
-  const bool dead = failures_.Record(now, presented);
-  // Uzak oturumda uzun aralar sayacı sıfırlasa da yoklama bitsin.
-  const bool remote = ::GetSystemMetrics(SM_REMOTESESSION) != 0;
-  if (presented ||
-      (remote && (dead || now - probe_started_ >= kRemoteProbeLimitMs))) {
-    StopProbe();
-  } else if (dead && desktop_->CanRestart() && !biometric_->IsBusy()) {
-    RecoverSurface();
-  } else {
-    ScheduleProbe(kNudgeRetryMs);
-  }
+  // Sonuç bir sonraki yoklamada, geri çağrı kuyruktan geçince sayılır.
+  frame_missed_ = true;
+  ScheduleProbe(kNudgeRetryMs);
 }
 
 LRESULT

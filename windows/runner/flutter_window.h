@@ -64,6 +64,12 @@ class FlutterWindow : public Win32Window {
   // StopProbe çağrılsa bile MoveWindow dönene kadar kapanış bekler.
   bool in_move_ = false;
   MSG deferred_close_{};
+  // Son yoklamada motor kare çizdi mi; çizmediyse ekran suçlanmaz.
+  bool frame_drawn_ = false;
+  bool frame_missed_ = false;
+  // Motorun tek geri çağrı yeri var: bekleyenin üstüne yazılırsa sarmalayıcı
+  // boş işlevi çağırıp süreci düşürür.
+  bool frame_callback_pending_ = false;
   bool waited_for_frame_ = false;
   keykey::recovery::FrameFailures failures_;
   uint64_t probe_started_ = 0;

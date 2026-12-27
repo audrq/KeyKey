@@ -152,7 +152,7 @@ jobs:
       # örnek kilidi de yeni süreci kapatıyor.
       - name: Entegrasyon testleri
         run: |
-          $files = 'crypto', 'import', 'kdbx', 'storage', 'backup', 'auto_backup', 'lock_clock', 'clipboard', 'qr', 'vault_flow', 'browser_pipe'
+          $files = 'crypto', 'import', 'kdbx', 'storage', 'backup', 'auto_backup', 'lock_clock', 'clipboard', 'qr', 'vault_flow', 'browser_pipe', 'idle_window'
           foreach ($f in $files) {
             flutter test -d windows "integration_test/${f}_test.dart"
             if ($LASTEXITCODE -ne 0) { exit 1 }
