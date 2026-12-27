@@ -1165,13 +1165,13 @@
   "@termsContinue": {
     "description": "Terms: button that records acceptance and continues."
   },
-  "aboutSource": "Source code",
-  "@aboutSource": {
-    "description": "About row that opens the source code on GitHub."
+  "aboutWebsite": "KeyKey website",
+  "@aboutWebsite": {
+    "description": "About row that opens the KeyKey website."
   },
   "aboutIssues": "Report a problem",
   "@aboutIssues": {
-    "description": "About row that opens the GitHub issue list."
+    "description": "About row that opens the contact section of the KeyKey website."
   },
   "aboutPrivacy": "Privacy policy",
   "@aboutPrivacy": {
@@ -4045,7 +4045,7 @@
   "updateDownloading": "Downloading…",
   "updateFailed": "Couldn't download or verify the update. Try again.",
   "settingsCheckUpdates": "Check for updates",
-  "settingsCheckUpdatesHelp": "Once a day KeyKey asks GitHub for its latest version. The only thing sent is KeyKey's version; your vault goes nowhere.",
+  "settingsCheckUpdatesHelp": "Once a day, KeyKey checks its website for updates. It sends only the installed version number. Your vault stays on your device.",
   "settingsCheckNow": "Check now",
   "updateUpToDate": "KeyKey is up to date",
   "updateFound": "KeyKey {version} is out; you can install it from the home screen",

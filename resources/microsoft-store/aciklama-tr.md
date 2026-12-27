@@ -78,6 +78,8 @@ Hesapsız parola yöneticisi ve 2FA. Telefonundaki KeyKey'le isteğe bağlı, u�
 Partner Center → Mağaza listelemeleri → Türkçe → "Bu sürümdeki yenilikler". 1.26.1 için.
 
 ```text
+• Ayarlar → Hakkında bölümünden artık KeyKey'in sitesine gidebilir, Sorun bildir ile iletişim bölümünü açabilirsin.
+• Windows kurucusuyla yüklenen KeyKey güncellemeleri artık audrqq.com/keykey üzerinden alıyor. Mağaza sürümünü Microsoft Store güncellemeye devam ediyor.
 • Beyaz pencere: Ekran kartı sürücüsü sıfırlanıp pencere yaklaşık 10 saniye beyaz kalırsa KeyKey kendini yeniden başlatır. Kasan kilitli açılır. Formda kaydetmediğin değişiklikler kaybolur.
 ```
 

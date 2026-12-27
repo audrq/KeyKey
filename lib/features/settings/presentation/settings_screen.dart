@@ -612,11 +612,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       onTap: () => context.push(AppRoutes.intro),
                     ),
                     ListTile(
-                      leading: const KkIconBox(icon: Icons.code_rounded),
-                      title: Text(l10n.aboutSource),
+                      leading: const KkIconBox(icon: Icons.language_rounded),
+                      title: Text(l10n.aboutWebsite),
                       trailing: const Icon(Icons.open_in_new_rounded),
                       onTap: () => unawaited(
-                        openWebPage(context, ref, Uri.parse(keyKeyRepository)),
+                        openWebPage(context, ref, homePage(context)),
                       ),
                     ),
                     ListTile(
@@ -624,11 +624,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       title: Text(l10n.aboutIssues),
                       trailing: const Icon(Icons.open_in_new_rounded),
                       onTap: () => unawaited(
-                        openWebPage(
-                          context,
-                          ref,
-                          Uri.parse('$keyKeyRepository/issues'),
-                        ),
+                        openWebPage(context, ref, contactPage(context)),
                       ),
                     ),
                     ListTile(

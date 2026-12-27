@@ -55,6 +55,17 @@ jobs:
       # Play'in mağaza metinleri: fastlane/metadata/android
       - name: Mağaza açıklamaları
         run: python3 resources/scripts/check-fastlane.py
+      - name: Windows kurucusu ve mağaza bağlantıları
+        run: |
+          installer=windows/packaging/keykey.iss
+          grep -Fxq 'AppPublisherURL=https://audrqq.com/keykey/' "$installer"
+          grep -Fxq 'AppSupportURL=https://audrqq.com/keykey/#iletisim' "$installer"
+          grep -Fxq 'AppUpdatesURL=https://audrqq.com/keykey/#indir' "$installer"
+          grep -Fq 'https://audrqq.com/keykey/#iletisim' resources/microsoft-store/formlar.md
+          if grep -Ei 'github\.(com|io)' resources/microsoft-store/*.md; then
+            echo "HATA: Mağaza bağlantıları KeyKey'in sitesine gitmeli." >&2
+            exit 1
+          fi
       - name: Sürüm uyumu
         run: |
           ci="$(sed -n 's/^  FLUTTER_VERSION: "\(.*\)"$/\1/p' .github/workflows/ci.yml)"

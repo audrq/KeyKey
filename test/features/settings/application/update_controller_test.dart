@@ -28,7 +28,7 @@ void main() {
 
   setUp(() {
     service = FakeVaultService(sodium);
-    source = FakeUpdateSource()..next = releaseOf('1.19.0');
+    source = FakeUpdateSource()..next = releaseOf('1.26.1');
     api = FakeDesktopApi();
     now = DateTime.utc(2026, 12, 8, 10);
   });
@@ -105,7 +105,7 @@ void main() {
     now = now.add(const Duration(hours: 2));
     await controller(c).checkIfDue();
     expect(source.latestCalls, 1);
-    expect(c.read(updateControllerProvider).available?.version, '1.19.0');
+    expect(c.read(updateControllerProvider).available?.version, '1.26.1');
     expect(c.read(desktopSettingsProvider).value?.lastUpdateCheck, now);
   });
 
@@ -121,17 +121,17 @@ void main() {
 
   test('atlanan sürümde şerit yok; kapatmak sürümü atlar', () async {
     final c = await containerWith(
-      settings: const DesktopSettings(skippedVersion: '1.19.0'),
+      settings: const DesktopSettings(skippedVersion: '1.26.1'),
     );
     await controller(c).checkIfDue();
     expect(c.read(updateControllerProvider).available, isNull);
 
-    source.next = releaseOf('1.20.0');
+    source.next = releaseOf('1.26.2');
     await controller(c).checkNow();
-    expect(c.read(updateControllerProvider).available?.version, '1.20.0');
+    expect(c.read(updateControllerProvider).available?.version, '1.26.2');
     await controller(c).skip();
     expect(c.read(updateControllerProvider).available, isNull);
-    expect(c.read(desktopSettingsProvider).value?.skippedVersion, '1.20.0');
+    expect(c.read(desktopSettingsProvider).value?.skippedVersion, '1.26.2');
   });
 
   test('ağ hatası sessizce geçer', () async {
@@ -146,7 +146,13 @@ void main() {
     final c = await containerWith();
     await controller(c).checkIfDue();
     await controller(c).install();
-    expect(source.downloads.single.version, '1.19.0');
+    expect(source.downloads.single.version, '1.26.1');
+    expect(
+      source.downloads.single.installerUrl,
+      Uri.parse(
+        'https://audrqq.com/keykey/indir/KeyKey-1.26.1-windows-x64-kurulum.exe',
+      ),
+    );
     expect(c.read(vaultControllerProvider), isA<VaultLocked>());
     expect(
       api.calls.where((call) => call.startsWith('launchInstallerAndExit')),

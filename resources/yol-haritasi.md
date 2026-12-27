@@ -37,10 +37,10 @@ KeyKey `1.13.0` ile şunları yapıyor (ayrıntılar [kullanım kılavuzunda](do
 | Konu | Karar | Neden |
 |---|---|---|
 | Platform | Android ve Windows 11 (x64, 1.15.0'dan) | Otomatik doldurma ve passkey yalnızca Android'de; Windows'ta kasa, kayıtlar, 2FA, yedek ve senkron. iOS için Mac gerekiyor, planda değil. |
-| Dağıtım | Android'de yalnızca Google Play; Windows'ta Microsoft Store ve GitHub'da imzasız kurucu | Kullanıcıların uygulama bulduğu yer. Windows'ta Store sürümünü Microsoft imzalar; kod imzalama sertifikası alınmadı, GitHub kurucusunun yanında SHA-256 özeti yayımlanır ([Windows](docs/windows.md)). Uygulamanın imza anahtarı Play App Signing'de, bizde yalnızca yükleme anahtarı var ([yayın](docs/yayin.md)). |
+| Dağıtım | Android'de yalnızca Google Play; Windows'ta Microsoft Store ve KeyKey'in sitesinde imzasız kurucu | Kullanıcıların uygulama bulduğu yer. Windows'ta Store sürümünü Microsoft imzalar; kod imzalama sertifikası alınmadı, sitedeki kurucunun yanında SHA-256 özeti yayımlanır ([Windows](docs/windows.md)). Uygulamanın imza anahtarı Play App Signing'de, bizde yalnızca yükleme anahtarı var ([yayın](docs/yayin.md)). |
 | En düşük sürüm | Android 11 (API 30) | Elimizdeki en eski emülatör bu; test edemediğimiz sürümü desteklemiyoruz. Satır içi doldurma önerileri de bu sürümle geldi. |
 | Veri | Cihazda ve kullanıcının seçtiği yerde; bizim sunucumuz ve hesabımız yok | Saldırı yüzeyi küçülür, başkasının verisini koruma yükü doğmaz. Senkronda veri kullanıcının kendi sunucusuna uçtan uca şifreli gider. |
-| İnternet | Yalnızca kullanıcının açtığı özellikler için | Her biri kullanıcı açınca çalışır, varsayılan kapalıdır; kasadan çıkan veri uçtan uca şifrelidir ya da parolayı göndermeyen bir yöntemle (k-anonimlik) gider. Ağ kodu beş dosyada, bir test başka yerde olmadığını denetliyor. |
+| İnternet | Kullanıcının açtığı özellikler ve Windows kurucusuyla yüklenen sürümün kapatılabilen günlük güncelleme denetimi | Denetim KeyKey'in sitesine sürüm numarasını gönderir. Kasadan çıkan veri uçtan uca şifrelidir ya da parolayı göndermeyen bir yöntemle (k-anonimlik) gider. Bir test ağ kodunu altı dosyayla sınırlar. |
 | Lisans | GPL-3.0 | Değiştirip dağıtan herkes kaynak kodunu da açmak zorunda. |
 | Dil | Repo Türkçe, koddaki adlar İngilizce, arayüz Türkçe ve İngilizce | Proje Türkçe yürüyor; kodda İngilizce ad Dart ve Flutter dünyasının standardı. |
 | Paket kimliği | `io.github.aaudraa.keykey` | Play'de kalıcıdır, değiştirilemez. |
@@ -114,7 +114,7 @@ KeyKey/
 │   ├── google-cloud/       Google Cloud kurulumu (Drive senkronunun OAuth istemcileri)
 │   ├── microsoft-store/    Microsoft Store sayfası, Partner Center formları
 │   ├── planlar/            Fazların uygulama planları
-│   ├── site/               Gizlilik bildirimi ve kullanım koşulları (GitHub Pages)
+│   ├── site/               KeyKey sitesi, gizlilik bildirimi ve kullanım koşulları
 │   ├── design/             Logo ve kılavuz görselleri
 │   ├── assets/             Uygulamaya giren veri dosyaları ve kaynakları
 │   ├── test-apps/          Doldurma ve saldırı denemeleri için örnek uygulamalar
@@ -516,11 +516,12 @@ Sonraya bırakılanlar (yayını engellemiyor):
 
 ### Bakım — Ortak 1.26.1 sürümü (2026-12-27)
 
-- [x] Uygulama `1.26.1+44`, eklenti `1.26.1`. Android'de görünen değişiklik yok. Windows'ta beyaz pencere düzeltmesi, GitHub kurucusunda Mozilla bağlantısı ve eklentide PNG mağaza simgeleri hazır.
+- [x] Uygulama `1.26.1+44`, eklenti `1.26.1`. Android ve Windows'ta Hakkında bağlantıları KeyKey'in sitesine gidiyor. Windows'ta beyaz pencere düzeltmesi, siteden güncelleme, kurucu sürümünde Mozilla bağlantısı ve eklentide PNG mağaza simgeleri hazır.
 - [ ] 1.26.1 dahili teste yüklenir, `play-yukselt.yml` ile herkese %100 açılır (proje sahibinin bu sürüme özel kararı).
-- [ ] Site `keykey.audrqq.com` adresine taşınır; 1.26.1 proje sahibi "gönder" deyince yayımlanır (2026-12-27).
+- [ ] Site `audrqq.com/keykey` adresine taşınır; 1.26.1 proje sahibi "gönder" deyince yayımlanır (2026-12-27).
 - [ ] Mozilla mağazasında 1.26.1 eklentisini yayımla.
 - [ ] GitHub'da Windows kurucusunu, imzalı `keykey-zen-1.26.1.xpi` ve `updates.json` ile birlikte yayımla.
+- [ ] Ardından [siteyi güncelle](docs/yayin.md#sürüm-çıkarmak) ve `surum.json` ile kurucuyu doğrula.
 - [ ] Microsoft Store'da 1.26.1'i yayımla.
 
 ## Riskler
@@ -534,4 +535,4 @@ Sonraya bırakılanlar (yayını engellemiyor):
 | Simgesi olmayan bir uygulamada ilk kaydın uygulamaya bağlanmaması | İlk doldurmada bir dokunuş fazla | Bilinen sınır olarak yazılı; uygulama ilk doldurmada bağlanır. |
 | libsodium'un Windows'ta Android için derlenmesi kırılgan | Derleme bozulur | Gereken araçlar belgeli; CI Linux'ta derler; proje yolu kısa. |
 | Yeni tasarımın aynı anda çok sayıda ekranı ve testi değiştirmesi | Bir özellik kaybolur ya da bozulur, faz uzar | Önce görsel dil ve ortak bileşenler, sonra ekranlar küçük adımlarla; her adımda bütün testler; taze bir alt ajanla son inceleme (modeli "Çalışma düzeni" bölümünde). |
-| GitHub'daki Windows kurucusunun imzasız olması | SmartScreen uyarısı kullanıcıyı korkutur ya da sahte kurucu yayılır | Store sürümü önerilir; yayın notunda SHA-256 özeti ve "Yine de çalıştır" adımı. |
+| Windows kurucusunun imzasız olması | SmartScreen uyarısı çıkar. Cloudflare hesabını veya alan adını ele geçiren biri kurucu ile özeti birlikte değiştirebilir | Microsoft imzalı Store paketi de sunulur. SHA-256 denetimi bozuk indirmeyi saptar. |
