@@ -8,7 +8,9 @@
     "tr": "KeyKey'in Windows sürümüyle çalışır: giriş kutusuna tıklayınca o sitenin kayıtlarını önerir ve doldurur, yeni şifreyi kaydetmeyi önerir. Veriler yalnızca aynı bilgisayardaki KeyKey'e gider.",
     "en-US": "Works with the KeyKey Windows app: click a sign-in field to see and fill that site's items from KeyKey, and get a prompt to save a new password. Data goes only to KeyKey on the same computer."
   },
-  "categories": ["privacy-security"],
+  "categories": [
+    "privacy-security"
+  ],
   "default_locale": "tr",
   "description": {
     "tr": "KeyKey Parola Yöneticisi bilgisayarındaki KeyKey Windows uygulamasıyla çalışır. Zen ve Firefox'ta bir giriş kutusuna tıkladığında o sitedeki kayıtların adını ve kullanıcı adını kutunun altında listeler; bir kayda tıklayınca kullanıcı adını ve parolayı doldurur. Kasa kilitliyse liste \"açmak için tıkla\" der; tıklayınca Windows Hello ya da ana parola sorulur. Eşleşen kayıt yoksa \"KeyKey ile doldur\" ile başka bir kayıt seçilebilir; başka bir kayıt seçilirse uyarı ve ayrıca onay istenir. Kısayolla doldurma (Ctrl+Shift+L) da çalışır.\n\nYeni bir şifreyle giriş yaptığında, kayıt olduğunda ya da şifreni değiştirdiğinde sayfanın sağ üstünde bir şerit çıkar: \"şifre kaydedilsin mi?\" (aynı sitede aynı kullanıcı adlı kayıt varsa \"şifresi güncellensin mi?\"). Kaydet yeni kaydı ekler, Güncelle var olan kaydın şifresini değiştirir. Şimdi değil şeridi kapatır, Bu sitede sorma o siteyi bir daha sormaz.\n\nGerekenler: Windows için KeyKey'i [KeyKey'in sitesindeki kurucuyla](https://audrqq.com/keykey/#indir) yükle. Microsoft Store sürümünde tarayıcı köprüsü yoktur; bu eklentiyle çalışmaz. Eklenti Windows dışında çalışmaz.\n\nVeriler nereye gider: Bir giriş kutusuna tıkladığında eklenti KeyKey'e yalnızca sayfanın adresini (yol ve sorgu olmadan) ve kutunun türünü söyler; KeyKey yalnızca o adresle eşleşen kayıtların adını ve kullanıcı adını gönderir. Parola yalnızca listeden tıkladığın kayıt için ve o sayfaya gider. Giriş, kayıt ya da şifre değiştirme formu gönderildiğinde (HTTPS sayfalarda ve localhost'ta; http sayfalar atlanır) kullanıcı adı ve şifre (şifre değiştirmede eski şifre de) kaydetme önerisi için yalnızca aynı bilgisayardaki KeyKey'e gider. Kaydetmeyi onaylamazsan (Şimdi değil, Bu sitede sorma, yanıt yok, 2 dakika geçmesi ya da KeyKey kapalı) hiçbir şey kaydedilmez ve şifre unutulur. Eklenti hiçbir sunucuya bağlanmaz; veriler ağa çıkmaz.\n\nMozilla'nın kurulumda gösterdiği \"kimlik doğrulama bilgisi\" ve \"gezinme etkinliği\" uyarısının nedeni budur: Mozilla yerel mesajlaşmayla bilgisayardaki programa giden veriyi de aktarım sayar. Eklentinin istekleri yalnızca aynı bilgisayardaki KeyKey'e gider.\n\nKeyKey bağımsız bir güvenlik denetiminden geçmedi; kritik kısımları çok ajanlı bir yapay zekâ incelemesinden geçti ve bulgular düzeltildi.\n\nEklenti güncellemelerini tarayıcı aracılığıyla Mozilla'nın eklenti sitesinden alır.\n\nKeyKey'in sitesi: [audrqq.com/keykey](https://audrqq.com/keykey/)\nGizlilik bildirimi: [audrqq.com/keykey/gizlilik/](https://audrqq.com/keykey/gizlilik/)",
@@ -17,6 +19,10 @@
   "homepage": {
     "tr": "https://audrqq.com/keykey/",
     "en-US": "https://audrqq.com/keykey/en/"
+  },
+  "support_email": {
+    "tr": "audrqq@gmail.com",
+    "en-US": "audrqq@gmail.com"
   },
   "version": {
     "license": "GPL-3.0-only",

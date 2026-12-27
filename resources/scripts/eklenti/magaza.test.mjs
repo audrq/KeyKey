@@ -67,6 +67,7 @@ test('magaza.json: ad, özet, açıklama ve sayfa adresi iki dilde', () => {
   assert.doesNotMatch(magaza.version.approval_notes, /github\.com\/.*\/releases/);
   assert.equal(magaza.homepage.tr, 'https://audrqq.com/keykey/');
   assert.equal(magaza.homepage['en-US'], 'https://audrqq.com/keykey/en/');
+  assert.match(magaza.support_email.tr, /^[^@\s]+@[^@\s]+$/);
 });
 
 test('magaza.json: özetler 250 karakteri geçmiyor', () => {
