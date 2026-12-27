@@ -109,6 +109,25 @@ function kasaKur() {
   });
 }
 
+// 3. Ekran görüntüleri görünürken bir parmak öteden yerine oturur
+function gorselleriOturt() {
+  if (azalt.matches) return;
+  const gozlem = new IntersectionObserver((kayitlar) => {
+    for (const { target, isIntersecting } of kayitlar) {
+      if (!isIntersecting) continue;
+      target.classList.remove('bekliyor');
+      gozlem.unobserve(target);
+    }
+  }, { rootMargin: '0px 0px -22% 0px' });
+  for (const el of document.querySelectorAll('.kasa-telefon, .cihaz-gorsel')) {
+    // Sayfa ortasında açılınca görünen ya da geçilmiş görsel kıpırdamaz.
+    if (el.getBoundingClientRect().top < innerHeight) continue;
+    el.classList.add('oturur', 'bekliyor');
+    gozlem.observe(el);
+  }
+}
+
 cihazaGoreIndir();
+gorselleriOturt();
 kasaKur();
 sahneKur();
