@@ -161,6 +161,8 @@ KeyKey bilinmeyen ya da bozuk mesajı yok sayar. Listeden gelen `fill` ancak ön
 
 ## Paketleme ve imza
 
+Mozilla mağazası için `resources/firefox-eklenti/gorseller/kaynak.html` dosyası sırasıyla `?1`, `?2` ve `?3` ekleriyle tek kullanımlık boş profilde, açık temada ve %100 ölçekte başsız Edge ile açılıp 1280×800 piksel olarak PNG biçiminde çekildi.
+
 - `resources/scripts/eklenti/`: `web-ext` kilit dosyasıyla (`npm ci --ignore-scripts`); yayına girmez.
 - Mağaza meta verisi `resources/firefox-eklenti/magaza.json`: ad, özet, açıklama, sayfa adresi, kategori (`privacy-security`), diller (`tr` ve `en-US`, varsayılan `tr`), lisans (`GPL-3.0-only`) ve Mozilla inceleyicisi için notlar (`version.approval_notes`); `web-ext sign --amo-metadata` ile gönderilir.
 - Yayın zincirinin "Zen eklentisi" işi testleri, sürüm uyumunu (`extension/manifest.json` = `pubspec.yaml`) ve `web-ext lint`'i (`--warnings-as-errors`) koşar. Gerçek yayında `AMO_JWT_ISSUER` ve `AMO_JWT_SECRET` sırları varsa eklentiyi Mozilla'nın listelenen kanalında (`--channel listed`, `--amo-metadata resources/firefox-eklenti/magaza.json`) imzalatır. İnceleme sürerken `imzali-al.mjs` ve `eklenti-ekle.yml` dosya durumuna bakar: `unreviewed` bekler, `public` olunca indirir, `disabled` olunca hata verir. `keykey-zen-<sürüm>.xpi` ve `updates.json` yayına yine konur: dosya adı ve eklenti kimliği değişmez, 1.25.2 ve öncesi kurulumlar bunlarla son sürüme geçer, o sürümde `update_url` olmadığı için sonrası Mozilla'dan gelir. Sırlar yoksa ya da inceleme bekleme süresini aşarsa uyarı verir, eklenti o yayına girmez, zincir durmaz; inceleme uzarsa eklenti o yayına sonradan `eklenti-ekle.yml` ile girer.

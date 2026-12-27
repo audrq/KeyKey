@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="tr">
+<meta charset="utf-8">
+<title>KeyKey · Firefox</title>
+<link id="suggest-css" rel="stylesheet" href="../../../extension/suggest.css">
+<link id="save-css" rel="stylesheet" href="../../../extension/save.css">
+<style>
+  body {
+    width: 1280px;
+    height: 800px;
+    background: #F26B1D;
+    color: white;
+    padding-top: 38px;
+  }
+  h1, p { text-align: center; margin: 0; }
+  h1 { font: 700 68px/1.2 "Segoe UI", sans-serif; letter-spacing: -2px; }
+  p { font-size: 34px; margin-top: 6px; font-weight: 500; }
+  main {
+    width: 1072px;
+    height: 532px;
+    margin: 38px auto 0;
+    background: white;
+    border-radius: 26px;
+    box-shadow: 0 18px 38px #77280038;
+    color: #252c3b;
+  }
+  header {
+    height: 74px;
+    display: grid;
+    place-items: center;
+    border-bottom: 1px solid #e3e6eb;
+    position: relative;
+  }
+  header::before {
+    content: "";
+    position: absolute;
+    left: 30px;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: #bdc4ce;
+    box-shadow: 24px 0 #bdc4ce, 48px 0 #bdc4ce;
+  }
+  address {
+    background: #f1f3f6;
+    width: 560px;
+    border-radius: 22px;
+    text-align: center;
+    font: 500 21px/42px system-ui;
+    color: #454f60;
+  }
+  section { position: relative; padding-top: 32px; }
+  article { width: 320px; margin: auto; transform: scale(1.64); transform-origin: top center; }
+  h2 { font-size: 22px; margin: 0 0 14px; }
+  label { display: block; font-weight: 600; margin-bottom: 12px; }
+  input, .login {
+    display: block;
+    width: 100%;
+    height: 40px;
+    border: 1px solid #c4cad4;
+    border-radius: 7px;
+    font: 15px system-ui;
+    color: inherit;
+    margin-top: 5px;
+    padding: 0 12px;
+    background: white;
+  }
+  .login { background: #28354b; color: white; border: none; font-weight: 600; margin-top: 17px; }
+  .field { position: relative; }
+  #list, #bar {
+    position: absolute;
+    color: var(--text);
+    box-shadow: 0 6px 24px rgba(0,0,0,.18);
+  }
+  #list { top: calc(100% + 4px); width: 320px; }
+  #bar { width: 360px; top: 18px; right: 18px; transform: scale(1.5); transform-origin: top right; }
+  .suggest #email { border-color: #F26B1D; box-shadow: 0 0 0 2px #f26b1d30; }
+  .suggest .login { display: none; }
+  .save article { margin-left: 40px; transform: scale(1.38); transform-origin: top left; }
+  .save section { padding-top: 62px; }
+  body:not(.suggest) #list, body:not(.save) #bar { display: none; }
+</style>
+<h1></h1>
+<p lang="en"></p>
+<main>
+  <header><address>ornek-site.example</address></header>
+  <section>
+    <article>
+      <h2>Giriş yap</h2>
+      <div class="field">
+        <label>E-posta<input id="email" readonly></label>
+        <ul id="list" role="listbox">
+          <li role="option" aria-selected="true">
+            <img src="../../../extension/icons/keykey.svg" alt="">
+            <span class="name">Kişisel</span><span class="username">ayse@example.com</span>
+          </li>
+          <li role="option" aria-selected="false">
+            <img src="../../../extension/icons/keykey.svg" alt="">
+            <span class="name">İş</span><span class="username">ofis@example.com</span>
+          </li>
+          <li class="separator" role="separator"></li>
+          <li class="action" role="option" aria-selected="false">Başka bir kayıt seç</li>
+        </ul>
+      </div>
+      <label>Parola<input id="password" type="password" readonly></label>
+      <button class="login">Giriş yap</button>
+    </article>
+    <div id="bar" role="dialog">
+      <div class="head">
+        <img src="../../../extension/icons/keykey.svg" alt="">
+        <div class="text">
+          <div class="title">ornek-site.example için şifre kaydedilsin mi?</div>
+          <div class="username">ayse@example.com</div>
+        </div>
+        <button class="close">✕</button>
+      </div>
+      <div class="buttons">
+        <button class="primary">Kaydet</button><button>Düzenle</button>
+        <button>Şimdi değil</button><button>Bu sitede sorma</button>
+      </div>
+    </div>
+  </section>
+</main>
+<script>
+  const scenes = {
+    '?1': ['suggest', 'Kutuya tıkla, hesabını seç', 'Click a field, pick your account'],
+    '?2': ['fill', 'Tek tıkla dolsun', 'Filled with one click'],
+    '?3': ['save', "Yeni şifreni KeyKey'e kaydet", 'Save new passwords to KeyKey'],
+  };
+  const [scene, tr, en] = scenes[location.search] || scenes['?1'];
+  document.querySelector('#suggest-css').disabled = scene === 'save';
+  document.querySelector('#save-css').disabled = scene !== 'save';
+  document.body.className = scene;
+  document.querySelector('h1').textContent = tr;
+  document.querySelector('p').textContent = en;
+  if (scene !== 'suggest') {
+    document.querySelector('#email').value = 'ayse@example.com';
+    document.querySelector('#password').value = '123456789012';
+  }
+</script>
+</html>
